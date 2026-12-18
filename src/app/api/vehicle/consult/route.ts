@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
       if (!authorized) {
         return NextResponse.json(
           {
-            error: "Esta camada consulta bases oficiais pagas (Leilão, Sinistro, Renajud e Gravame). Assine o Clube Caçador (R$ 44,90/mês) ou faça avulso com Pix.",
+            error: "Esta camada consulta bases oficiais pagas (Leilão, Sinistro, Renajud e Gravame). Assine o Clube Caçador (R$ 49,90/mês) ou faça avulso com Pix.",
             requiresPayment: true,
             recommendedProduct: parsed.data.tier === "ESSENTIAL" ? "ESSENTIAL_1" : "SUB_CACADOR_MENSAL",
           },

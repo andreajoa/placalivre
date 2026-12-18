@@ -34,13 +34,14 @@ export function Footer() {
         </div>
 
         <div>
-          <h3 className="mb-3 text-sm font-semibold text-white">Consultas Oficiais</h3>
+          <h3 className="mb-3 text-sm font-semibold text-white">Guias & Bases SEO/GEO</h3>
           <ul className="space-y-2 text-sm text-[#9CA3AF]">
-            <li><Link href="/planos" className="hover:text-white">Clube Caçador (Assinatura)</Link></li>
-            <li><Link href="/planos" className="hover:text-white">Garagem VIP Anual</Link></li>
-            <li><Link href="/planos" className="hover:text-white">Lojista & Revendedor Pro</Link></li>
-            <li><Link href="/placa/BRA2E19" className="hover:text-white">Exemplo: Carro Limpo (Verde)</Link></li>
-            <li><Link href="/placa/LEI4F88" className="hover:text-white">Exemplo: Leilão Financeiro</Link></li>
+            <li><Link href="/guias" className="hover:text-white">Todos os Guias & Modelos</Link></li>
+            <li><Link href="/guias/como-saber-se-o-carro-e-de-leilao-pela-placa" className="hover:text-white">Como saber se é de Leilão</Link></li>
+            <li><Link href="/guias/o-que-e-renajud-e-como-consultar-pela-placa" className="hover:text-white">O que é RENAJUD e Gravame</Link></li>
+            <li><Link href="/guias/olho-no-carro-alternativa-comparativo" className="hover:text-white">PlacaLivre vs Olho no Carro</Link></li>
+            <li><Link href="/ipva/sp" className="hover:text-white">Tabela IPVA nos 27 Estados</Link></li>
+            <li><Link href="/placa/LEI4F88" className="hover:text-white">Exemplo Real: Leilão Financeiro</Link></li>
           </ul>
         </div>
 
@@ -50,8 +51,10 @@ export function Footer() {
             Não exibimos CPF, endereço ou dados pessoais de proprietários, em conformidade com a LGPD. Dados oficiais de FIPE, INMETRO e Recall são públicos; nenhuma consulta online substitui vistoria mecânica presencial.
           </p>
           <div className="mt-4 flex flex-wrap gap-3 text-xs">
+            <Link href="/planos" className="text-[#10B981] hover:underline">Planos</Link>
             <Link href="/minha-conta" className="text-[#10B981] hover:underline">Minha Conta</Link>
             <Link href="/dashboard" className="text-[#9CA3AF] hover:text-white">Painel Admin</Link>
+            <a href="/llms.txt" className="text-[#9CA3AF] hover:text-white">llms.txt</a>
           </div>
         </div>
       </div>

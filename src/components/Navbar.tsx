@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+  BookOpenText,
   CarProfile,
   ChartLineUp,
   FileMagnifyingGlass,
@@ -25,9 +26,10 @@ interface NavUser {
 
 const NAV_LINKS = [
   { href: "/consultar", label: "Consultar Placa", icon: CarProfile },
-  { href: "/tradutor-laudo", label: "Tradutor de Laudo", icon: FileMagnifyingGlass },
+  { href: "/tradutor-laudo", label: "Tradutor", icon: FileMagnifyingGlass },
   { href: "/copiloto-vistoria", label: "Vistoria IA", icon: ShieldCheck },
-  { href: "/comparar", label: "Comparar & TCO", icon: Scales },
+  { href: "/comparar", label: "Comparar", icon: Scales },
+  { href: "/guias", label: "Guias", icon: BookOpenText },
   { href: "/planos", label: "Assinaturas", icon: ChartLineUp },
 ];
 

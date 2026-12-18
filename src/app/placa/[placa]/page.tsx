@@ -11,9 +11,17 @@ export async function generateMetadata(context: {
 }): Promise<Metadata> {
   const { placa } = await context.params;
   const clean = normalizePlate(placa);
+  const base = (process.env.APP_URL || "https://placalivre.nexaclouds.online").replace(/\/$/, "");
   return {
     title: `Consultar Placa ${clean} Grátis — FIPE, Leilão, Sinistro e Problemas Crônicos`,
     description: `Puxe a placa ${clean} grátis no PlacaLivre: tabela FIPE, histórico de desvalorização, consumo INMETRO, problemas crônicos, IPVA e dossiê completo de leilão e sinistro.`,
+    alternates: { canonical: `${base}/placa/${clean}` },
+    openGraph: {
+      title: `Consulta da Placa ${clean} · PlacaLivre`,
+      description: `Veja FIPE, custo mensal real, problemas crônicos e Semáforo de Compra para a placa ${clean}.`,
+      type: "website",
+      locale: "pt_BR",
+    },
   };
 }
 

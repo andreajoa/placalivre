@@ -341,7 +341,7 @@ export default function RelatorioPage() {
                 Quer saber se a placa {r.plateMercosul} já foi de leilão, bateu ou está bloqueada?
               </h2>
               <p className="text-sm text-[#D1D5DB]">
-                Todo o Raio-X abaixo (FIPE, crônicos, peças, TCO, consumo e perguntas) já é 100% grátis. Para puxar os birôs oficiais de Leilão + Sinistro + Renajud + Multas, assine o Clube Caçador por <strong>R$ 44,90/mês</strong> (R$ 20 mais barato que a Olho no Carro!) ou faça avulso no Pix.
+                Todo o Raio-X abaixo (FIPE, crônicos, peças, TCO, consumo e perguntas) já é 100% grátis. Para puxar os birôs oficiais de Leilão + Sinistro + Renajud + Multas, assine o Clube Caçador por <strong>R$ 49,90/mês</strong> (R$ 15 mais barato que a Olho no Carro!) ou faça avulso no Pix.
               </p>
             </div>
             <div className="flex shrink-0 flex-col gap-2">
@@ -349,13 +349,13 @@ export default function RelatorioPage() {
                 href={`/planos?destaque=SUB_CACADOR_MENSAL&placa=${r.plate}`}
                 className="rounded-lg bg-[#059669] px-5 py-3 text-center text-sm font-bold text-white hover:bg-[#047857]"
               >
-                Destravar por R$ 44,90/mês
+                Destravar por R$ 49,90/mês
               </Link>
               <Link
                 href={`/planos?destaque=ESSENTIAL_1&placa=${r.plate}`}
                 className="rounded-lg border border-white/25 px-5 py-2.5 text-center text-xs font-semibold text-white hover:bg-white/10"
               >
-                Só Jurídico (Roubo/Gravame/Renajud) · R$ 19,90
+                Só Jurídico (Roubo/Gravame/Renajud) · R$ 24,90
               </Link>
             </div>
           </div>

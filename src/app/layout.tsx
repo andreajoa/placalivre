@@ -38,12 +38,19 @@ export const metadata: Metadata = {
     "puxar placa",
     "consultar placa gratis",
     "consulta veicular",
+    "como saber se o carro e de leilao pela placa",
     "consultar leilao pela placa",
     "tabela fipe pela placa",
-    "sinistro placa",
-    "gravame placa",
-    "renajud placa",
+    "consultar sinistro pela placa",
+    "consultar gravame pela placa",
+    "consultar renajud pela placa",
+    "alternativa olho no carro",
+    "problemas cronicos carros usados",
+    "tradutor de laudo cautelar",
   ],
+  alternates: {
+    canonical: appUrl,
+  },
   manifest: "/manifest.json",
   openGraph: {
     title: "PlacaLivre — Consultar Placa Grátis e Semáforo Inteligente do Carro",
@@ -61,12 +68,44 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const siteUrl = appUrl.replace(/\/$/, "");
+  const orgAndSiteLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${siteUrl}/#organization`,
+        name: "PlacaLivre",
+        url: siteUrl,
+        description:
+          "Plataforma brasileira de consulta veicular pela placa em português claro: Raio-X grátis com FIPE, problemas crônicos, TCO nos 27 estados, tradutor de laudos e dossiê de leilão, sinistro, Renajud e gravame.",
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${siteUrl}/#website`,
+        url: siteUrl,
+        name: "PlacaLivre",
+        inLanguage: "pt-BR",
+        publisher: { "@id": `${siteUrl}/#organization` },
+        potentialAction: {
+          "@type": "SearchAction",
+          target: `${siteUrl}/placa/{search_term_string}`,
+          "query-input": "required name=search_term_string",
+        },
+      },
+    ],
+  };
+
   return (
     <html
       lang="pt-BR"
       className={`${spaceGrotesk.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
     >
       <body className="flex min-h-[100dvh] flex-col bg-[#F6F7F8] text-[#0D1117]">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgAndSiteLd) }}
+        />
         <AnalyticsProvider>
           <Navbar />
           <main className="flex-1">{children}</main>

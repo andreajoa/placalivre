@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { LAUDO_GLOSSARY, matchGlossaryTerms } from "@/data/laudo-glossary";
+import { buildGroundedRagContext } from "@/lib/rag-engine";
 import type {
   BasicVehicleData,
   HumanVerdictAI,
@@ -532,13 +533,19 @@ export async function generateHumanVerdict(input: {
   short?: ShortBureauData;
 }): Promise<HumanVerdictAI> {
   const baseline = buildDeterministicVerdict(input);
+  const ragContext = buildGroundedRagContext(
+    `${input.basic.brand} ${input.basic.model} ${input.basic.uf} ${baseline.topRisks.map((r) => r.title).join(" ")}`,
+    3
+  );
 
   const aiOut = await runUnifiedAiJson<Partial<HumanVerdictAI>>({
     systemPrompt:
-      "Você é um consultor automotivo brasileiro direto, honesto e acessível (zero jargão técnico). Responda APENAS em JSON válido.",
+      "Você é um consultor automotivo brasileiro direto, honesto e acessível (zero jargão técnico). Use apenas fatos verificados do contexto RAG quando aplicável. Responda APENAS em JSON válido.",
     userPrompt: `Refine o veredito para ${input.basic.brand} ${input.basic.model} ${input.basic.yearModel} (FIPE R$ ${input.basic.fipeValueBrl}), mantendo score=${baseline.score} e signal=${baseline.signal}.
 Retorne JSON com chaves: headline, plainSummary, questionsForSeller (array com 4 perguntas práticas), negotiationScript (mensagem pronta de WhatsApp).
-Dados: ${JSON.stringify({
+Contexto verificado (RAG PlacaLivre):
+${ragContext || "Sem contexto adicional"}
+Dados da placa: ${JSON.stringify({
       askingPriceBrl: input.askingPriceBrl,
       askingKm: input.askingKm,
       topRisks: baseline.topRisks,
@@ -590,10 +597,13 @@ export async function translateLaudoContent(input: {
   const matched = rawText ? matchGlossaryTerms(rawText) : [];
 
   if (rawText || input.imageBase64) {
+    const ragContext = rawText ? buildGroundedRagContext(rawText.slice(0, 300), 4) : "";
     const aiOut = await runUnifiedAiJson<Omit<TranslatedLaudoResult, "falsePositivesCount" | "generatedBy">>({
       systemPrompt:
-        "Você é especialista brasileiro em vistoria cautelar, Detran e tradução de laudos. Responda APENAS JSON válido.",
+        "Você é especialista brasileiro em vistoria cautelar, Detran e tradução de laudos. Baseie suas definições no contexto RAG verificado abaixo. Responda APENAS JSON válido.",
       userPrompt: `Traduza TODOS os termos técnicos para português simples. Sinalize FALSOS POSITIVOS comuns (ex: Gravame Baixado, Chassi Construtivo vs Remarcado, Repintura superficial).
+Contexto verificado (RAG PlacaLivre):
+${ragContext || "Glossário padrão Detran Brasil"}
 Formato JSON: {"riskSignal":"VERDE"|"AMARELO"|"VERMELHO","summary":"","items":[{"originalTerm":"","plainTitle":"","severity":"VERDE"|"AMARELO"|"VERMELHO","likelyFalsePositive":false,"explanation":"","actionStep":"","discountSuggestionPct":0}],"questionsToSeller":[""]}
 Texto: ${rawText.slice(0, 7500)}`,
       imageBase64: input.imageBase64,

@@ -3,9 +3,11 @@ import { BRAZIL_IPVA_RULES } from "@/data/brazil-ipva";
 import { BRAZIL_MODEL_CATALOG, findVehicleProfile } from "@/data/brazil-models";
 import { matchGlossaryTerms } from "@/data/laudo-glossary";
 import { DEFAULT_PLANS, calculateStripeFee } from "@/data/plans-pricing";
+import { SEO_GUIDES } from "@/data/seo-guides";
 import { evaluateThreeTierCache, extractPermanentFlags, type CachedVehicleRecord } from "@/lib/cache-engine";
 import { calculateMonthlyTco } from "@/lib/ipva-tco";
 import { detectInputType, isValidPlate, toLegacyPlate, toMercosulPlate } from "@/lib/plate";
+import { buildGroundedRagContext, getRagKnowledgeCorpus, retrieveAutomotiveKnowledge } from "@/lib/rag-engine";
 import { decodeVinLocal } from "@/lib/vin-decoder";
 import { runVehicleConsultation } from "@/lib/providers/orchestrator";
 
@@ -168,4 +170,20 @@ describe("PlacaLivre Core Engines", () => {
     expect(second.payload.cacheMeta.apiCostBrl).toBe(0);
     expect(second.payload.cacheMeta.cacheSavedBrl).toBeGreaterThan(0);
   }, 15000);
+
+  it("indexes RAG knowledge across models, 27-state IPVA, glossary and 12 long-tail SEO/GEO guides", () => {
+    expect(SEO_GUIDES.length).toBeGreaterThanOrEqual(12);
+    const corpus = getRagKnowledgeCorpus();
+    expect(corpus.length).toBeGreaterThanOrEqual(90);
+
+    const onixHits = retrieveAutomotiveKnowledge("onix correia banhada a oleo", { limit: 3 });
+    expect(onixHits.length).toBeGreaterThan(0);
+    expect(onixHits.some((h) => h.url.includes("onix") || h.url.includes("correia"))).toBe(true);
+
+    const spIpva = retrieveAutomotiveKnowledge("ipva sao paulo isencao", { category: "IPVA", limit: 2 });
+    expect(spIpva[0]?.url).toBe("/ipva/sp");
+
+    const ragPrompt = buildGroundedRagContext("renajud bloqueio judicial", 2);
+    expect(ragPrompt).toContain("RENAJUD");
+  });
 });

@@ -268,8 +268,8 @@ function ConsultarInner() {
                 className="w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-2.5 text-sm font-medium text-[#0D1117]"
               >
                 <option value="FREE_XRAY">Raio-X Inteligente — R$ 0,00 (Grátis)</option>
-                <option value="ESSENTIAL">Checagem Jurídica (Usa crédito / R$ 19,90)</option>
-                <option value="COMPLETE">Dossiê Completo Blindado (Assinatura / R$ 49,90)</option>
+                <option value="ESSENTIAL">Checagem Jurídica (Usa crédito / R$ 24,90)</option>
+                <option value="COMPLETE">Dossiê Completo Blindado (Assinatura / R$ 54,90)</option>
               </select>
             </div>
             <div>

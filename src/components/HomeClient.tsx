@@ -26,9 +26,22 @@ interface HomeClientProps {
   featuredModels: BrazilianVehicleProfile[];
   totalCatalogCount: number;
   plans: ProductPlanSpec[];
+  topGuides?: Array<{
+    slug: string;
+    title: string;
+    category: string;
+    citableAnswer: string;
+  }>;
+  faqs?: Array<{ question: string; answer: string }>;
 }
 
-export function HomeClient({ featuredModels, totalCatalogCount, plans }: HomeClientProps) {
+export function HomeClient({
+  featuredModels,
+  totalCatalogCount,
+  plans,
+  topGuides = [],
+  faqs = [],
+}: HomeClientProps) {
   const router = useRouter();
   const [plate, setPlate] = useState("");
   const [loading, setLoading] = useState(false);
@@ -311,7 +324,7 @@ export function HomeClient({ featuredModels, totalCatalogCount, plans }: HomeCli
                 Dossiê Oficial Completo (Leilão + Sinistro + Multas)
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-[#D1D5DB]">
-                Quando achar o carro certo, puxe Leilão, Sinistro, Renajud, Gravame, Roubo/Furto e Histórico de KM por até R$ 20 a menos que a Olho no Carro.
+                Quando achar o carro certo, puxe Leilão, Sinistro, Renajud, Gravame, Roubo/Furto e Histórico de KM por até R$ 15 a menos que a Olho no Carro.
               </p>
             </div>
             <Link
@@ -370,7 +383,7 @@ export function HomeClient({ featuredModels, totalCatalogCount, plans }: HomeCli
             return (
               <Link
                 key={item.slug}
-                href={`/consultar?aba=modelo&modelo=${item.slug}`}
+                href={`/carro/${item.slug}`}
                 className="flex flex-col justify-between rounded-xl border border-[#E2E6EA] bg-white p-4 transition hover:border-[#059669]"
               >
                 <div>
@@ -420,7 +433,7 @@ export function HomeClient({ featuredModels, totalCatalogCount, plans }: HomeCli
               Mais barato que uma consulta avulsa da concorrência — com benefícios o mês inteiro
             </h2>
             <p className="mt-2 text-base text-[#4B5563]">
-              A Olho no Carro cobra R$ 64,90 por uma única consulta. No Clube Caçador você paga R$ 44,90/mês e leva dossiê completo + checagem jurídica + monitoramento da garagem.
+              A Olho no Carro cobra R$ 64,90 por uma única consulta. No Clube Caçador você paga R$ 49,90/mês e leva dossiê completo + checagem jurídica + monitoramento da garagem.
             </p>
           </div>
           <Link
@@ -494,6 +507,71 @@ export function HomeClient({ featuredModels, totalCatalogCount, plans }: HomeCli
           ))}
         </div>
       </section>
+
+      {/* GUIAS DE CAUDA LONGA (SEO + GEO) + PERGUNTAS FREQUENTES */}
+      {topGuides.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <div className="max-w-2xl">
+              <h2 className="font-display text-3xl font-bold tracking-tight text-[#0D1117]">
+                Guias rápidos: leilão, sinistro, Renajud, gravame e golpes
+              </h2>
+              <p className="mt-2 text-base text-[#4B5563]">
+                Explicações diretas e atualizadas para você entender cada alerta do laudo antes de assinar a transferência.
+              </p>
+            </div>
+            <Link
+              href="/guias"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-[#059669] hover:underline"
+            >
+              Ver todos os guias e IPVA nos 27 estados <ArrowRight size={16} weight="bold" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {topGuides.map((g) => (
+              <Link
+                key={g.slug}
+                href={`/guias/${g.slug}`}
+                className="group flex flex-col justify-between rounded-xl border border-[#E2E6EA] bg-white p-5 transition hover:border-[#059669]"
+              >
+                <div>
+                  <span className="rounded bg-[#ECFDF5] px-2 py-0.5 text-[11px] font-bold text-[#047857]">
+                    {g.category}
+                  </span>
+                  <h3 className="mt-2 font-display text-base font-bold leading-snug text-[#0D1117] group-hover:text-[#047857]">
+                    {g.title}
+                  </h3>
+                  <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-[#4B5563]">
+                    {g.citableAnswer}
+                  </p>
+                </div>
+                <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#059669]">
+                  Ler resposta completa <ArrowRight size={13} weight="bold" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {faqs.length > 0 && (
+        <section className="mx-auto max-w-5xl px-4 sm:px-6">
+          <div className="rounded-xl border border-[#E2E6EA] bg-white p-6 sm:p-8">
+            <h2 className="font-display text-2xl font-bold text-[#0D1117]">
+              Dúvidas frequentes sobre consultar placa no PlacaLivre
+            </h2>
+            <div className="mt-4 divide-y divide-[#F3F4F6]">
+              {faqs.map((faq) => (
+                <div key={faq.question} className="py-4 first:pt-2 last:pb-0">
+                  <h3 className="font-display text-base font-bold text-[#0D1117]">{faq.question}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#4B5563]">{faq.answer}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }
