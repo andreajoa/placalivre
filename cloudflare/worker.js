@@ -31,6 +31,7 @@ const PASSTHROUGH_ENV_KEYS = [
   "STRIPE_PUBLISHABLE_KEY",
   "STRIPE_WEBHOOK_SECRET",
   "STRIPE_PMC_PIX",
+  "STRIPE_PIX_AUTO_ENABLED",
   "CLOUDFLARE_ACCOUNT_ID",
   "CLOUDFLARE_API_TOKEN",
   "CLOUDFLARE_TEXT_MODEL",
@@ -210,7 +211,7 @@ export default {
     }
 
     const forwarded = new Request(request, { headers });
-    const id = env.PLACALIVRE.idFromName("placalivre-prod-v5");
+    const id = env.PLACALIVRE.idFromName("placalivre-prod-v6");
     const stub = env.PLACALIVRE.get(id);
     return stub.fetch(forwarded);
   },

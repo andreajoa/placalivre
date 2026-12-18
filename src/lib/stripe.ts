@@ -103,7 +103,8 @@ export async function createStripeCheckoutForProduct(input: {
     metadata,
     ...(isSub
       ? {
-          payment_method_types: ["card"],
+          // Usa Dynamic Payment Methods da Stripe: libera Cartão + Pix Automático (recorrência mensal autorizada) assim que Pix Automático estiver ativo na conta Stripe NOVA
+          ...(pmcPix ? { payment_method_configuration: pmcPix } : {}),
           subscription_data: { metadata },
           line_items: [
             {
@@ -138,7 +139,27 @@ export async function createStripeCheckoutForProduct(input: {
         }),
   };
 
-  const session = await stripe.checkout.sessions.create(sessionParams);
+  let session: Stripe.Checkout.Session;
+  if (isSub && process.env.STRIPE_PIX_AUTO_ENABLED === "true") {
+    try {
+      const pixMandateParams = {
+        ...sessionParams,
+        payment_method_options: {
+          pix: {
+            mandate_options: {
+              amount: unitAmountCents,
+              payment_schedule: plan.interval === "year" ? "yearly" : "monthly",
+            },
+          },
+        },
+      } as unknown as Stripe.Checkout.SessionCreateParams;
+      session = await stripe.checkout.sessions.create(pixMandateParams);
+    } catch {
+      session = await stripe.checkout.sessions.create(sessionParams);
+    }
+  } else {
+    session = await stripe.checkout.sessions.create(sessionParams);
+  }
   await store.updateOrder(order.id, { stripeSessionId: session.id });
 
   return {

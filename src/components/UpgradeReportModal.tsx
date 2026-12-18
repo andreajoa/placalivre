@@ -185,7 +185,7 @@ export function UpgradeReportModal({
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-[#065F46]">
-                  Inclui <strong>1 Dossiê Completo Blindado + 1 Checagem Jurídica</strong> todo mês, consultas extras por R$ 39,90 e monitoramento de 2 placas. Prefere sem assinatura? Também temos Combos que nunca expiram e consultas a partir de R$ 9,90.
+                  Pague por <strong>Pix Automático</strong> (autorize 1x no seu banco para renovar todo mês) ou <strong>Cartão</strong>. Inclui <strong>1 Dossiê Completo Blindado + 1 Checagem Jurídica</strong> todo mês, consultas extras por R$ 39,90 e monitoramento de 2 placas.
                 </p>
               </div>
             </div>

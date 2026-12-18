@@ -293,11 +293,14 @@ function PlanosInner() {
       {/* 3. ASSINATURAS RECORRENTES COM BENEFÍCIOS */}
       <section className="space-y-4">
         <div>
-          <h2 className="font-display text-2xl font-bold text-[#0D1117]">
-            Assinaturas com Benefícios Mensais (Stripe · Cancele em 1 clique)
+          <span className="inline-block rounded bg-[#ECFDF5] px-2.5 py-0.5 font-mono text-xs font-bold text-[#047857]">
+            PIX AUTOMÁTICO (COBRANÇA MENSAL AUTORIZADA) OU CARTÃO · CANCELE EM 1 CLIQUE
+          </span>
+          <h2 className="mt-2 font-display text-2xl font-bold text-[#0D1117]">
+            Assinaturas com Benefícios Mensais (Pix Automático ou Cartão)
           </h2>
           <p className="mt-1 text-sm text-[#4B5563]">
-            Ideal para quem está caçando carro, ajuda família/amigos ou é lojista/revendedor — pague menos por consulta e monitore suas placas.
+            Autorize a recorrência mensal 1 vez no Pix Automático do seu banco ou no Cartão — pague menos por consulta, acumule créditos e monitore suas placas sem dor de cabeça.
           </p>
         </div>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
