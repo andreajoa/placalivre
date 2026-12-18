@@ -228,7 +228,8 @@ export async function fetchBasicPlateFromBureau(plate: string): Promise<BureauFe
     }
   }
 
-  // 1) API Placas v3 (wdapi2.com.br)
+  // 1) API Placas v3 (wdapi2.com.br): /v3/completa = básico + chassi + renavam + motor + FIPE.
+  //    Formato: { basico: { dados }, chassi: { dados: { chassi } }, motor, renavam, fipe: { dados: [...] } }
   const apiPlacasToken = (process.env.API_PLACAS_TOKEN || process.env.APIPLACAS_TOKEN || "").trim();
   if (apiPlacasToken) {
     for (const endpoint of [
@@ -237,25 +238,39 @@ export async function fetchBasicPlateFromBureau(plate: string): Promise<BureauFe
     ]) {
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 7000);
+        const timer = setTimeout(() => controller.abort(), 12000);
         const res = await fetch(endpoint, {
           headers: { Authorization: `Bearer ${apiPlacasToken}`, Accept: "application/json" },
           signal: controller.signal,
         });
         clearTimeout(timer);
         statuses.push(`apiplacas:${res.status}`);
-        if (res.status === 404) answeredNotFound = true;
+        const raw = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+        if (res.status === 404 || raw.codigo === "placa_nao_encontrada") {
+          answeredNotFound = true;
+          break; // a base respondeu: essa placa não existe
+        }
         if (!res.ok) continue;
-        const raw = (await res.json()) as Record<string, unknown>;
-        const json = raw.dados && typeof raw.dados === "object" ? (raw.dados as Record<string, unknown>) : raw;
-        const brand = str(json.marca || json.MARCA);
-        const model = str(json.modelo || json.MODELO);
+        const part = (k: string) => {
+          const v = raw[k] as { error?: boolean; dados?: unknown } | undefined;
+          return v && !v.error ? v.dados : undefined;
+        };
+        const d = (part("basico") || raw.dados || raw) as Record<string, unknown>;
+        const brand = str(d.marca);
+        const model = str(d.modelo);
         if (!brand && !model) {
           answeredNotFound = true;
           continue;
         }
-        const fipeObj = (json.fipe as { dados?: Array<{ codigo_fipe?: string; texto_valor?: string }> })?.dados?.[0];
-        const yearFab = num(json.anofabricacao || json.anoFabricacao || json.ano);
+        const chassi = part("chassi") as { chassi?: string } | undefined;
+        const motor = part("motor") as { motor?: string } | undefined;
+        const fipeList = (part("fipe") as Array<{ codigo_fipe?: string; valor?: string }> | undefined) || [];
+        const fipe0 = Array.isArray(fipeList) ? fipeList[0] : undefined;
+        const clean = (v: unknown) => {
+          const t = str(v);
+          return /^(nao identificado|desconhecido|0|0\.0)$/i.test(t) ? "" : t;
+        };
+        const yearFab = num(d.ano);
         return {
           provider: "API_PLACAS",
           costBrl: 0.03,
@@ -266,20 +281,20 @@ export async function fetchBasicPlateFromBureau(plate: string): Promise<BureauFe
             plateMercosul: mercosul,
             brand,
             model,
-            version: str(json.submodelo || json.SUBMODELO || json.versao || json.VERSAO),
+            version: "",
             yearFab,
-            yearModel: num(json.anomodelo || json.anoModelo) || yearFab,
-            color: str(json.cor || json.COR),
-            fuel: str(json.combustivel || json.COMBUSTIVEL),
-            category: str(json.segmento || json.especie),
-            city: str(json.municipio || json.MUNICIPIO),
-            uf: str(json.uf || json.UF).toUpperCase().slice(0, 2),
-            vin: json.chassi ? str(json.chassi) : undefined,
-            engineNumber: json.motor ? str(json.motor) : undefined,
-            fipeCode: fipeObj?.codigo_fipe,
-            fipeValueBrl: fipeObj?.texto_valor ? num(fipeObj.texto_valor.replace(/[^\d,]/g, "").replace(",", ".")) : 0,
+            yearModel: num(d.anoModelo) || yearFab,
+            color: str(d.cor),
+            fuel: str(d.combustivel),
+            category: clean(d.segmento) || clean(d.tipoVeiculo) || clean(d.especie),
+            city: str(d.municipio),
+            uf: str(d.uf).toUpperCase().slice(0, 2),
+            vin: chassi?.chassi ? str(chassi.chassi) : undefined,
+            engineNumber: motor?.motor ? clean(motor.motor) || undefined : undefined,
+            fipeCode: fipe0?.codigo_fipe,
+            fipeValueBrl: fipe0?.valor ? num(fipe0.valor.replace(/[^\d,]/g, "").replace(",", ".")) : 0,
             fipeHistory: [],
-            originCountry: str(json.origem || json.procedencia) || undefined,
+            originCountry: clean(d.procedencia) || clean(d.origem) || undefined,
             source: "API_PLACAS_V3_REAL",
           },
         };
