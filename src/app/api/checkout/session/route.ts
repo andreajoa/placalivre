@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { extractGeoAndClient } from "@/lib/analytics-server";
 import { getSessionUser } from "@/lib/auth";
+import { missingSourcesForTier, tierForProduct } from "@/lib/providers/paid-readiness";
 import { createStripeCheckoutForProduct } from "@/lib/stripe";
 import { store } from "@/lib/store";
 
@@ -22,6 +23,19 @@ export async function POST(req: NextRequest) {
     const parsed = checkoutSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: "Plano inválido." }, { status: 400 });
+    }
+
+    // Trava anti-laudo inventado: não vende o que a base oficial não consegue entregar agora.
+    const tier = tierForProduct(parsed.data.productCode);
+    if (tier && missingSourcesForTier(tier).length) {
+      return NextResponse.json(
+        {
+          error:
+            "Esta consulta está temporariamente indisponível: a base oficial ainda não está ligada. Nenhuma cobrança foi feita. A consulta grátis (FIPE, crônicos, IPVA) continua funcionando.",
+          unavailable: true,
+        },
+        { status: 503 }
+      );
     }
 
     const user = await getSessionUser();

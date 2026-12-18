@@ -3,7 +3,15 @@ import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
 import { isValidPlate, normalizePlate } from "@/lib/plate";
 import { runVehicleConsultation } from "@/lib/providers/orchestrator";
+import {
+  PaidDataUnavailableError,
+  SHOWCASE_PLATES,
+  missingSourcesForTier,
+} from "@/lib/providers/paid-readiness";
 import { store } from "@/lib/store";
+
+const UNAVAILABLE_MSG =
+  "A base oficial desta consulta está fora do ar agora. Nada foi descontado — seu crédito/pagamento continua guardado. Tente de novo em alguns minutos.";
 
 const consultSchema = z.object({
   plate: z.string().min(6).max(10),
@@ -46,11 +54,17 @@ export async function POST(req: NextRequest) {
 
     const user = await getSessionUser();
     let pricePaidBrl = 0;
+    const isShowcase = SHOWCASE_PLATES.has(cleanPlate);
+    // Crédito consumido nesta chamada (para devolver se a base oficial falhar)
+    let consumedCredit: { userId: string; field: "completeCredits" | "essentialCredits" } | null = null;
+
+    // Trava anti-laudo inventado: sem base oficial ligada, nem cobra nem consome crédito.
+    if (parsed.data.tier !== "FREE_XRAY" && !isShowcase && missingSourcesForTier(parsed.data.tier).length) {
+      return NextResponse.json({ error: UNAVAILABLE_MSG, unavailable: true }, { status: 503 });
+    }
 
     // Controle de acesso para camadas pagas (FREE_XRAY é sempre 100% gratuito!)
     if (parsed.data.tier !== "FREE_XRAY") {
-      const showcasePlates = new Set(["BRA2E19", "LEI4F88", "SIN9X01"]);
-      const isShowcase = showcasePlates.has(cleanPlate);
 
       let authorized = isShowcase || user?.role === "ADMIN";
 
@@ -73,6 +87,7 @@ export async function POST(req: NextRequest) {
       if (!authorized && user) {
         if (parsed.data.tier === "COMPLETE" && user.completeCredits > 0) {
           await store.updateUser(user.id, { completeCredits: user.completeCredits - 1 });
+          consumedCredit = { userId: user.id, field: "completeCredits" };
           authorized = true;
         } else if (
           (parsed.data.tier === "ESSENTIAL" ||
@@ -84,8 +99,10 @@ export async function POST(req: NextRequest) {
         ) {
           if (user.essentialCredits > 0) {
             await store.updateUser(user.id, { essentialCredits: user.essentialCredits - 1 });
+            consumedCredit = { userId: user.id, field: "essentialCredits" };
           } else {
             await store.updateUser(user.id, { completeCredits: user.completeCredits - 1 });
+            consumedCredit = { userId: user.id, field: "completeCredits" };
           }
           authorized = true;
         }
@@ -113,19 +130,38 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const report = await runVehicleConsultation({
-      plate: cleanPlate,
-      tier: parsed.data.tier,
-      userId: user?.id || null,
-      askingPriceBrl: parsed.data.askingPriceBrl,
-      askingKm: parsed.data.askingKm,
-      ufOverride: parsed.data.ufOverride,
-      hintBrand: parsed.data.hintBrand,
-      hintModel: parsed.data.hintModel,
-      hintYear: parsed.data.hintYear,
-      forceRefreshShort: parsed.data.forceRefreshShort,
-      pricePaidBrl,
-    });
+    let report;
+    try {
+      report = await runVehicleConsultation({
+        plate: cleanPlate,
+        tier: parsed.data.tier,
+        userId: user?.id || null,
+        askingPriceBrl: parsed.data.askingPriceBrl,
+        askingKm: parsed.data.askingKm,
+        ufOverride: parsed.data.ufOverride,
+        hintBrand: parsed.data.hintBrand,
+        hintModel: parsed.data.hintModel,
+        hintYear: parsed.data.hintYear,
+        forceRefreshShort: parsed.data.forceRefreshShort,
+        pricePaidBrl,
+        allowDemo: isShowcase,
+      });
+    } catch (err) {
+      if (err instanceof PaidDataUnavailableError) {
+        // Devolve o crédito consumido; pedido Pix pago (orderId) continua FULFILLED e reutilizável.
+        if (consumedCredit) {
+          const fresh = await store.getUserById(consumedCredit.userId);
+          if (fresh) {
+            await store.updateUser(fresh.id, {
+              [consumedCredit.field]: fresh[consumedCredit.field] + 1,
+            });
+          }
+        }
+        console.warn("Base oficial indisponível, laudo recusado:", cleanPlate, err.missing.join(","));
+        return NextResponse.json({ error: UNAVAILABLE_MSG, unavailable: true }, { status: 503 });
+      }
+      throw err;
+    }
 
     return NextResponse.json({
       id: report.id,

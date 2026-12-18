@@ -7,6 +7,7 @@ import { store } from "../store";
 import { decodeVinLocal } from "../vin-decoder";
 import { fetchBasicPlateFromBureau, fetchMediumBureauData, fetchShortBureauData } from "./bureaus";
 import { buildFipeHistoryCurve } from "./fipe";
+import { PaidDataUnavailableError, isDemoSource, missingSourcesForTier } from "./paid-readiness";
 import type {
   BasicVehicleData,
   FullVehicleReportPayload,
@@ -27,9 +28,18 @@ export interface RunVehicleConsultationInput {
   hintYear?: number;
   forceRefreshShort?: boolean;
   pricePaidBrl?: number;
+  /** Só placas-vitrine (exemplo ilustrativo). Camada paga nunca sai do simulador para cliente. */
+  allowDemo?: boolean;
 }
 
 export async function runVehicleConsultation(input: RunVehicleConsultationInput) {
+  // Trava anti-laudo inventado: camada paga só com base oficial real.
+  const strictPaid = input.tier !== "FREE_XRAY" && !input.allowDemo;
+  if (strictPaid) {
+    const missing = missingSourcesForTier(input.tier);
+    if (missing.length) throw new PaidDataUnavailableError(missing);
+  }
+  const demoLayersRefused: string[] = [];
   const plate = normalizePlate(input.plate);
   const plateMercosul = toMercosulPlate(plate);
   const settings = await store.getSettings();
@@ -45,7 +55,7 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
   let basic: BasicVehicleData;
   let basicFetchedAt = cached?.basicFetchedAt || new Date().toISOString();
 
-  if (cacheEval.basicFresh && cached?.basicData) {
+  if (cacheEval.basicFresh && cached?.basicData && !(strictPaid && isDemoSource(cached.basicData.source))) {
     basic = cached.basicData;
     cachedLayersUsed.push("PERMANENTE_CADASTRO");
     cacheSavedBrl += 0.08;
@@ -66,6 +76,8 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
       yearModel: input.hintYear,
       uf: input.ufOverride,
     });
+    // Cadastro inventado nunca vira laudo pago (nada caro foi gasto ainda).
+    if (strictPaid && res.isDemo) throw new PaidDataUnavailableError(["CADASTRO_PLACA"]);
     basic = res.data;
     basicFetchedAt = new Date().toISOString();
     apiCostBrl += res.costBrl;
@@ -124,7 +136,8 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
     const canReuseMedium =
       cacheEval.mediumFresh &&
       cached?.mediumData &&
-      (!needsAuctionAndSinistro || cached.mediumData.auction !== undefined);
+      (!needsAuctionAndSinistro || cached.mediumData.auction !== undefined) &&
+      !(strictPaid && (isDemoSource(cached.mediumSource) || isDemoSource(cached.mediumData.source)));
 
     if (canReuseMedium && cached?.mediumData) {
       medium = cached.mediumData;
@@ -143,11 +156,16 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
       });
     } else {
       const res = await fetchMediumBureauData(plate, needsAuctionAndSinistro);
-      medium = res.data;
-      mediumFetchedAt = new Date().toISOString();
-      mediumSource = res.provider;
-      apiCostBrl += res.costBrl;
-      isDemoBureau = isDemoBureau || res.isDemo;
+      if (strictPaid && res.isDemo) {
+        // Base oficial falhou: não grava nem entrega dado simulado.
+        demoLayersRefused.push(needsAuctionAndSinistro ? "LEILAO_SINISTRO" : "GRAVAME");
+      } else {
+        medium = res.data;
+        mediumFetchedAt = new Date().toISOString();
+        mediumSource = res.provider;
+        apiCostBrl += res.costBrl;
+        isDemoBureau = isDemoBureau || res.isDemo;
+      }
       await store.logBureauCall({
         plate,
         module: needsAuctionAndSinistro ? "AUCTION_SINISTRO_GRAVAME" : "GRAVAME",
@@ -162,7 +180,11 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
   }
 
   if (needsPaidShort) {
-    if (cacheEval.shortFresh && cached?.shortData) {
+    if (
+      cacheEval.shortFresh &&
+      cached?.shortData &&
+      !(strictPaid && (isDemoSource(cached.shortSource) || isDemoSource(cached.shortData.source)))
+    ) {
       short = cached.shortData;
       cachedLayersUsed.push("CURTO_RESTRICOES_DEBITOS");
       cacheSavedBrl += 6.85;
@@ -178,11 +200,15 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
       });
     } else {
       const res = await fetchShortBureauData(plate);
-      short = res.data;
-      shortFetchedAt = new Date().toISOString();
-      shortSource = res.provider;
-      apiCostBrl += res.costBrl;
-      isDemoBureau = isDemoBureau || res.isDemo;
+      if (strictPaid && res.isDemo) {
+        demoLayersRefused.push("ROUBO_RENAJUD");
+      } else {
+        short = res.data;
+        shortFetchedAt = new Date().toISOString();
+        shortSource = res.provider;
+        apiCostBrl += res.costBrl;
+        isDemoBureau = isDemoBureau || res.isDemo;
+      }
       await store.logBureauCall({
         plate,
         module: "THEFT_RENAJUD_DEBTS",
@@ -241,6 +267,10 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
     hitCount: (cached?.hitCount || 0) + (cachedLayersUsed.length > 0 ? 1 : 0),
     totalSavedBrl: Number(((cached?.totalSavedBrl || 0) + cacheSavedBrl).toFixed(2)),
   });
+
+  // Camadas reais já pagas ficaram no cache (a próxima tentativa não paga de novo);
+  // mas o laudo não sai com pedaço faltando nem inventado.
+  if (demoLayersRefused.length) throw new PaidDataUnavailableError(demoLayersRefused);
 
   // Se o usuário informou preço/KM de anúncio, alimenta a timeline comunitária permanente!
   if (input.askingKm || input.askingPriceBrl) {

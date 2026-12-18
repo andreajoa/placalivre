@@ -1,0 +1,66 @@
+import type { ReportTier } from "./types";
+
+/**
+ * Trava contra laudo inventado (18/12/2026).
+ * Nenhuma camada paga pode ser vendida ou entregue a partir do simulador
+ * (MODO_DEMONSTRACAO / DEMO_SANDBOX). Se a base oficial não está ligada
+ * ou falhou, a venda é recusada e o crédito do cliente é devolvido.
+ */
+
+export const DEMO_PROVIDER = "DEMO_SANDBOX";
+export const SHOWCASE_PLATES = new Set(["BRA2E19", "LEI4F88", "SIN9X01"]);
+
+export class PaidDataUnavailableError extends Error {
+  readonly missing: string[];
+  constructor(missing: string[]) {
+    super(
+      "A base oficial desta consulta está indisponível agora. Nada foi cobrado por este laudo — tente de novo em alguns minutos."
+    );
+    this.name = "PaidDataUnavailableError";
+    this.missing = missing;
+  }
+}
+
+export function isDemoSource(source?: string | null): boolean {
+  if (!source) return false;
+  const s = source.toUpperCase();
+  return s.includes("DEMONSTRACAO") || s.includes("DEMO_SANDBOX") || s.includes("SANDBOX");
+}
+
+function has(...names: string[]): boolean {
+  return names.some((n) => Boolean((process.env[n] || "").trim()));
+}
+
+export function configuredSources() {
+  return {
+    basic: has("API_PLACAS_TOKEN", "APIPLACAS_TOKEN", "SIMPLES_API_TOKEN", "SIMPLESAPI_TOKEN"),
+    directData: has("DIRECT_DATA_TOKEN", "DIRECTDATA_TOKEN"),
+    anyCar: has("ANYCAR_API_KEY"),
+  };
+}
+
+/** Quais bases reais cada camada paga precisa (espelha o orchestrator/bureaus). */
+export function missingSourcesForTier(tier: ReportTier): string[] {
+  if (tier === "FREE_XRAY") return [];
+  const s = configuredSources();
+  const missing: string[] = [];
+  if (!s.basic) missing.push("CADASTRO_PLACA");
+  const needsGravameDd = tier === "GRAVAME_ONLY" || tier === "ESSENTIAL";
+  const needsAuction = tier === "AUCTION_ONLY" || tier === "COMPLETE";
+  const needsShort = tier === "ESSENTIAL" || tier === "COMPLETE" || tier === "REFRESH_DYNAMIC";
+  if (needsGravameDd && !s.directData) missing.push("GRAVAME");
+  if (needsAuction && !s.directData && !s.anyCar) missing.push("LEILAO_SINISTRO");
+  if (needsShort && !s.directData) missing.push("ROUBO_RENAJUD");
+  return missing;
+}
+
+/** Camada que cada produto vendido entrega. Assinaturas e combos dão Dossiê Completo. */
+export function tierForProduct(productCode: string): ReportTier | null {
+  const code = productCode.toUpperCase();
+  if (code === "FREE") return null;
+  if (code.startsWith("BIN")) return "BIN_ONLY";
+  if (code.startsWith("GRAVAME")) return "GRAVAME_ONLY";
+  if (code.startsWith("AUCTION")) return "AUCTION_ONLY";
+  if (code.startsWith("ESSENTIAL")) return "ESSENTIAL";
+  return "COMPLETE";
+}

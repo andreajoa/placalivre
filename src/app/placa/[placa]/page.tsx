@@ -50,6 +50,7 @@ export default async function PlacaSeoPage(context: {
   const saved = await runVehicleConsultation({
     plate: clean,
     tier: isShowcase ? "COMPLETE" : "FREE_XRAY",
+    allowDemo: isShowcase,
   });
   const r = saved.payload;
 
