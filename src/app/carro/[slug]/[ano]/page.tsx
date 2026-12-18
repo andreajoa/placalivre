@@ -5,7 +5,7 @@ import { findVehicleProfileBySlug } from "@/data/brazil-models";
 import { expandModelYears, getAllProgrammaticModelYearParams } from "@/lib/seo-years";
 import { store } from "@/lib/store";
 
-const baseUrl = (process.env.APP_URL || "https://placalivre.nexaclouds.online").replace(/\/$/, "");
+const baseUrl = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, "");
 
 export function generateStaticParams() {
   return getAllProgrammaticModelYearParams();

@@ -311,6 +311,7 @@ export interface StoredSystemSettings {
 }
 
 interface LocalDbShape {
+  historicCosts?: Pick<StoredReport,"isDemoBureau"|"tier"|"createdAt"|"apiCostBrl"|"userId">[];
   users: StoredUser[];
   monitored: StoredMonitoredVehicle[];
   sessions: StoredVisitorSession[];
@@ -405,7 +406,7 @@ function createInitialLocalDb(): LocalDbShape {
     .split(",")[0]
     .trim()
     .toLowerCase();
-  const defaultPass = process.env.ADMIN_DEFAULT_PASSWORD || "PlacaLivre@2026";
+  const defaultPass = process.env.ADMIN_DEFAULT_PASSWORD || crypto.randomBytes(32).toString("hex");
   const adminHash = bcrypt.hashSync(defaultPass, 8);
 
   // Avaliações de donos: só as reais, enviadas por usuários (nada semeado do catálogo).
@@ -952,6 +953,15 @@ function readLocalDb(): LocalDbShape {
           },
         ];
       }
+      const owner = parsed.users.find(u => u.id === process.env.PL_OWNER_ID && u.email.toLowerCase() === process.env.PL_OWNER_EMAIL);
+      if (owner) {
+        owner.role = "ADMIN";
+        const seed = parsed.users.find(u => u.id === "usr_admin_placalivre" && u.email === "admin@placalivre.nexaclouds.online");
+        if (seed && bcrypt.compareSync("PlacaLivre@2026", seed.passwordHash)) {
+          seed.passwordHash = bcrypt.hashSync(crypto.randomBytes(32).toString("hex"), 10);
+          seed.role = "USER";
+        }
+      }
       cachedLocalDb = parsed;
       return cachedLocalDb;
     }
@@ -1402,7 +1412,12 @@ export const store = {
       createdAt: new Date().toISOString(),
     };
     db.reports.unshift(report);
-    if (db.reports.length > 500) db.reports = db.reports.slice(0, 500);
+    if (db.reports.length > 500) {
+      db.historicCosts ??= [];
+      for (const {isDemoBureau,tier,createdAt,apiCostBrl,userId} of db.reports.splice(500)) {
+        if (!isDemoBureau) db.historicCosts.push({isDemoBureau,tier,createdAt,apiCostBrl,userId});
+      }
+    }
     persistLocalDb();
     return report;
   },
@@ -1435,6 +1450,18 @@ export const store = {
       }
     }
     return readLocalDb().reports.find((r) => r.id === idOrToken || r.shareToken === idOrToken) || null;
+  },
+
+  async financialData() {
+    if (prisma) {
+      const [orders,reports] = await Promise.all([
+        prisma.order.findMany({select:{createdAt:true,status:true,amountBrl:true,stripeFeeBrl:true}}),
+        prisma.vehicleReport.findMany({select:{createdAt:true,tier:true,isDemoBureau:true,apiCostBrl:true,userId:true}})
+      ]);
+      return {orders:orders.map(o=>({...o,createdAt:o.createdAt.toISOString()})),reports:reports.map(r=>({...r,createdAt:r.createdAt.toISOString()}))};
+    }
+    const db=readLocalDb();
+    return {orders:db.orders,reports:[...(db.historicCosts||[]),...db.reports]};
   },
 
   async listReports(userId?: string): Promise<StoredReport[]> {

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 
-const base = (process.env.APP_URL || "https://placalivre.nexaclouds.online").replace(/\/$/, "");
+const base = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, "");
 
 export const metadata: Metadata = {
   title: "Consultar Placa Grátis, Chassi (VIN), Link OLX/Webmotors e Modelo",
   description:
-    "Puxe qualquer placa Mercosul ou antiga grátis: Tabela FIPE, problemas crônicos, consumo INMETRO, IPVA nos 27 estados, análise de link OLX/Webmotors e dossiê de leilão e sinistro.",
+    "Como consultar a placa de um carro grátis? Digite a placa Mercosul ou antiga e confira marca, modelo e ano. Pesquise a FIPE por versão.",
   alternates: { canonical: `${base}/consultar` },
   openGraph: {
     title: "Central de Consulta Veicular Grátis · PlacaLivre",

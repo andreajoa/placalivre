@@ -1,9 +1,11 @@
 import type { MetadataRoute } from "next";
 
 export default function robots(): MetadataRoute.Robots {
-  const base = (process.env.APP_URL || "https://placalivre.nexaclouds.online").replace(/\/$/, "");
+  const base = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, "");
   const privateDisallow = [
     "/dashboard",
+    "/relatorio/",
+    "/minha-conta/",
     "/admin",
     "/minha-conta",
     "/api/auth/",

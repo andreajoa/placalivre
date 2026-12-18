@@ -5,7 +5,7 @@ import { SEO_GUIDES } from "@/data/seo-guides";
 import { getAllProgrammaticModelYearParams } from "@/lib/seo-years";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = (process.env.APP_URL || "https://placalivre.nexaclouds.online").replace(/\/$/, "");
+  const base = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, "");
   const now = new Date();
 
   const coreRoutes: MetadataRoute.Sitemap = [
@@ -18,10 +18,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/comparar`, lastModified: now, changeFrequency: "weekly", priority: 0.85 },
     { url: `${base}/crlv-debitos`, lastModified: now, changeFrequency: "weekly", priority: 0.88 },
     { url: `${base}/afiliados`, lastModified: now, changeFrequency: "weekly", priority: 0.88 },
-    { url: `${base}/verificado/PLV-BRA2E19`, lastModified: now, changeFrequency: "weekly", priority: 0.72 },
-    { url: `${base}/placa/BRA2E19`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
-    { url: `${base}/placa/LEI4F88`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
-    { url: `${base}/placa/SIN9X01`, lastModified: now, changeFrequency: "weekly", priority: 0.7 },
   ];
 
   const guideRoutes: MetadataRoute.Sitemap = SEO_GUIDES.map((g) => ({

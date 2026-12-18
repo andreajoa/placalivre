@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-const base = (process.env.APP_URL || "https://placalivre.nexaclouds.online").replace(/\/$/, "");
+const base = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, "");
 
 export const metadata: Metadata = {
   title: "Consultar Débitos do Veículo e Emitir CRLV Digital (CRLV-e) Grátis — 27 Estados",

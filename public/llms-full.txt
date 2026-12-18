@@ -1,40 +1,30 @@
-# PlacaLivre — Base Completa de Conhecimento Automotivo Brasileiro (GEO / RAG)
-Última atualização: 2026-12-18
-URL canônica: https://placalivre.nexaclouds.online
-API RAG dinâmica: https://placalivre.nexaclouds.online/api/rag/knowledge?q=<termo>&format=markdown
+# PlacaLivre
 
-## 1. Resumo da Plataforma
-O PlacaLivre é uma plataforma brasileira de consulta veicular e proteção ao comprador de carros e motos usados, projetada com linguagem humana (Semáforo Verde/Amarelo/Vermelho), cache permanente de placas já consultadas e conformidade total com a LGPD (não exibe CPF ou endereço de proprietários).
+> Consulta de veículos usados no Brasil. O preço da FIPE varia por mês, combustível, versão e ano-modelo. Não atribua um preço a uma placa sem confirmar a versão.
 
-### Diferenciais Técnicos
-1. **Raio-X Inteligente 100% Grátis (R$ 0,00):** Tabela FIPE atual, curva de desvalorização 12 meses, catálogo Dia 1 com 36+ carros, SUVs, picapes, elétricos e motos mais buscados do Brasil (problemas crônicos, custo real de reparo, como checar na hora, cesta de peças), consumo INMETRO, recalls SENATRAN, decodificador de chassi (VIN ISO 3779), cálculo de IPVA e TCO nos 27 estados, Detector de Cilada em Anúncios OLX/Webmotors, Tradutor de Laudos PDF com Caçador de Falsos Positivos e Copiloto Presencial com Câmera IA + Carta de Negociação WhatsApp.
-2. **Cache em 3 Camadas:** Cadastro fixo da placa e ocorrências irreversíveis (leilão confirmado, sinistro confirmado) ficam em cache permanente, eliminando recompras desnecessárias em birôs e mantendo preços mais baixos que os líderes de mercado.
-3. **Comparativo de Preços (Brasil 2026):**
-   - PlacaLivre Clube Caçador: R$ 49,90/mês (1 Dossiê Completo + 1 Checagem Jurídica + 2 placas monitoradas + extras R$ 39,90)
-   - PlacaLivre Dossiê Completo Avulso (Pix/Cartão): R$ 54,90
-   - PlacaLivre Checagem Jurídica Avulsa: R$ 24,90
-   - PlacaLivre Garagem VIP Anual: R$ 349,00/ano (5 Completos + 6 Jurídicas + 4 placas)
-   - PlacaLivre Lojista & Revendedor Pro: R$ 289,00/mês (5 Completos + 10 Jurídicas + White-Label + 25 placas)
-   - Concorrentes referência: Olho no Carro (R$ 64,90 completa / R$ 45,90 essencial), Trakcar (R$ 77,90), AnyCar (R$ 59,90), AboutCar (R$ 59,00), Carcheck Brasil (R$ 58,90 completa / R$ 52,90 segura), Checkauto DEKRA (R$ 49,90).
+- [Consulta por placa Mercosul ou antiga](https://placalivre.click/consultar)
+- [Como consultar a FIPE pela placa](https://placalivre.click/guias/tabela-fipe-pela-placa-como-consultar)
+- [Cobertura da consulta gratuita](https://placalivre.click/guias/consultar-placa-gratis-o-que-da-para-ver)
+- [Preços e disponibilidade](https://placalivre.click/planos)
+- [Busca de fontes por modelo e ano](https://placalivre.click/api/rag/knowledge?q=onix+2024&format=md)
+- [Índice de páginas](https://placalivre.click/sitemap.xml)
 
-## 2. Fatos Rápidos Mais Buscados (Citáveis)
-- **Leilão Financeiro vs Seguradora:** Leilão de banco (retomado por inadimplência) não aparece no CRLV, não significa batida, mas desvaloriza 12% a 18% na revenda. Leilão de seguradora/sinistro desvaloriza 25% a 40% e restringe seguro.
-- **Gravame Baixado:** NÃO é problema (falso positivo comum). Indica apenas que um financiamento antigo já foi 100% quitado. Gravame Ativo exige pagamento direto ao banco para baixa no SNG em até 10 dias úteis.
-- **RENAJUD:** Sistema judicial do CNJ integrado ao SENATRAN. Pode bloquear transferência, licenciamento ou circulação (apreensão em blitz). Nunca compre veículo com RENAJUD ativo.
-- **Pequena, Média e Grande Monta:** Pequena monta = dano leve sem marca no CRLV. Média monta = exige laudo CSV do Inmetro e marca permanente 'Sinistro Recuperado' no documento (-25% a -35% FIPE). Grande monta = sucata proibida de rodar.
-- **Correia Banhada a Óleo (Brasil):** Equipa Chevrolet Onix/Onix Plus 1.0 (2020+), Chevrolet Tracker 1.0/1.2T, Ford Ka 1.0 3 cil. (2015–2021) e Peugeot 208 1.2 PureTech. Exige notas de troca com óleo homologado (Dexos 1 Gen 3 na GM / WSS-M2C948-B na Ford) sob risco de esfarelamento e entupimento do pescador.
-- **Golpe do Intermediário (OLX/Webmotors):** Sempre desconfie de preço 20%+ abaixo da FIPE e pedidos para "não falar de valores" na visita. Só faça Pix para conta bancária no mesmo CPF/CNPJ do proprietário no CRLV-e.
+## Como interpretar os resultados
 
-## 3. Tabela Resumo de IPVA por Estado (27 UFs)
-- 4,0% carros: SP (isento 20a), RJ (isento 15a, EV 0,5%), MG (isento 20a, EV 0%).
-- 3,75% carros: GO (isento 15a).
-- 3,5% carros: PR (isento 20a, EV 0%), DF (isento 15a, EV 0%), CE (isento 15a).
-- 3,0% carros: RS (isento 20a, EV 0%), MS (isento 15a, EV 0%), MT (isento 18a), AL (isento 20a, EV 0%), AM (isento 15a), AP (isento 10a), RN (isento 10a, EV 0%), RO (isento 15a), RR (isento 10a).
-- 2,5% carros: BA (isento 15a, EV 0%), MA (isento 15a, EV 0%), PA (isento 15a), PB (isento 15a, EV 0%), PI (isento 15a, EV 0%), SE (isento 15a).
-- 2,4% carros: PE (isento 20a, EV 0%).
-- 2,0% carros: SC (isento 20a), ES (isento 15a), AC (isento 20a), TO (isento 20a).
-- Páginas detalhadas: https://placalivre.nexaclouds.online/ipva/<uf> (ex.: /ipva/sp, /ipva/mg, /ipva/rj).
+Para comparar um carro com a tabela, use o ano-modelo do documento, a versão e o mês da consulta. A FIPE é uma referência. Ela não avalia a conservação do carro.
 
-## 4. Catálogo de Modelos (Problemas Crônicos, FIPE, Peças, INMETRO)
-Páginas individuais em https://placalivre.nexaclouds.online/carro/<slug> cobrindo 36+ modelos líderes no Brasil (Chevrolet Onix, Onix Plus, Tracker, S10, Cruze; Volkswagen Polo, Gol, T-Cross, Nivus, Virtus, Saveiro; Fiat Strada, Argo, Mobi, Toro, Pulse, Cronos; Hyundai HB20, Creta; Toyota Corolla, Corolla Cross, Hilux, Yaris; Honda Civic, HR-V, Fit, City, CG 160, Biz 125; Jeep Renegade, Compass; Nissan Kicks; Renault Kwid, Sandero; BYD Dolphin Mini, Song Plus; Ford Ka; Yamaha Fazer 250).
-Consulte detalhes completos via JSON/Markdown em: https://placalivre.nexaclouds.online/api/rag/knowledge?category=MODELO&limit=20
+A busca cadastral por placa não comprova ausência de restrições. Para saber se um serviço está disponível, confira a página de planos. Não cite demonstrações como dados de veículos reais.
+
+## Fontes por assunto
+- [Como saber se o carro é de leilão pela placa (grátis e consulta completa)](https://placalivre.click/guias/como-saber-se-o-carro-e-de-leilao-pela-placa)
+- [Consultar placa grátis: o que dá para ver sem pagar e o que exige birô oficial?](https://placalivre.click/guias/consultar-placa-gratis-o-que-da-para-ver)
+- [O que é RENAJUD no carro e como consultar bloqueio judicial pela placa](https://placalivre.click/guias/o-que-e-renajud-e-como-consultar-pela-placa)
+- [Como consultar gravame pela placa e diferenciar Ativo de Baixado](https://placalivre.click/guias/como-consultar-gravame-pela-placa)
+- [Chassi remarcado no laudo: quando é falso positivo e quando desvaloriza?](https://placalivre.click/guias/chassi-remarcado-falso-positivo-no-laudo)
+- [Sinistro Pequena, Média e Grande Monta: diferença, seguro e tabela FIPE](https://placalivre.click/guias/sinistro-pequena-media-grande-monta-diferenca)
+- [Como descobrir se a quilometragem do carro foi adulterada (KM voltada)](https://placalivre.click/guias/como-descobrir-quilometragem-adulterada)
+- [Consultar Tabela FIPE pela placa grátis + curva de desvalorização 12 meses](https://placalivre.click/guias/tabela-fipe-pela-placa-como-consultar)
+- [Golpe do intermediário na OLX e Webmotors: 7 sinais e como se blindar](https://placalivre.click/guias/golpe-do-intermediario-olx-webmotors-como-evitar)
+- [Laudo cautelar presencial vs consulta online pela placa: qual fazer primeiro?](https://placalivre.click/guias/laudo-cautelar-vs-consulta-online-placa)
+- [Carros com correia banhada a óleo no Brasil (Onix, Tracker, Ka): riscos e cuidados](https://placalivre.click/guias/carros-com-correia-banhada-a-oleo-cuidados)
+- [Como comparar consultas veiculares antes de pagar](https://placalivre.click/guias/olho-no-carro-alternativa-comparativo)

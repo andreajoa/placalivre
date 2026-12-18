@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-const base = (process.env.APP_URL || "https://placalivre.nexaclouds.online").replace(/\/$/, "");
+const base = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, "");
 
 export const metadata: Metadata = {
   title: "Copiloto de Vistoria Presencial de Carro Usado com Câmera IA Grátis",

@@ -24,6 +24,8 @@ const KV_STATE_KEY = "placalivre-db-v1";
 const PASSTHROUGH_ENV_KEYS = [
   "DATABASE_URL",
   "JWT_SECRET",
+  "PL_OWNER_ID",
+  "PL_OWNER_EMAIL",
   "ADMIN_EMAIL",
   "ADMIN_PASSWORD",
   "CRON_SECRET",
@@ -59,7 +61,7 @@ export class PlacaLivreContainer extends DurableObject {
       NODE_ENV: "production",
       PORT: "3000",
       HOSTNAME: "0.0.0.0",
-      APP_URL: publicOrigin,
+      APP_URL: "https://placalivre.click",
       STATE_SYNC_URL: `${publicOrigin}/_internal/state`,
     };
     for (const key of PASSTHROUGH_ENV_KEYS) {
@@ -181,6 +183,13 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    if ((["placalivre.nexaclouds.online", "www.placalivre.click"].includes(url.hostname) || url.protocol === "http:")
+        && !url.pathname.startsWith("/_internal/") && !url.pathname.startsWith("/api/")) {
+      url.hostname = "placalivre.click";
+      url.protocol = "https:";
+      return Response.redirect(url.toString(), 301);
+    }
+
     // Persistência permanente na Cloudflare KV (usuarios, pedidos Stripe, cache de placas e /dashboard)
     if (url.pathname === "/_internal/state") {
       const provided = request.headers.get("x-internal-secret");
@@ -214,7 +223,7 @@ export default {
     }
 
     const forwarded = new Request(request, { headers });
-    const id = env.PLACALIVRE.idFromName("placalivre-prod-v12");
+    const id = env.PLACALIVRE.idFromName("placalivre-prod-v13");
     const stub = env.PLACALIVRE.get(id);
     return stub.fetch(forwarded);
   },

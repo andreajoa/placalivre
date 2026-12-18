@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
 
-const base = (process.env.APP_URL || "https://placalivre.nexaclouds.online").replace(/\/$/, "");
+const base = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, "");
 
 export const metadata: Metadata = {
-  title: "Planos e Preços de Consulta Veicular (Clube R$ 49,90 · Pix Avulso R$ 54,90)",
-  description:
-    "Consulte leilão, sinistro, Renajud, gravame e histórico de KM . Assinatura mensal R$ 49,90 com 2 consultas ou avulso no Pix.",
+  title: "Quanto custa consultar a placa de um carro?",
+  description: "Confira o que a consulta gratuita inclui, o preço da consulta cadastral BIN e quais serviços já estão disponíveis.",
   alternates: { canonical: `${base}/planos` },
   openGraph: {
     title: "Planos e Assinaturas PlacaLivre",
-    description:
-      "Clube Caçador R$ 49,90/mês, Dossiê Completo avulso R$ 54,90, Checagem Jurídica R$ 24,90 e Lojista Pro B2B.",
+    description: "Confira a cobertura e os preços das consultas disponíveis.",
     type: "website",
     locale: "pt_BR",
   },

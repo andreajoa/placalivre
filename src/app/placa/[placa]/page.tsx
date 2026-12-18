@@ -13,7 +13,7 @@ export async function generateMetadata(context: {
 }): Promise<Metadata> {
   const { placa } = await context.params;
   const clean = normalizePlate(placa);
-  const base = (process.env.APP_URL || "https://placalivre.nexaclouds.online").replace(/\/$/, "");
+  const base = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, "");
   const showcase = SHOWCASE_PLATES.has(clean);
   return {
     title: showcase ? `Exemplo de relatório (placa fictícia ${clean}) · PlacaLivre` : `Placa ${clean} · PlacaLivre`,
@@ -22,7 +22,7 @@ export async function generateMetadata(context: {
       : "Consulte o preço oficial da Tabela FIPE por marca, modelo e ano, com histórico real de 12 meses.",
     alternates: { canonical: `${base}/placa/${clean}` },
     // Placas comuns não têm conteúdo próprio verificado: não indexar.
-    robots: showcase ? undefined : { index: false, follow: true },
+    robots: { index: false, follow: true },
   };
 }
 

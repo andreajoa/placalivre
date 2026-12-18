@@ -14,13 +14,13 @@ export async function GET(req: NextRequest) {
   const query = (searchParams.get("q") || "").trim();
   const format = (searchParams.get("format") || "json").toLowerCase();
   const limitRaw = Number(searchParams.get("limit") || "6");
-  const limit = Number.isFinite(limitRaw) ? Math.min(20, Math.max(1, limitRaw)) : 6;
+  const limit = Number.isFinite(limitRaw) ? Math.min(12, Math.max(1, limitRaw)) : 6;
   const rawCat = (searchParams.get("category") || "").toUpperCase();
   const category = ALLOWED_CATEGORIES.has(rawCat)
     ? (rawCat as RagKnowledgeChunk["category"])
     : undefined;
 
-  const baseUrl = (process.env.APP_URL || "https://placalivre.nexaclouds.online").replace(/\/$/, "");
+  const baseUrl = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, "");
   const corpus = getRagKnowledgeCorpus();
   const results = retrieveAutomotiveKnowledge(query, { limit, category });
 

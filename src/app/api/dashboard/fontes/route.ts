@@ -1,3 +1,4 @@
+import { resumo } from "@/lib/margens";
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { store } from "@/lib/store";
@@ -24,19 +25,20 @@ export async function GET() {
   const custoConsulta = apiPlacas.pricePerQueryBrl ?? SOURCE_COST_BRL.apiPlacasPorConsulta;
   const fontes = configuredSources();
 
-  const produtos = (await store.getSettings()).plans.filter((p) => p.priceBrl > 0).map((p) => {
+  const dados = await store.financialData();
+  const produtos = (await store.getSettings()).plans.map((p) => {
     const tier = tierForProduct(p.code);
     const faltando = tier ? missingSourcesForTier(tier) : [];
     if (fontes.basic && (process.env.API_PLACAS_TOKEN?.trim() || process.env.APIPLACAS_TOKEN?.trim()) && !(apiPlacas.queriesAvailable ?? 0)) faltando.push("SALDO_API_PLACAS");
     const vendido = faltando.length === 0;
     // Hoje só a API Placas está ligada: ela cobre o cadastro da placa (BIN).
     const consultasPorVenda = Math.max(1, p.includedCompleteQueries || 1);
-    const custo = vendido && apiPlacas.ok && tier === "BIN_ONLY" ? Number((custoConsulta * consultasPorVenda).toFixed(2)) : null;
-    const taxaCartao = calculateStripeFee(p.priceBrl, "card");
+    const custo = vendido && apiPlacas.ok && (tier === "BIN_ONLY" || p.code === "FREE") ? Number((custoConsulta * consultasPorVenda).toFixed(2)) : null;
+    const taxaCartao = !p.priceBrl ? 0 : calculateStripeFee(p.priceBrl, "card");
     const taxaPix = calculateStripeFee(p.priceBrl, "pix");
     return {
       code: p.code,
-      nome: p.name,
+      nome: p.code === "FREE" ? "Consulta por placa" : p.name,
       precoBrl: p.priceBrl,
       intervalo: p.interval,
       vendido,
@@ -54,6 +56,7 @@ export async function GET() {
 
   return NextResponse.json(
     {
+      periodos: resumo(dados.orders, dados.reports, process.env.PL_OWNER_ID),
       verificadoEm: new Date().toISOString(),
       apiPlacas: {
         ligada: Boolean(process.env.API_PLACAS_TOKEN?.trim() || process.env.APIPLACAS_TOKEN?.trim()),

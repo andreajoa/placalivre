@@ -5,7 +5,7 @@ import { ArrowSquareOut, MapPin, ShieldCheck } from "@phosphor-icons/react/dist/
 import { BRAZIL_IPVA_RULES } from "@/data/brazil-ipva";
 import { QuickPlateCta } from "@/components/QuickPlateCta";
 
-const baseUrl = (process.env.APP_URL || "https://placalivre.nexaclouds.online").replace(/\/$/, "");
+const baseUrl = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, "");
 
 export function generateStaticParams() {
   return BRAZIL_IPVA_RULES.map((st) => ({ uf: st.uf.toLowerCase() }));

@@ -6,7 +6,10 @@ import { store, type StoredUser } from "./store";
 export const SESSION_COOKIE_NAME = "placalivre_session";
 
 function getSecret(): string {
-  return process.env.SESSION_SECRET || "placalivre-dev-secret-change-in-production-64chars";
+  const key = process.env.SESSION_SECRET || process.env.JWT_SECRET;
+  if (!key && process.env.NODE_ENV === "production") throw new Error("Sessão sem chave");
+  return key || "local-development";
+
 }
 
 function base64UrlEncode(input: string): string {
@@ -70,14 +73,6 @@ export async function hashPassword(plain: string): Promise<string> {
 
 export async function verifyPassword(plain: string, hash: string): Promise<boolean> {
   return bcrypt.compare(plain, hash);
-}
-
-export function isAdminEmail(email: string): boolean {
-  const list = (process.env.ADMIN_EMAILS || "admin@placalivre.nexaclouds.online")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  return list.includes(email.trim().toLowerCase());
 }
 
 export async function getSessionUser(): Promise<StoredUser | null> {

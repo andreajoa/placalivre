@@ -141,7 +141,7 @@ export default function DashboardPage() {
   const [userFilter, setUserFilter] = useState<"ALL" | "ONLY_REGISTERED" | "PAID">("ALL");
 
   // Login inline para Admin
-  const [email, setEmail] = useState("admin@placalivre.nexaclouds.online");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loginErr, setLoginErr] = useState<string | null>(null);
 
@@ -389,7 +389,7 @@ export default function DashboardPage() {
             Dashboard Executivo · Telemetria, Lucro & Cache
           </h1>
           <p className="mt-1 text-xs text-[#9CA3AF]">
-            Quem entrou, onde clicou, de onde veio, cidade (Cloudflare), Free vs Pagante, lucro real por assinatura e economia do cache de 3 camadas.
+            Quem entrou, onde clicou, de onde veio, cidade (Cloudflare), Free vs Pagante, margem estimada e economia do cache de 3 camadas.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -484,7 +484,7 @@ export default function DashboardPage() {
             </div>
 
             <div className="rounded-xl border border-[#E2E6EA] bg-white p-5">
-              <div className="text-xs font-semibold text-[#6B7280]">Lucro Líquido Real</div>
+              <div className="text-xs font-semibold text-[#6B7280]">Saldo das vendas após taxas e fontes registradas</div>
               <div className="mt-1 font-mono text-3xl font-extrabold text-[#0D1117]">
                 R$ {data.kpis.netProfitBrl.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
               </div>
@@ -830,14 +830,15 @@ export default function DashboardPage() {
       {/* ABA 3: TABELA COMPLETA DE CUSTO × PREÇO × LUCRO POR ASSINATURA E PRODUTO */}
       {tab === "lucro" && (
         <div className="space-y-6">
+          <SaldoFontesCard />
           <div className="rounded-xl border border-[#E2E6EA] bg-white p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-display text-xl font-bold text-[#0D1117]">
-                  Tabela Financeira: Custo Real × Preço Cobrado × Seu Lucro por Produto e Assinatura
+                  Preços do checkout e taxas estimadas
                 </h2>
                 <p className="mt-1 text-xs text-[#4B5563]">
-                  Todos os planos abaixo dão lucro garantido mesmo no pior cenário (100% de uso no Dia 1 sem cache). Edite os preços ao vivo:
+                  Preços do checkout. Após salvar, atualize o saldo e a tabela acima para recalcular a margem.
                 </p>
               </div>
               <button
@@ -845,7 +846,7 @@ export default function DashboardPage() {
                 onClick={savePricingAndCache}
                 className="rounded-lg bg-[#059669] px-4 py-2 text-xs font-bold text-white hover:bg-[#047857]"
               >
-                Salvar Preços & Margens
+                Salvar preços
               </button>
             </div>
 
@@ -855,21 +856,13 @@ export default function DashboardPage() {
                   <tr>
                     <th className="py-2.5 pr-3">Produto / Assinatura</th>
                     <th className="py-2.5 pr-3">Preço Cobrado (Editável)</th>
-                    <th className="py-2.5 pr-3">Concorrência</th>
-                    <th className="py-2.5 pr-3">Custo Birô (Pior Caso / Esperado / B2B)</th>
                     <th className="py-2.5 pr-3">Taxa Stripe (Pix / Cartão)</th>
-                    <th className="py-2.5 pr-3">Lucro Pior Caso</th>
-                    <th className="py-2.5 pr-3">Lucro Esperado c/ Cache</th>
-                    <th className="py-2">Lucro Mês Retenção</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E6EA]">
                   {editablePlans.map((p, idx) => {
                     const cardFee = p.priceBrl > 0 ? Number((p.priceBrl * 0.0399 + 0.39).toFixed(2)) : 0;
                     const pixFee = p.priceBrl > 0 ? Number((p.priceBrl * 0.0119).toFixed(2)) : 0;
-                    const worstProfit = Number((p.priceBrl - p.bureauCostWorstCaseBrl - cardFee).toFixed(2));
-                    const expectedProfit = Number((p.priceBrl - p.bureauCostExpectedBrl - (p.billingType === "ONE_TIME" ? pixFee : cardFee)).toFixed(2));
-                    const retentionProfit = Number((p.priceBrl - cardFee).toFixed(2));
 
                     return (
                       <tr key={p.code} className={p.highlighted ? "bg-[#ECFDF5]/50" : ""}>
@@ -880,7 +873,7 @@ export default function DashboardPage() {
                               ? `Assinatura (${p.interval === "year" ? "Anual" : "Mensal"}) · ${p.includedCompleteQueries} comp + ${p.includedEssentialQueries} jur`
                               : p.billingType === "ONE_TIME"
                                 ? "Compra Avulsa"
-                                : "Camada Grátis (Motor 1M)"}
+                                : "Consulta grátis"}
                           </div>
                         </td>
                         <td className="py-3 pr-3">
@@ -897,23 +890,8 @@ export default function DashboardPage() {
                             className="font-mono w-24 rounded border border-[#D1D5DB] bg-white px-2 py-1 text-xs font-bold text-[#0D1117]"
                           />
                         </td>
-                        <td className="py-3 pr-3 text-[#6B7280]">{p.competitorLabel}</td>
-                        <td className="py-3 pr-3 font-mono">
-                          R$ {p.bureauCostWorstCaseBrl.toFixed(2)} /{" "}
-                          <strong className="text-[#0D1117]">R$ {p.bureauCostExpectedBrl.toFixed(2)}</strong> /{" "}
-                          <span className="text-[#059669]">R$ {p.bureauCostVolumeB2BBrl.toFixed(2)}</span>
-                        </td>
                         <td className="py-3 pr-3 font-mono text-[#6B7280]">
                           R$ {pixFee.toFixed(2)} / R$ {cardFee.toFixed(2)}
-                        </td>
-                        <td className={`py-3 pr-3 font-mono font-bold ${worstProfit >= 0 ? "text-[#047857]" : "text-[#DC2626]"}`}>
-                          R$ {worstProfit.toFixed(2)}
-                        </td>
-                        <td className="py-3 pr-3 font-mono text-sm font-extrabold text-[#059669]">
-                          R$ {expectedProfit.toFixed(2)}
-                        </td>
-                        <td className="py-3 font-mono font-bold text-[#0D1117]">
-                          {p.billingType === "SUBSCRIPTION" ? `R$ ${retentionProfit.toFixed(2)} (95%)` : "—"}
                         </td>
                       </tr>
                     );
@@ -923,42 +901,6 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Tabela de Custo Unitário por Módulo de Birô */}
-          <div className="rounded-xl border border-[#E2E6EA] bg-white p-6">
-            <h2 className="font-display text-lg font-bold text-[#0D1117]">
-              Custo Unitário de Cada Módulo de Consulta no Brasil (Sem Cache vs Cache)
-            </h2>
-            <div className="mt-4 overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#E2E6EA] text-[#6B7280]">
-                  <tr>
-                    <th className="py-2 pr-3">Módulo</th>
-                    <th className="py-2 pr-3">Camada Cache</th>
-                    <th className="py-2 pr-3">Custo Avulso (Início)</th>
-                    <th className="py-2 pr-3">Custo Volume B2B</th>
-                    <th className="py-2 pr-3">Fornecedores</th>
-                    <th className="py-2">Observação</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#F3F4F6]">
-                  {data.unitCosts.map((row) => (
-                    <tr key={row.module}>
-                      <td className="py-2.5 pr-3 font-semibold text-[#0D1117]">{row.label}</td>
-                      <td className="py-2.5 pr-3">
-                        <span className="rounded bg-[#ECFDF5] px-2 py-0.5 font-mono text-[10px] font-bold text-[#047857]">
-                          {row.cacheLayer}
-                        </span>
-                      </td>
-                      <td className="py-2.5 pr-3 font-mono font-bold">R$ {row.retailApiCostBrl.toFixed(2)}</td>
-                      <td className="py-2.5 pr-3 font-mono text-[#059669]">R$ {row.volumeB2BCostBrl.toFixed(2)}</td>
-                      <td className="py-2.5 pr-3 text-[#4B5563]">{row.providers}</td>
-                      <td className="py-2.5 text-[#6B7280]">{row.note}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
         </div>
       )}
 
@@ -1474,7 +1416,7 @@ export default function DashboardPage() {
                   </thead>
                   <tbody className="divide-y divide-[#F3F4F6]">
                     {data.cartLeads.map((l) => {
-                      const recoveryMsg = `Oi! Vi que você consultou a placa ${l.plate} (${l.vehicleLabel}) no PlacaLivre. Antes de fechar negócio ou dar sinal, liberamos 10% OFF com o cupom ${l.couponOffered} para você checar Leilão, Sinistro, RENAJUD e KM aqui: https://placalivre.nexaclouds.online/planos?placa=${l.plate}&cupom=${l.couponOffered}`;
+                      const recoveryMsg = `Oi! Vi que você consultou a placa ${l.plate} (${l.vehicleLabel}) no PlacaLivre. Antes de fechar negócio ou dar sinal, liberamos 10% OFF com o cupom ${l.couponOffered} para você checar Leilão, Sinistro, RENAJUD e KM aqui: https://placalivre.click/planos?placa=${l.plate}&cupom=${l.couponOffered}`;
                       return (
                         <tr key={l.id}>
                           <td className="py-2.5 pr-3">
