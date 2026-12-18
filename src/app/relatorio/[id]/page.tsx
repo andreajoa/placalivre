@@ -1111,7 +1111,10 @@ export default function RelatorioPage() {
             <div className="rounded-lg bg-[#F6F7F8] p-4">
               <div className="text-[#6B7280]">Chassi (VIN)</div>
               <div className="mt-1 font-mono text-sm font-bold text-[#0D1117]">
-                {r.basic.vin || "Disponível no Dossiê BIN/Completo"}
+                {r.basic.vin || (r.tier === "BIN_ONLY" || r.tier === "COMPLETE" ? "Não informado pela fonte" : "Consulte o BIN ou Dossiê Completo")}
+              </div>
+              <div className="mt-2 text-[#6B7280]">
+                Motor · {r.basic.engineNumber || (r.tier === "BIN_ONLY" || r.tier === "COMPLETE" ? "Não informado pela fonte" : "Consulte o BIN ou Dossiê Completo")}
               </div>
               {r.vinDecoded?.valid && (
                 <div className="mt-1 text-[#047857]">

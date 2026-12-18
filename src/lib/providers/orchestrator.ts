@@ -323,8 +323,10 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
   const visibleMedium = needsPaidMedium ? medium : undefined;
   const visibleShort = needsPaidShort ? short : undefined;
 
+  const showIdentifiers = showcase || input.tier === "BIN_ONLY" || input.tier === "COMPLETE";
+  const visibleBasic = showIdentifiers ? basic : { ...basic, vin: undefined, engineNumber: undefined };
   const verdict = await generateHumanVerdict({
-    basic,
+    basic: visibleBasic,
     askingPriceBrl: input.askingPriceBrl,
     askingKm: input.askingKm,
     chronicIssues: [],
@@ -339,8 +341,8 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
     generatedAt: new Date().toISOString(),
     askingPriceBrl: input.askingPriceBrl,
     askingKm: input.askingKm,
-    basic,
-    vinDecoded,
+    basic: visibleBasic,
+    vinDecoded: showIdentifiers ? vinDecoded : undefined,
     // Ficha técnica, consumo, crônicos, peças, recalls, avaliações e notas: só entram
     // quando tiverem fonte oficial verificada (Fase B). Nada escrito à mão vai ao laudo.
     chronicIssues: [],
