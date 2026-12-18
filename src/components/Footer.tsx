@@ -40,7 +40,7 @@ export function Footer() {
             <li><Link href="/guias" className="hover:text-white">Todos os Guias & Modelos</Link></li>
             <li><Link href="/guias/como-saber-se-o-carro-e-de-leilao-pela-placa" className="hover:text-white">Como saber se é de Leilão</Link></li>
             <li><Link href="/guias/o-que-e-renajud-e-como-consultar-pela-placa" className="hover:text-white">O que é RENAJUD e Gravame</Link></li>
-            <li><Link href="/guias/olho-no-carro-alternativa-comparativo" className="hover:text-white">PlacaLivre vs Olho no Carro</Link></li>
+            <li><Link href="/guias/olho-no-carro-alternativa-comparativo" className="hover:text-white">Como comparar consultas</Link></li>
             <li><Link href="/ipva/sp" className="hover:text-white">Tabela IPVA nos 27 Estados</Link></li>
             <li><Link href="/placa/LEI4F88" className="hover:text-white">Exemplo Real: Leilão Financeiro</Link></li>
           </ul>

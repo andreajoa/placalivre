@@ -99,6 +99,14 @@ export async function ingestRealPlateToOwnApi(payload: {
   }
 }
 
+export async function hasPlateBalance() {
+  if (!process.env.API_PLACAS_TOKEN?.trim() && !process.env.APIPLACAS_TOKEN?.trim()) {
+    return Boolean(process.env.SIMPLES_API_TOKEN?.trim() || process.env.SIMPLESAPI_TOKEN?.trim());
+  }
+  const balance = await fetchApiPlacasLiveBalance();
+  return balance.ok && (balance.queriesAvailable ?? 0) > 0;
+}
+
 export async function fetchApiPlacasLiveBalance(): Promise<{
   ok: boolean;
   balanceBrl?: number;
@@ -118,10 +126,12 @@ export async function fetchApiPlacasLiveBalance(): Promise<{
       consultas_disponiveis?: number;
       preco_consulta_centavos?: number;
     };
+    if (typeof json.saldo_centavos !== "number" || typeof json.preco_consulta_centavos !== "number" ||
+        json.preco_consulta_centavos <= 0 || json.saldo_centavos < 0) return { ok: false };
     return {
       ok: true,
       balanceBrl: Number(((json.saldo_centavos || 0) / 100).toFixed(2)),
-      queriesAvailable: json.consultas_disponiveis ?? 0,
+      queriesAvailable: json.consultas_disponiveis ?? Math.floor(json.saldo_centavos / json.preco_consulta_centavos),
       pricePerQueryBrl: Number(((json.preco_consulta_centavos || 3) / 100).toFixed(2)),
     };
   } catch {
@@ -246,7 +256,7 @@ export async function fetchBasicPlateFromBureau(plate: string): Promise<BureauFe
         clearTimeout(timer);
         statuses.push(`apiplacas:${res.status}`);
         const raw = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-        if (res.status === 404 || raw.codigo === "placa_nao_encontrada") {
+        if (raw.codigo === "placa_nao_encontrada") {
           answeredNotFound = true;
           break; // a base respondeu: essa placa não existe
         }
@@ -258,13 +268,10 @@ export async function fetchBasicPlateFromBureau(plate: string): Promise<BureauFe
         const d = (part("basico") || raw.dados || raw) as Record<string, unknown>;
         const brand = str(d.marca);
         const model = str(d.modelo);
-        if (!brand && !model) {
-          answeredNotFound = true;
-          continue;
-        }
+        if (!brand && !model) continue;
         const chassi = part("chassi") as { chassi?: string } | undefined;
         const motor = part("motor") as { motor?: string } | undefined;
-        const fipeList = (part("fipe") as Array<{ codigo_fipe?: string; valor?: string }> | undefined) || [];
+        const fipeList = (part("fipe") as Array<{ codigo_fipe?: string; valor?: string | number }> | undefined) || [];
         const fipe0 = Array.isArray(fipeList) ? fipeList[0] : undefined;
         const clean = (v: unknown) => {
           const t = str(v);
@@ -292,7 +299,7 @@ export async function fetchBasicPlateFromBureau(plate: string): Promise<BureauFe
             vin: chassi?.chassi ? str(chassi.chassi) : undefined,
             engineNumber: motor?.motor ? clean(motor.motor) || undefined : undefined,
             fipeCode: fipe0?.codigo_fipe,
-            fipeValueBrl: fipe0?.valor ? num(fipe0.valor.replace(/[^\d,]/g, "").replace(",", ".")) : 0,
+            fipeValueBrl: typeof fipe0?.valor === "string" && fipe0.valor.includes(",") ? num(fipe0.valor.replace(/[^\d,]/g, "").replace(",", ".")) : num(fipe0?.valor),
             fipeHistory: [],
             originCountry: clean(d.procedencia) || clean(d.origem) || undefined,
             source: "API_PLACAS_V3_REAL",

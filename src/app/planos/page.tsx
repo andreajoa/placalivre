@@ -38,7 +38,7 @@ function PlanosInner() {
   /** Produto sem base oficial ligada não é vendido (o checkout também recusa). */
   const emBreve = (code: string) => {
     const tier = tierForProduct(code);
-    return Boolean(tier && camadas && camadas[tier] === false);
+    return Boolean(tier && camadas?.[tier] !== true);
   };
   const [email, setEmail] = useState("");
   const [couponInput, setCouponInput] = useState("");

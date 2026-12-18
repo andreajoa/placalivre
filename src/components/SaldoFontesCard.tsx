@@ -61,7 +61,7 @@ export function SaldoFontesCard() {
 
   const a = d?.apiPlacas;
   const cor =
-    a?.nivel === "critico"
+    a?.nivel === "critico" || a?.nivel === "desconhecido"
       ? "border-[#FCA5A5] bg-[#FEF2F2]"
       : a?.nivel === "baixo"
         ? "border-[#FDE68A] bg-[#FFFBEB]"
@@ -126,8 +126,7 @@ export function SaldoFontesCard() {
             </div>
           )}
           <p className="mt-3 text-[11px] text-[#4B5563]">
-            Cada consulta de placa grátis no site também gasta {brl(d!.custoConsultaGratisBrl)} (placa repetida sai do cache, sem
-            custo). Alerta: amarelo abaixo de R$ 20, vermelho abaixo de R$ 10. Verificado em{" "}
+            {a.respondeu && <>Cada chamada básica à API custa {brl(a.custoPorConsultaBrl)}, inclusive em consultas gratuitas. O cache pode evitar esse custo. </>} Alerta: amarelo abaixo de R$ 20, vermelho abaixo de R$ 10. Verificado em{" "}
             {new Date(d!.verificadoEm).toLocaleString("pt-BR")}.
           </p>
         </div>
@@ -142,7 +141,7 @@ export function SaldoFontesCard() {
                 <th className="py-2 pr-3">Cliente paga</th>
                 <th className="py-2 pr-3">Custo da fonte</th>
                 <th className="py-2 pr-3">Taxa Pix / Cartão</th>
-                <th className="py-2 pr-3">Sobra (Pix / Cartão)</th>
+                <th className="py-2 pr-3">Sobra estimada antes de impostos (Pix / Cartão)</th>
                 <th className="py-2">Situação</th>
               </tr>
             </thead>
@@ -166,7 +165,7 @@ export function SaldoFontesCard() {
                       <span className="rounded bg-[#ECFDF5] px-2 py-0.5 font-bold text-[#047857]">À venda</span>
                     ) : (
                       <span className="rounded bg-[#F3F4F6] px-2 py-0.5 font-semibold text-[#6B7280]" title={p.faltando.join(", ")}>
-                        Sem fonte — não vendido
+                        Indisponível
                       </span>
                     )}
                   </td>

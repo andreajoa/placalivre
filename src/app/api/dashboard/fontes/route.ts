@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
-import { DEFAULT_PLANS, calculateStripeFee } from "@/data/plans-pricing";
+import { store } from "@/lib/store";
+import { calculateStripeFee } from "@/data/plans-pricing";
 import { fetchApiPlacasLiveBalance } from "@/lib/providers/bureaus";
 import { configuredSources, missingSourcesForTier, tierForProduct } from "@/lib/providers/paid-readiness";
 
@@ -23,13 +24,14 @@ export async function GET() {
   const custoConsulta = apiPlacas.pricePerQueryBrl ?? SOURCE_COST_BRL.apiPlacasPorConsulta;
   const fontes = configuredSources();
 
-  const produtos = DEFAULT_PLANS.filter((p) => p.priceBrl > 0).map((p) => {
+  const produtos = (await store.getSettings()).plans.filter((p) => p.priceBrl > 0).map((p) => {
     const tier = tierForProduct(p.code);
     const faltando = tier ? missingSourcesForTier(tier) : [];
+    if (fontes.basic && (process.env.API_PLACAS_TOKEN?.trim() || process.env.APIPLACAS_TOKEN?.trim()) && !(apiPlacas.queriesAvailable ?? 0)) faltando.push("SALDO_API_PLACAS");
     const vendido = faltando.length === 0;
     // Hoje só a API Placas está ligada: ela cobre o cadastro da placa (BIN).
     const consultasPorVenda = Math.max(1, p.includedCompleteQueries || 1);
-    const custo = vendido ? Number((custoConsulta * consultasPorVenda).toFixed(2)) : null;
+    const custo = vendido && apiPlacas.ok && tier === "BIN_ONLY" ? Number((custoConsulta * consultasPorVenda).toFixed(2)) : null;
     const taxaCartao = calculateStripeFee(p.priceBrl, "card");
     const taxaPix = calculateStripeFee(p.priceBrl, "pix");
     return {
@@ -54,7 +56,7 @@ export async function GET() {
     {
       verificadoEm: new Date().toISOString(),
       apiPlacas: {
-        ligada: fontes.basic,
+        ligada: Boolean(process.env.API_PLACAS_TOKEN?.trim() || process.env.APIPLACAS_TOKEN?.trim()),
         respondeu: apiPlacas.ok,
         saldoBrl: saldo,
         consultasDisponiveis: apiPlacas.queriesAvailable ?? null,
