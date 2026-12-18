@@ -48,10 +48,17 @@ export function Footer() {
         </div>
 
         <div>
-          <h3 className="mb-3 text-sm font-semibold text-white">Transparência & LGPD</h3>
+          <h3 className="mb-3 text-sm font-semibold text-white">Contato e privacidade</h3>
           <p className="text-xs leading-relaxed text-[#9CA3AF]">
             Não exibimos CPF, endereço ou dados pessoais de proprietários, em conformidade com a LGPD. Dados oficiais de FIPE, INMETRO e Recall são públicos; nenhuma consulta online substitui vistoria mecânica presencial.
           </p>
+          <a href="mailto:contato@placalivre.click" className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-emerald-400 hover:underline">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+              <rect x="2" y="4" width="20" height="16" rx="3" />
+              <path d="m3 6 9 7 9-7" />
+            </svg>
+            contato@placalivre.click
+          </a>
           <div className="mt-4 flex flex-wrap gap-3 text-xs">
             <Link href="/planos" className="text-[#10B981] hover:underline">Planos</Link>
             <Link href="/afiliados" className="text-[#10B981] hover:underline">Afiliados (20%)</Link>
