@@ -563,20 +563,20 @@ export const SEO_GUIDES: SeoGuideArticle[] = [
       {
         heading: "O que cada ferramenta enxerga",
         paragraphs: [
-          "Veja onde cada etapa atua para você ter 100% de blindagem gastando o mínimo possível:",
+          "Compare a cobertura antes de contratar uma vistoria.",
         ],
         table: {
           headers: ["Verificação", "Raio-X Grátis", "Dossiê Online PlacaLivre", "Laudo Cautelar Presencial"],
           rows: [
-            ["FIPE, crônicos, peças, IPVA e TCO", "Sim (Grátis)", "Sim", "Não"],
-            ["Leilão, Sinistro, Gravame, Renajud, Multas", "—", "Sim (instantâneo)", "Sim (via birô)"],
-            ["Espessura de pintura, longarina, solda, vidros", "Checklist IA grátis", "Checklist IA grátis", "Sim (medição física)"],
-            ["Custo médio no Brasil", "R$ 0,00", "R$ 49,90/mês ou R$ 54,90", "R$ 250 a R$ 450 por carro"],
-          ],
             ["Preço de referência FIPE", "Sim", "Conforme cobertura", "Não"],
+            ["Histórico de restrições", "Não", "Conforme cobertura", "Confirme com o vistoriador"],
+            ["Espessura de pintura, longarina, solda, vidros", "Checklist IA grátis", "Checklist IA grátis", "Sim (medição física)"],
+            ["Custo", "Grátis", "Confira em Planos", "Peça orçamento"],
+          ],
+        },
       },
     ],
-            ["Custo", "Grátis", "Confira em Planos", "Peça orçamento"],
+    faqs: [
       {
         question: "A consulta online detecta batida que nunca foi acionada no seguro?",
         answer:
