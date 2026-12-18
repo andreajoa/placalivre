@@ -182,7 +182,16 @@ export async function createStripeCheckoutForProduct(input: {
           ],
         }
       : {
-          ...(pmcPix ? { payment_method_configuration: pmcPix } : {}),
+          ...(pmcPix
+            ? { payment_method_configuration: pmcPix }
+            : {
+                payment_method_types: ["card", "pix"] as Stripe.Checkout.SessionCreateParams.PaymentMethodType[],
+              }),
+          payment_method_options: {
+            pix: {
+              expires_after_seconds: 1800,
+            },
+          },
           line_items: [
             {
               quantity: 1,
@@ -196,6 +205,18 @@ export async function createStripeCheckoutForProduct(input: {
               },
             },
           ],
+        }),
+  };
+
+  // Fallback seguro sem payment_method_options.pix caso a conta Stripe ainda esteja liberando Pix
+  const safeCardFallbackParams: Stripe.Checkout.SessionCreateParams = {
+    ...baseSessionParams,
+    payment_method_options: undefined,
+    ...(isSub
+      ? {}
+      : {
+          payment_method_types: ["card"] as Stripe.Checkout.SessionCreateParams.PaymentMethodType[],
+          payment_method_configuration: undefined,
         }),
   };
 
@@ -229,7 +250,11 @@ export async function createStripeCheckoutForProduct(input: {
     try {
       return await stripe.checkout.sessions.create(params);
     } catch {
-      return await stripe.checkout.sessions.create(baseSessionParams);
+      try {
+        return await stripe.checkout.sessions.create(baseSessionParams);
+      } catch {
+        return await stripe.checkout.sessions.create(safeCardFallbackParams);
+      }
     }
   };
 

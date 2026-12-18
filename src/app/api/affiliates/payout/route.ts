@@ -5,7 +5,9 @@ import { getStripeClient } from "@/lib/stripe";
 import { store } from "@/lib/store";
 
 const payoutSchema = z.object({
-  commissionId: z.string().min(4),
+  commissionId: z.string().min(4).optional(),
+  affiliateId: z.string().min(4).optional(),
+  payAllForAffiliate: z.boolean().optional(),
   triggerStripeTransfer: z.boolean().optional(),
 });
 
@@ -19,7 +21,16 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const parsed = payoutSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json({ error: "Comissão inválida." }, { status: 400 });
+      return NextResponse.json({ error: "Dados de pagamento inválidos." }, { status: 400 });
+    }
+
+    if (parsed.data.payAllForAffiliate && parsed.data.affiliateId) {
+      const res = await store.markAllCommissionsPaidForAffiliate(parsed.data.affiliateId);
+      return NextResponse.json({ ok: true, ...res });
+    }
+
+    if (!parsed.data.commissionId) {
+      return NextResponse.json({ error: "Informe commissionId ou affiliateId." }, { status: 400 });
     }
 
     const commissions = await store.listAffiliateCommissions();

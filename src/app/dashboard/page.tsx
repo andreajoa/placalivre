@@ -152,6 +152,8 @@ export default function DashboardPage() {
   const [partnerLinks, setPartnerLinks] = useState<PartnerAffiliateLinks>(DEFAULT_PARTNER_LINKS);
   const [savingMsg, setSavingMsg] = useState<string | null>(null);
   const [copiedPixId, setCopiedPixId] = useState<string | null>(null);
+  const [stripeDiag, setStripeDiag] = useState<string | null>(null);
+  const [checkingStripe, setCheckingStripe] = useState(false);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -231,6 +233,51 @@ export default function DashboardPage() {
       setSavingMsg("Erro ao processar pagamento de comissão.");
     }
     setTimeout(() => setSavingMsg(null), 4000);
+  }
+
+  async function payAllForAffiliate(affiliateId: string) {
+    setSavingMsg("Marcando todas as comissões deste afiliado como pagas via Pix...");
+    const res = await fetch("/api/affiliates/payout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ affiliateId, payAllForAffiliate: true }),
+    });
+    if (res.ok) {
+      setSavingMsg("Pix registrado como pago! O painel do afiliado já atualizou para 'Depositado antes do prazo!'.");
+      await loadDashboard();
+    } else {
+      setSavingMsg("Erro ao registrar pagamento em lote.");
+    }
+    setTimeout(() => setSavingMsg(null), 4000);
+  }
+
+  async function runStripePixCheck() {
+    setCheckingStripe(true);
+    setStripeDiag(null);
+    try {
+      const res = await fetch("/api/dashboard/stripe-check");
+      const json = (await res.json()) as {
+        ok?: boolean;
+        accountId?: string;
+        country?: string;
+        pixAvailable?: boolean;
+        pixUpdateNote?: string;
+        connectEnabled?: boolean;
+        connectNote?: string;
+        error?: string;
+      };
+      if (!json.ok) {
+        setStripeDiag(json.error || "Não foi possível diagnosticar a Stripe.");
+      } else {
+        setStripeDiag(
+          `Conta ${json.accountId} (${json.country}) · Pix: ${json.pixAvailable ? "ATIVO ✅" : "PENDENTE ⚠️"} (${json.pixUpdateNote}) · Connect: ${json.connectEnabled ? "ATIVO" : "DESLIGADO"} (${json.connectNote})`
+        );
+      }
+    } catch {
+      setStripeDiag("Erro de conexão ao verificar Stripe NOVA.");
+    } finally {
+      setCheckingStripe(false);
+    }
   }
 
   async function updateBureauBalance(b: StoredBureauAccount, nextBalance: number) {
@@ -344,14 +391,31 @@ export default function DashboardPage() {
             Quem entrou, onde clicou, de onde veio, cidade (Cloudflare), Free vs Pagante, lucro real por assinatura e economia do cache de 3 camadas.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => loadDashboard()}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-4 py-2 text-xs font-bold text-white hover:bg-white/20"
-        >
-          <ArrowsClockwise size={15} weight="bold" /> Atualizar agora
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={checkingStripe}
+            onClick={() => void runStripePixCheck()}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#059669] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#047857] disabled:opacity-60"
+          >
+            {checkingStripe ? <SpinnerGap size={15} className="animate-spin" /> : <CheckCircle size={15} weight="bold" />}
+            Verificar / Ativar Pix Stripe
+          </button>
+          <button
+            type="button"
+            onClick={() => loadDashboard()}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-4 py-2 text-xs font-bold text-white hover:bg-white/20"
+          >
+            <ArrowsClockwise size={15} weight="bold" /> Atualizar agora
+          </button>
+        </div>
       </div>
+
+      {stripeDiag && (
+        <div className="rounded-lg border border-[#059669] bg-[#ECFDF5] px-4 py-3 text-xs font-bold text-[#065F46]">
+          {stripeDiag}
+        </div>
+      )}
 
       {savingMsg && (
         <div className="rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-2.5 text-sm font-semibold text-[#065F46]">
@@ -896,9 +960,187 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* ABA 4: AFILIADOS, SPLIT STRIPE CONNECT & PIX COM BUFFER +2 DIAS */}
-      {tab === "afiliados" && (
+      {/* ABA 4: AFILIADOS & CONTAS A PAGAR VIA PIX (10 DIAS REAIS / 12 DIAS EXIBIDOS) */}
+      {tab === "afiliados" && (() => {
+        const allComms = data.affiliateCommissions || [];
+        const readyNowBrl = allComms
+          .filter((c) => c.status === "READY_TO_PAY")
+          .reduce((acc, c) => acc + c.commissionBrl, 0);
+        const scheduledBrl = allComms
+          .filter((c) => c.status === "PENDING_CLEARANCE")
+          .reduce((acc, c) => acc + c.commissionBrl, 0);
+        const paidTotalBrl = allComms
+          .filter((c) => c.status === "PAID" || c.status === "PAID_EARLY")
+          .reduce((acc, c) => acc + c.commissionBrl, 0);
+
+        // Agrupa quanto de Pix o Admin precisa fazer para cada afiliado
+        const payoutSummaries = (data.affiliates || [])
+          .map((aff) => {
+            const pendingComms = allComms.filter(
+              (c) =>
+                c.affiliateId === aff.id &&
+                (c.status === "READY_TO_PAY" || c.status === "PENDING_CLEARANCE")
+            );
+            const readyComms = pendingComms.filter((c) => c.status === "READY_TO_PAY");
+            const readyBrl = Number(
+              readyComms.reduce((acc, c) => acc + c.commissionBrl, 0).toFixed(2)
+            );
+            const totalPendingBrl = Number(
+              pendingComms.reduce((acc, c) => acc + c.commissionBrl, 0).toFixed(2)
+            );
+            const nextReal = pendingComms
+              .map((c) => c.realReleaseAt)
+              .sort()[0] || null;
+            const nextDisplayed = pendingComms
+              .map((c) => c.displayedPayoutAt)
+              .sort()[0] || null;
+            return {
+              aff,
+              pendingCount: pendingComms.length,
+              readyBrl,
+              totalPendingBrl,
+              nextReal,
+              nextDisplayed,
+            };
+          })
+          .filter((row) => row.totalPendingBrl > 0)
+          .sort((a, b) => b.readyBrl - a.readyBrl || b.totalPendingBrl - a.totalPendingBrl);
+
+        return (
         <div className="space-y-6">
+          {/* 4 Cards Financeiros do Contas a Pagar Pix */}
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <div className="rounded-xl border-2 border-[#DC2626] bg-[#FEF2F2] p-4">
+              <div className="text-xs font-bold text-[#991B1B]">Pix Liberado p/ Pagar HOJE</div>
+              <div className="mt-1 font-mono text-2xl font-extrabold text-[#DC2626]">
+                R$ {readyNowBrl.toFixed(2).replace(".", ",")}
+              </div>
+              <div className="mt-0.5 text-[11px] text-[#991B1B]">Já completou {affConfig.pixRealHoldDays} dias</div>
+            </div>
+            <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4">
+              <div className="text-xs font-bold text-[#92400E]">Agendado (Próximos Dias)</div>
+              <div className="mt-1 font-mono text-2xl font-extrabold text-[#B45309]">
+                R$ {scheduledBrl.toFixed(2).replace(".", ",")}
+              </div>
+              <div className="mt-0.5 text-[11px] text-[#92400E]">Aguardando prazo real de {affConfig.pixRealHoldDays} dias</div>
+            </div>
+            <div className="rounded-xl border border-[#A7F3D0] bg-[#ECFDF5] p-4">
+              <div className="text-xs font-bold text-[#065F46]">Total Já Pago em Pix</div>
+              <div className="mt-1 font-mono text-2xl font-extrabold text-[#059669]">
+                R$ {paidTotalBrl.toFixed(2).replace(".", ",")}
+              </div>
+              <div className="mt-0.5 text-[11px] text-[#065F46]">Repasses concluídos</div>
+            </div>
+            <div className="rounded-xl border border-[#E2E6EA] bg-white p-4">
+              <div className="text-xs font-semibold text-[#6B7280]">Afiliados Cadastrados</div>
+              <div className="mt-1 font-mono text-2xl font-extrabold text-[#0D1117]">
+                {data.affiliates?.length || 0}
+              </div>
+              <div className="mt-0.5 text-[11px] text-[#6B7280]">Com nome, banco e Pix salvos</div>
+            </div>
+          </div>
+
+          {/* PAINEL PRINCIPAL: CONTAS A PAGAR — QUANTO DE PIX FAZER PRA CADA AFILIADO */}
+          <div className="rounded-xl border-2 border-[#0D1117] bg-white p-6">
+            <h2 className="font-display text-lg font-extrabold text-[#0D1117]">
+              Contas a Pagar — Quem Pagar no Pix (Nome, Banco, Chave, Valor e Data)
+            </h2>
+            <p className="mt-1 text-xs text-[#4B5563]">
+              Tudo pronto para você abrir o app do seu banco e fazer o Pix sem errar: nome do titular, banco, chave Pix, valor exato, data real ({affConfig.pixRealHoldDays}d) e data que o afiliado está vendo ({affConfig.pixRealHoldDays + affConfig.displayBufferDays}d).
+            </p>
+            {payoutSummaries.length === 0 ? (
+              <div className="mt-4 rounded-lg bg-[#F6F7F8] p-4 text-xs text-[#6B7280]">
+                Nenhum Pix pendente para afiliados no momento. Assim que houver venda por link <code className="font-mono">?ref=CODIGO</code>, o valor a pagar + banco + chave Pix do afiliado aparecem aqui automaticamente!
+              </div>
+            ) : (
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[#E2E6EA] text-[#6B7280]">
+                    <tr>
+                      <th className="py-2 pr-3">Titular / Afiliado</th>
+                      <th className="py-2 pr-3">Banco &amp; Chave Pix</th>
+                      <th className="py-2 pr-3">Valor Exato do Pix</th>
+                      <th className="py-2 pr-3">Data Real ({affConfig.pixRealHoldDays}d)</th>
+                      <th className="py-2 pr-3">Afiliado Vê ({affConfig.pixRealHoldDays + affConfig.displayBufferDays}d)</th>
+                      <th className="py-2">Ações Rápidas</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F3F4F6]">
+                    {payoutSummaries.map(({ aff, pendingCount, readyBrl, totalPendingBrl, nextReal, nextDisplayed }) => {
+                      const waNotify = `Oi ${aff.name}! Acabei de transferir seu Pix de R$ ${totalPendingBrl.toFixed(2).replace(".", ",")} para sua conta ${aff.bankName} referente às suas ${pendingCount} venda(s) no PlacaLivre — caiu antes do prazo! Obrigado pela parceria!`;
+                      return (
+                        <tr key={aff.id} className={readyBrl > 0 ? "bg-[#FEF2F2]/60" : ""}>
+                          <td className="py-3 pr-3">
+                            <div className="font-bold text-[#0D1117]">{aff.pixHolderName || aff.name}</div>
+                            <div className="font-mono text-[11px] text-[#059669]">
+                              Código: {aff.code} · {pendingCount} venda(s)
+                            </div>
+                          </td>
+                          <td className="py-3 pr-3">
+                            <div className="font-bold text-[#0D1117]">{aff.bankName || "Banco não informado"}</div>
+                            <div className="font-mono text-[11px] text-[#374151]">
+                              {aff.pixKeyType}: <strong>{aff.pixKey}</strong>
+                            </div>
+                          </td>
+                          <td className="py-3 pr-3">
+                            <div className="font-mono text-base font-extrabold text-[#059669]">
+                              R$ {totalPendingBrl.toFixed(2).replace(".", ",")}
+                            </div>
+                            {readyBrl > 0 && (
+                              <span className="rounded bg-[#DC2626] px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-white">
+                                PAGAR HOJE: R$ {readyBrl.toFixed(2).replace(".", ",")}
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3 pr-3 font-mono font-bold text-[#0D1117]">
+                            {nextReal ? new Date(nextReal).toLocaleDateString("pt-BR") : "--"}
+                          </td>
+                          <td className="py-3 pr-3 font-mono text-[#B45309]">
+                            {nextDisplayed ? new Date(nextDisplayed).toLocaleDateString("pt-BR") : "--"}
+                          </td>
+                          <td className="py-3">
+                            <div className="flex flex-wrap gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  void navigator.clipboard.writeText(aff.pixKey);
+                                  setCopiedPixId(`sum_${aff.id}`);
+                                  setTimeout(() => setCopiedPixId(null), 1800);
+                                }}
+                                className="inline-flex items-center gap-1 rounded border border-[#0D1117] bg-white px-2.5 py-1 text-[11px] font-bold text-[#0D1117]"
+                              >
+                                <Copy size={12} />
+                                {copiedPixId === `sum_${aff.id}` ? "Chave Copiada!" : "Copiar Pix"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void payAllForAffiliate(aff.id)}
+                                className="rounded bg-[#059669] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#047857]"
+                              >
+                                Marcar Pix Pago
+                              </button>
+                              {aff.whatsapp && (
+                                <a
+                                  href={`https://wa.me/55${aff.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(waNotify)}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 rounded bg-[#0D1117] px-2 py-1 text-[11px] font-bold text-white"
+                                >
+                                  <WhatsappLogo size={12} weight="fill" className="text-[#34D399]" />
+                                  Avisar WA
+                                </a>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
           <div className="rounded-xl border border-[#E2E6EA] bg-white p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -1023,8 +1265,9 @@ export default function DashboardPage() {
                           <td className="py-2.5 pr-3">
                             <div className="font-mono font-bold text-[#0D1117]">{c.affiliateCode}</div>
                             {aff && (
-                              <div className="font-mono text-[10px] text-[#6B7280]">
-                                Pix ({aff.pixKeyType}): {aff.pixKey}
+                              <div className="text-[10px] text-[#6B7280]">
+                                <strong>{aff.pixHolderName || aff.name}</strong> · {aff.bankName || "Banco N/I"}
+                                <div className="font-mono">Pix ({aff.pixKeyType}): {aff.pixKey}</div>
                               </div>
                             )}
                           </td>
@@ -1113,12 +1356,10 @@ export default function DashboardPage() {
                           <div className="text-[11px] text-[#6B7280]">{a.email}</div>
                         </td>
                         <td className="py-2.5 pr-3 font-mono text-[11px]">
+                          <div className="font-sans font-bold text-[#0D1117]">
+                            {a.pixHolderName || a.name} · {a.bankName || "Banco N/I"}
+                          </div>
                           <div>{a.pixKeyType}: {a.pixKey}</div>
-                          {a.stripeConnectOnboarded && (
-                            <span className="rounded bg-[#ECFDF5] px-1.5 py-0.5 text-[10px] font-bold text-[#047857]">
-                              Stripe Connect Split Ativo
-                            </span>
-                          )}
                         </td>
                         <td className="py-2.5 pr-3 font-mono">
                           {a.clicksCount} cliques · <strong>{a.salesCount} vendas</strong>
@@ -1135,7 +1376,8 @@ export default function DashboardPage() {
             )}
           </div>
         </div>
-      )}
+        );
+      })()}
 
       {/* ABA 5: LEADS DE RECUPERAÇÃO, MONETIZAÇÃO 95% GRÁTIS E SELOS QR */}
       {tab === "leads_parceiros" && (

@@ -211,6 +211,8 @@ export interface StoredAffiliate {
   name: string;
   email: string;
   whatsapp?: string | null;
+  pixHolderName: string;
+  bankName: string;
   pixKey: string;
   pixKeyType: "CPF" | "CNPJ" | "EMAIL" | "PHONE" | "RANDOM";
   commissionPct: number;
@@ -934,6 +936,10 @@ function readLocalDb(): LocalDbShape {
         };
       }
       if (!Array.isArray(parsed.affiliates)) parsed.affiliates = [];
+      for (const a of parsed.affiliates) {
+        if (!a.pixHolderName) a.pixHolderName = a.name;
+        if (!a.bankName) a.bankName = "Não informado";
+      }
       if (!Array.isArray(parsed.affiliateCommissions)) parsed.affiliateCommissions = [];
       if (!Array.isArray(parsed.cartLeads)) parsed.cartLeads = [];
       if (!Array.isArray(parsed.partnerClicks)) parsed.partnerClicks = [];
@@ -2021,6 +2027,8 @@ export const store = {
     name: string;
     email: string;
     whatsapp?: string | null;
+    pixHolderName: string;
+    bankName: string;
     pixKey: string;
     pixKeyType: StoredAffiliate["pixKeyType"];
     payoutMode?: StoredAffiliate["payoutMode"];
@@ -2036,6 +2044,8 @@ export const store = {
       name: input.name.trim(),
       email: input.email.trim().toLowerCase(),
       whatsapp: input.whatsapp?.trim() || null,
+      pixHolderName: input.pixHolderName.trim() || input.name.trim(),
+      bankName: input.bankName.trim() || "Não informado",
       pixKey: input.pixKey.trim(),
       pixKeyType: input.pixKeyType,
       commissionPct: input.commissionPct ?? cfg.defaultCommissionPct,
@@ -2142,6 +2152,36 @@ export const store = {
     }
     persistLocalDb();
     return item;
+  },
+
+  async markAllCommissionsPaidForAffiliate(affiliateId: string): Promise<{ count: number; totalBrl: number }> {
+    const db = readLocalDb();
+    const now = new Date();
+    const nowIso = now.toISOString();
+    let count = 0;
+    let totalBrl = 0;
+
+    for (const item of db.affiliateCommissions) {
+      if (
+        item.affiliateId === affiliateId &&
+        (item.status === "PENDING_CLEARANCE" || item.status === "READY_TO_PAY")
+      ) {
+        const paidEarly = now.getTime() < new Date(item.displayedPayoutAt).getTime();
+        item.status = paidEarly ? "PAID_EARLY" : "PAID";
+        item.paidAt = nowIso;
+        count += 1;
+        totalBrl = Number((totalBrl + item.commissionBrl).toFixed(2));
+      }
+    }
+
+    if (count > 0) {
+      const aff = db.affiliates.find((a) => a.id === affiliateId);
+      if (aff) {
+        aff.totalPaidOutBrl = Number((aff.totalPaidOutBrl + totalBrl).toFixed(2));
+      }
+      persistLocalDb();
+    }
+    return { count, totalBrl };
   },
 
   // === CAPTURA DE LEADS & RECUPERAÇÃO DE CARRINHO ABANDONADO ===

@@ -11,11 +11,11 @@ import {
   CurrencyCircleDollar,
   LinkSimple,
   ShareNetwork,
-  ShieldCheck,
   Sparkle,
   SpinnerGap,
   UsersThree,
 } from "@phosphor-icons/react";
+import { BRAZIL_BANKS } from "@/lib/affiliates";
 import { trackEvent } from "@/lib/client-analytics";
 
 interface AffiliatePortalData {
@@ -25,6 +25,8 @@ interface AffiliatePortalData {
     name: string;
     email: string;
     whatsapp?: string | null;
+    pixHolderName: string;
+    bankName: string;
     pixKey: string;
     pixKeyType: string;
     commissionPct: number;
@@ -64,16 +66,17 @@ function AfiliadosInner() {
   const [portal, setPortal] = useState<AffiliatePortalData | null>(null);
   const [mode, setMode] = useState<"register" | "login">("register");
   const [loading, setLoading] = useState(false);
-  const [connectLoading, setConnectLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
-  // Formulário de cadastro em 30s
+  // Formulário de cadastro completo com Dados Bancários & Pix
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [code, setCode] = useState("");
+  const [pixHolderName, setPixHolderName] = useState("");
+  const [bankName, setBankName] = useState<string>(BRAZIL_BANKS[0]);
   const [pixKeyType, setPixKeyType] = useState<"CPF" | "CNPJ" | "EMAIL" | "PHONE" | "RANDOM">("CPF");
   const [pixKey, setPixKey] = useState("");
   const [lookupInput, setLookupInput] = useState("");
@@ -133,6 +136,8 @@ function AfiliadosInner() {
           email,
           whatsapp,
           code,
+          pixHolderName: pixHolderName.trim() || name.trim(),
+          bankName,
           pixKeyType,
           pixKey,
         }),
@@ -164,30 +169,6 @@ function AfiliadosInner() {
       await loadPortal({ email: val });
     } else {
       await loadPortal({ code: val });
-    }
-  }
-
-  async function handleStripeConnect() {
-    if (!portal) return;
-    setConnectLoading(true);
-    setMessage(null);
-    setError(null);
-    try {
-      const res = await fetch("/api/affiliates/connect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ affiliateId: portal.affiliate.id }),
-      });
-      const json = (await res.json()) as { ok?: boolean; url?: string; message?: string };
-      if (json.ok && json.url) {
-        window.location.href = json.url;
-        return;
-      }
-      setMessage(json.message || "Sua chave Pix já está ativa para receber seus repasses.");
-    } catch {
-      setError("Não foi possível iniciar a conexão Stripe Connect agora.");
-    } finally {
-      setConnectLoading(false);
     }
   }
 
@@ -313,7 +294,8 @@ function AfiliadosInner() {
                 Olá, {portal.affiliate.name} ({portal.affiliate.code})
               </h2>
               <p className="text-xs text-[#6B7280]">
-                Chave Pix ({portal.affiliate.pixKeyType}):{" "}
+                Titular: <strong className="text-[#0D1117]">{portal.affiliate.pixHolderName}</strong> · Banco:{" "}
+                <strong className="text-[#0D1117]">{portal.affiliate.bankName}</strong> · Pix ({portal.affiliate.pixKeyType}):{" "}
                 <strong className="font-mono text-[#0D1117]">{portal.affiliate.pixKey}</strong>
               </p>
             </div>
@@ -404,34 +386,31 @@ function AfiliadosInner() {
               <div>
                 <div className="flex items-center gap-2 font-display text-base font-bold text-[#0D1117]">
                   <Bank size={18} weight="bold" className="text-[#059669]" />
-                  Recebimento Automático (Stripe Connect / Pix)
+                  Dados Bancários Pix Cadastrados
                 </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#4B5563]">
-                  {portal.affiliate.stripeConnectOnboarded
-                    ? "Sua conta Stripe Connect está ATIVA! A Stripe divide sua comissão automaticamente na hora da venda e deposita direto na sua conta bancária."
-                    : `Sua Chave Pix (${portal.affiliate.pixKey}) já está ativa! Repasses caem automaticamente em até ${portal.payoutDisplayDays.pix} dias (vendas Pix) ou ${portal.payoutDisplayDays.card} dias (vendas Cartão) após compensação Stripe. Quer conectar também o split automático Stripe Connect?`}
+                <dl className="mt-3 space-y-1.5 rounded-lg bg-[#F6F7F8] p-3 text-xs">
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-[#6B7280]">Titular da conta:</dt>
+                    <dd className="font-bold text-[#0D1117]">{portal.affiliate.pixHolderName}</dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-[#6B7280]">Banco:</dt>
+                    <dd className="font-bold text-[#0D1117]">{portal.affiliate.bankName}</dd>
+                  </div>
+                  <div className="flex justify-between gap-2">
+                    <dt className="text-[#6B7280]">Chave Pix ({portal.affiliate.pixKeyType}):</dt>
+                    <dd className="font-mono font-bold text-[#059669]">{portal.affiliate.pixKey}</dd>
+                  </div>
+                </dl>
+                <p className="mt-2.5 text-xs leading-relaxed text-[#4B5563]">
+                  Cada venda indicada tem previsão de depósito direto na sua conta Pix em até{" "}
+                  <strong>{portal.payoutDisplayDays.pix} dias</strong> após a confirmação — e frequentemente cai antes do prazo!
                 </p>
               </div>
-              {portal.affiliate.stripeConnectOnboarded ? (
-                <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#ECFDF5] px-3 py-2 text-xs font-bold text-[#047857]">
-                  <ShieldCheck size={16} weight="fill" />
-                  Split Automático Stripe Connect Ativo
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  disabled={connectLoading}
-                  onClick={handleStripeConnect}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg border-2 border-[#059669] bg-[#ECFDF5] px-4 py-2.5 text-xs font-bold text-[#065F46] transition hover:bg-[#059669] hover:text-white disabled:opacity-50"
-                >
-                  {connectLoading ? (
-                    <SpinnerGap size={15} className="animate-spin" />
-                  ) : (
-                    <ArrowRight size={15} weight="bold" />
-                  )}
-                  Ativar Split Automático na Stripe (Opcional)
-                </button>
-              )}
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#ECFDF5] px-3 py-2 text-xs font-bold text-[#047857]">
+                <CheckCircle size={16} weight="fill" />
+                Conta Pix Verificada e Pronta para Receber
+              </span>
             </div>
           </div>
 
@@ -590,6 +569,37 @@ function AfiliadosInner() {
                       placeholder="(11) 99999-9999"
                       className="w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm"
                     />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-[#374151]">
+                      Nome Completo do Titular da Conta Pix *
+                    </label>
+                    <input
+                      required
+                      value={pixHolderName}
+                      onChange={(e) => setPixHolderName(e.target.value)}
+                      placeholder="Nome completo igual aparece no banco"
+                      className="w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-bold text-[#374151]">
+                      Seu Banco (onde cai o Pix) *
+                    </label>
+                    <select
+                      value={bankName}
+                      onChange={(e) => setBankName(e.target.value)}
+                      className="w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-2 text-sm font-semibold"
+                    >
+                      {BRAZIL_BANKS.map((b) => (
+                        <option key={b} value={b}>
+                          {b}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
 

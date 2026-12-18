@@ -207,6 +207,13 @@ describe("PlacaLivre Core Engines", () => {
       (24 * 60 * 60 * 1000);
     expect(diffDays).toBe(2);
 
+    const defaultSched = calculateCommissionPayoutSchedule({
+      saleDate,
+      paymentMethod: "pix",
+    });
+    expect(defaultSched.realHoldDays).toBe(10);
+    expect(defaultSched.displayTotalDays).toBe(12);
+
     const split = computeAffiliateSplit({
       basePriceBrl: 54.9,
       buyerDiscountPct: 10,

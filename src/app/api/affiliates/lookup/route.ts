@@ -114,6 +114,8 @@ export async function GET(req: NextRequest) {
       name: affiliate.name,
       email: affiliate.email,
       whatsapp: affiliate.whatsapp,
+      pixHolderName: affiliate.pixHolderName || affiliate.name,
+      bankName: affiliate.bankName || "Não informado",
       pixKey: affiliate.pixKey,
       pixKeyType: affiliate.pixKeyType,
       commissionPct: affiliate.commissionPct,

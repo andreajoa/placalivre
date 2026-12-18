@@ -18,13 +18,32 @@ export interface PartnerAffiliateLinks {
   inspectionLabel: string;
 }
 
+export const BRAZIL_BANKS = [
+  "Nubank",
+  "Itaú Unibanco",
+  "Bradesco",
+  "Banco do Brasil",
+  "Caixa Econômica Federal",
+  "Santander",
+  "Banco Inter",
+  "C6 Bank",
+  "Mercado Pago",
+  "PicPay",
+  "PagBank (PagSeguro)",
+  "BTG Pactual",
+  "Sicoob",
+  "Sicredi",
+  "Neon",
+  "Outro Banco",
+] as const;
+
 export const DEFAULT_AFFILIATE_CONFIG: AffiliateProgramConfig = {
   defaultCommissionPct: 20,
   defaultBuyerDiscountPct: 10,
-  pixRealHoldDays: 5,
-  cardRealHoldDays: 15,
+  pixRealHoldDays: 10,
+  cardRealHoldDays: 10,
   displayBufferDays: 2,
-  stripeConnectEnabled: true,
+  stripeConnectEnabled: false,
 };
 
 export const DEFAULT_PARTNER_LINKS: PartnerAffiliateLinks = {
