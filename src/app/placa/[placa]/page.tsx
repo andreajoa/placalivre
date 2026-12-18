@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, CheckCircle, ShieldWarning } from "@phosphor-icons/react";
+import { ArrowRight, CheckCircle, ShieldWarning } from "@phosphor-icons/react/dist/ssr";
 import { isValidPlate, normalizePlate, toMercosulPlate } from "@/lib/plate";
 import { runVehicleConsultation } from "@/lib/providers/orchestrator";
 
