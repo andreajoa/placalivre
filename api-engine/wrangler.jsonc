@@ -1,0 +1,24 @@
+{
+  "name": "placalivre-api",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "routes": [
+    {
+      "pattern": "placalivre-api.nexaclouds.online/*",
+      "zone_name": "nexaclouds.online"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "placalivre-api-db",
+      "database_id": "f1695939-c9fc-40a2-b494-92c718470ea4"
+    }
+  ],
+  "triggers": {
+    "crons": ["0 */6 * * *"]
+  },
+  "observability": {
+    "enabled": true
+  }
+}

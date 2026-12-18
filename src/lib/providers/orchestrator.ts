@@ -4,7 +4,12 @@ import { evaluateThreeTierCache, extractPermanentFlags } from "../cache-engine";
 import { normalizePlate, toMercosulPlate } from "../plate";
 import { store } from "../store";
 import { decodeVinLocal } from "../vin-decoder";
-import { fetchBasicPlateFromBureau, fetchMediumBureauData, fetchShortBureauData } from "./bureaus";
+import {
+  fetchBasicPlateFromBureau,
+  fetchMediumBureauData,
+  fetchShortBureauData,
+  ingestRealPlateToOwnApi,
+} from "./bureaus";
 import { fipeHistory, fipePriceByCode, realVariationPct } from "./fipe-oficial";
 import { PaidDataUnavailableError, isDemoSource, missingSourcesForTier } from "./paid-readiness";
 import type {
@@ -275,6 +280,22 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
     hitCount: (cached?.hitCount || 0) + (cachedLayersUsed.length > 0 ? 1 : 0),
     totalSavedBrl: Number(((cached?.totalSavedBrl || 0) + cacheSavedBrl).toFixed(2)),
   });
+
+  // Alimenta automaticamente o cofre próprio permanente na Cloudflare D1 (só dados 100% reais!)
+  if (!isDemoBureau && !showcase && !isDemoSource(basic.source)) {
+    await ingestRealPlateToOwnApi({
+      plate,
+      basic,
+      medium: medium && !isDemoSource(medium.source) ? medium : undefined,
+      short: short && !isDemoSource(short.source) ? short : undefined,
+      basicProvider: basic.source,
+      mediumProvider: mediumSource || undefined,
+      shortProvider: shortSource || undefined,
+      km: input.askingKm,
+      adPriceBrl: input.askingPriceBrl,
+      kmSource: input.askingKm ? "ANUNCIO_PLACALIVRE" : undefined,
+    });
+  }
 
   // Camadas reais já pagas ficaram no cache (a próxima tentativa não paga de novo);
   // mas o laudo não sai com pedaço faltando nem inventado.

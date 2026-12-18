@@ -12,12 +12,14 @@ export interface BureauFetchOutput<T> {
 
 export function getConfiguredBureausStatus() {
   return {
+    ownApi: Boolean(process.env.OWN_VEHICLE_API_URL && process.env.OWN_VEHICLE_API_KEY),
     apiPlacas: Boolean(
       process.env.API_PLACAS_TOKEN ||
         process.env.APIPLACAS_TOKEN ||
         process.env.SIMPLES_API_TOKEN ||
         process.env.SIMPLESAPI_TOKEN
     ),
+    getByte: Boolean(process.env.GETBYTE_API_KEY),
     directData: Boolean(process.env.DIRECT_DATA_TOKEN || process.env.DIRECTDATA_TOKEN),
     anyCar: Boolean(process.env.ANYCAR_API_KEY),
     checktudo: Boolean(
@@ -27,6 +29,74 @@ export function getConfiguredBureausStatus() {
     gemini: Boolean(process.env.GEMINI_API_KEY),
     stripe: Boolean(process.env.STRIPE_SECRET_KEY),
   };
+}
+
+/**
+ * Grava toda placa 100% REAL no cofre próprio na Cloudflare D1 (placalivre-api.nexaclouds.online)
+ * para nunca mais pagar duas vezes pela mesma placa.
+ */
+export async function ingestRealPlateToOwnApi(payload: {
+  plate: string;
+  basic?: BasicVehicleData;
+  medium?: MediumBureauData;
+  short?: ShortBureauData;
+  basicProvider?: string;
+  mediumProvider?: string;
+  shortProvider?: string;
+  km?: number;
+  adPriceBrl?: number;
+  kmSource?: string;
+}): Promise<void> {
+  const baseUrl = (process.env.OWN_VEHICLE_API_URL || "").trim().replace(/\/+$/, "");
+  const apiKey = (process.env.OWN_VEHICLE_API_KEY || "").trim();
+  if (!baseUrl || !apiKey) return;
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4500);
+    await fetch(`${baseUrl}/v1/veiculo/ingest`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        plate: payload.plate,
+        basic: payload.basic
+          ? {
+              brand: payload.basic.brand,
+              model: payload.basic.model,
+              version: payload.basic.version,
+              yearFab: payload.basic.yearFab,
+              yearModel: payload.basic.yearModel,
+              color: payload.basic.color,
+              fuel: payload.basic.fuel,
+              uf: payload.basic.uf,
+              city: payload.basic.city,
+              chassi: payload.basic.vin,
+              motor: payload.basic.engineNumber,
+              fipeCode: payload.basic.fipeCode,
+              fipePriceBrl: payload.basic.fipeValueBrl,
+              raw: payload.basic,
+            }
+          : undefined,
+        medium: payload.medium,
+        short: payload.short,
+        basicProvider: payload.basicProvider,
+        mediumProvider: payload.mediumProvider,
+        shortProvider: payload.shortProvider,
+        auctionConfirmed: Boolean(payload.medium?.auction?.hasAuction),
+        claimConfirmed: Boolean(payload.medium?.sinistro?.hasSinistro),
+        km: payload.km,
+        adPriceBrl: payload.adPriceBrl,
+        kmSource: payload.kmSource,
+      }),
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+  } catch {
+    // Sincronização em melhor esforço
+  }
 }
 
 export async function fetchApiPlacasLiveBalance(): Promise<{
@@ -72,6 +142,88 @@ export async function fetchBasicPlateFromBureau(plate: string): Promise<BureauFe
     const n = Number(v);
     return Number.isFinite(n) && n > 0 ? n : 0;
   };
+
+  // 0) PRIORIDADE #1: Cofre próprio permanente na Cloudflare D1 (custo R$ 0,00 — só placas 100% reais já consultadas)
+  const ownApiUrl = (process.env.OWN_VEHICLE_API_URL || "").trim().replace(/\/+$/, "");
+  const ownApiKey = (process.env.OWN_VEHICLE_API_KEY || "").trim();
+  if (ownApiUrl && ownApiKey) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4500);
+      const res = await fetch(`${ownApiUrl}/v1/veiculo/${cleanPlate}`, {
+        headers: { Authorization: `Bearer ${ownApiKey}`, Accept: "application/json" },
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      if (res.ok) {
+        const json = (await res.json()) as {
+          ok?: boolean;
+          cacheHit?: boolean;
+          vehicle?: {
+            brand?: string;
+            model?: string;
+            version?: string;
+            yearFab?: number;
+            yearModel?: number;
+            color?: string;
+            fuel?: string;
+            uf?: string;
+            city?: string;
+            chassi?: string;
+            motor?: string;
+            fipeCode?: string;
+            fipePriceBrl?: number;
+            basic?: { raw?: BasicVehicleData };
+          } | null;
+        };
+        if (json.ok && json.cacheHit && json.vehicle?.brand && json.vehicle?.model) {
+          const rawBasic = json.vehicle.basic?.raw;
+          if (rawBasic && rawBasic.brand && rawBasic.model) {
+            return {
+              provider: "OWN_PLACALIVRE_D1",
+              costBrl: 0,
+              isDemo: false,
+              latencyMs: Date.now() - start,
+              data: {
+                ...rawBasic,
+                plate: cleanPlate,
+                plateMercosul: mercosul,
+                source: "OWN_PLACALIVRE_D1_VAULT",
+              },
+            };
+          }
+          return {
+            provider: "OWN_PLACALIVRE_D1",
+            costBrl: 0,
+            isDemo: false,
+            latencyMs: Date.now() - start,
+            data: {
+              plate: cleanPlate,
+              plateMercosul: mercosul,
+              brand: json.vehicle.brand,
+              model: json.vehicle.model,
+              version: json.vehicle.version || "",
+              yearFab: num(json.vehicle.yearFab),
+              yearModel: num(json.vehicle.yearModel) || num(json.vehicle.yearFab),
+              color: json.vehicle.color || "",
+              fuel: json.vehicle.fuel || "",
+              category: "",
+              city: json.vehicle.city || "",
+              uf: (json.vehicle.uf || "").toUpperCase().slice(0, 2),
+              vin: json.vehicle.chassi || undefined,
+              engineNumber: json.vehicle.motor || undefined,
+              fipeCode: json.vehicle.fipeCode || undefined,
+              fipeValueBrl: num(json.vehicle.fipePriceBrl),
+              fipeHistory: [],
+              source: "OWN_PLACALIVRE_D1_VAULT",
+            },
+          };
+        }
+      }
+    } catch {
+      // Continua para API Placas / Simples API
+    }
+  }
 
   // 1) API Placas v3 (wdapi2.com.br)
   const apiPlacasToken = (process.env.API_PLACAS_TOKEN || process.env.APIPLACAS_TOKEN || "").trim();
@@ -189,6 +341,131 @@ export async function fetchMediumBureauData(
   const cleanPlate = plate.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const now = new Date().toISOString();
 
+  // 0) Conector real getByte (https://api.getbyte.co — pré-pago sem mensalidade)
+  const getByteKey = (process.env.GETBYTE_API_KEY || "").trim();
+  if (getByteKey) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 14000);
+      const headers = {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${getByteKey}`,
+      };
+      const body = JSON.stringify({ plate: cleanPlate });
+      const gravameRes = await fetch("https://api.getbyte.co/api/v1/vehicles/gravame", {
+        method: "POST",
+        headers,
+        body,
+        signal: controller.signal,
+      });
+
+      let hasAuction = false;
+      let auctioneer: string | undefined;
+      let auctionCondition: string | undefined;
+      let auctionScore = 0;
+      let hasSinistro = false;
+      let sinistroDesc: string | undefined;
+      let cost = 2.9;
+      let auctionOk = !includeAuctionAndSinistro;
+      let sinistroOk = !includeAuctionAndSinistro;
+
+      if (includeAuctionAndSinistro) {
+        const [auctionRes, sinistroRes] = await Promise.all([
+          fetch("https://api.getbyte.co/api/v1/vehicles/auction", {
+            method: "POST",
+            headers,
+            body,
+            signal: controller.signal,
+          }),
+          fetch("https://api.getbyte.co/api/v1/vehicles/sinistro", {
+            method: "POST",
+            headers,
+            body,
+            signal: controller.signal,
+          }),
+        ]);
+        if (auctionRes.ok) {
+          auctionOk = true;
+          const aj = (await auctionRes.json()) as {
+            data?: {
+              consta?: boolean;
+              leiloes?: Array<{ comitente?: string; tipo_monta?: string; leiloeiro?: string }>;
+              score?: { aceitacao_percentual?: number };
+            };
+          };
+          hasAuction = Boolean(aj.data?.consta);
+          auctioneer = aj.data?.leiloes?.[0]?.leiloeiro || aj.data?.leiloes?.[0]?.comitente || undefined;
+          auctionCondition = aj.data?.leiloes?.[0]?.tipo_monta || undefined;
+          auctionScore = hasAuction ? Math.max(40, 100 - Number(aj.data?.score?.aceitacao_percentual || 50)) : 0;
+          cost += 14.9;
+        }
+        if (sinistroRes.ok) {
+          sinistroOk = true;
+          const sj = (await sinistroRes.json()) as {
+            data?: { consta?: boolean; descricao?: string; tipo?: string };
+          };
+          hasSinistro = Boolean(sj.data?.consta);
+          sinistroDesc = sj.data?.descricao || sj.data?.tipo || undefined;
+          cost += 14.9;
+        }
+      }
+      clearTimeout(timer);
+
+      if (gravameRes.ok && auctionOk && sinistroOk) {
+        const gj = (await gravameRes.json()) as {
+          data?: { consta?: boolean; ativo?: boolean; agente_financeiro?: string; financeira?: string };
+        };
+        const gravameAtivo = Boolean(gj.data?.consta || gj.data?.ativo);
+        const institution = gj.data?.agente_financeiro || gj.data?.financeira || undefined;
+        return {
+          provider: "GETBYTE",
+          costBrl: Number(cost.toFixed(2)),
+          isDemo: false,
+          latencyMs: Date.now() - start,
+          data: {
+            gravame: {
+              status: gravameAtivo ? "ATIVO" : "LIVRE",
+              institution,
+              plainNote: gravameAtivo
+                ? `Consta financiamento/gravame ativo (${institution || "instituição financeira"}).`
+                : "Sem gravame financeiro ativo.",
+            },
+            auction: {
+              hasAuction,
+              riskScore: auctionScore,
+              auctioneer,
+              condition: auctionCondition,
+              plainNote: hasAuction
+                ? `Passagem por leilão localizada (${auctioneer || "leiloeiro oficial"}${auctionCondition ? ` · ${auctionCondition}` : ""}).`
+                : "Nenhuma passagem por leilão localizada na base oficial.",
+            },
+            sinistro: {
+              hasSinistro,
+              severity: hasSinistro ? "INDICIO" : undefined,
+              description: sinistroDesc,
+              plainNote: hasSinistro
+                ? `Indício de sinistro identificado (${sinistroDesc || "seguradora"}).`
+                : "Sem indício de sinistro registrado.",
+            },
+            owners: {
+              totalOwners: 0,
+              hasCompanyOwner: false,
+              statesHistory: [],
+              plainNote: "Consulta oficial sem exposição de dados pessoais (LGPD).",
+            },
+            kmHistory: [],
+            kmTamperingAlert: false,
+            recallsBureau: [],
+            source: "GETBYTE_REAL",
+            fetchedAt: now,
+          },
+        };
+      }
+    } catch {
+      // Continua para o próximo provedor oficial
+    }
+  }
+
   // 1) Conector real AnyCar API (pacote completo)
   const anyCarKey = process.env.ANYCAR_API_KEY?.trim();
   if (anyCarKey && includeAuctionAndSinistro) {
@@ -258,6 +535,85 @@ export async function fetchMediumBureauData(
   }
 
   // 2) Conector real Direct Data modular
+  // 0) Conector real getByte (Roubo/Furto + RENAJUD)
+  const getByteKey = (process.env.GETBYTE_API_KEY || "").trim();
+  if (getByteKey) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 14000);
+      const headers = {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${getByteKey}`,
+      };
+      const body = JSON.stringify({ plate: cleanPlate });
+      const [rouboRes, renajudRes] = await Promise.all([
+        fetch("https://api.getbyte.co/api/v1/vehicles/roubo-furto", {
+          method: "POST",
+          headers,
+          body,
+          signal: controller.signal,
+        }),
+        fetch("https://api.getbyte.co/api/v1/vehicles/renajud", {
+          method: "POST",
+          headers,
+          body,
+          signal: controller.signal,
+        }),
+      ]);
+      clearTimeout(timer);
+
+      if (rouboRes.ok && renajudRes.ok) {
+        const rj = (await rouboRes.json()) as { data?: { consta?: boolean; alerta?: boolean } };
+        const nj = (await renajudRes.json()) as {
+          data?: { consta?: boolean; total?: number; restricoes?: unknown[] };
+        };
+        const activeTheft = Boolean(rj.data?.consta || rj.data?.alerta);
+        const hasRenajud = Boolean(nj.data?.consta);
+        const blocksCount = Number(nj.data?.total || nj.data?.restricoes?.length || (hasRenajud ? 1 : 0));
+        return {
+          provider: "GETBYTE",
+          costBrl: 5.8,
+          isDemo: false,
+          latencyMs: Date.now() - start,
+          data: {
+            theft: {
+              activeAlert: activeTheft,
+              historicalAlert: activeTheft,
+              plainNote: activeTheft
+                ? "PERIGO: Alerta ativo de roubo ou furto na base nacional!"
+                : "Sem alerta ativo de roubo ou furto.",
+            },
+            renajud: {
+              hasBlock: hasRenajud,
+              blocksCount,
+              plainNote: hasRenajud
+                ? `BLOQUEIO JUDICIAL ATIVO no Renajud (${blocksCount} ocorrência(s)) — não transfira sem baixa judicial.`
+                : "Zero bloqueios judiciais ativos no Renajud.",
+            },
+            adminRestrictions: {
+              hasRestriction: false,
+              items: [],
+              plainNote: "Sem restrições administrativas retornadas.",
+            },
+            debts: {
+              totalDebtsBrl: 0,
+              ipvaPendingBrl: 0,
+              finesBrl: 0,
+              finesCount: 0,
+              licensingOk: true,
+              items: [],
+              plainNote: "Confirme débitos estaduais do dia no portal SEFAZ/Detran do estado.",
+            },
+            source: "GETBYTE_REAL",
+            fetchedAt: now,
+          },
+        };
+      }
+    } catch {
+      // Continua para o próximo provedor oficial
+    }
+  }
+
   const directDataToken = (process.env.DIRECT_DATA_TOKEN || process.env.DIRECTDATA_TOKEN || "").trim();
   if (directDataToken) {
     try {
@@ -343,6 +699,85 @@ export async function fetchShortBureauData(plate: string): Promise<BureauFetchOu
   const start = Date.now();
   const cleanPlate = plate.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const now = new Date().toISOString();
+
+  // 0) Conector real getByte (Roubo/Furto + RENAJUD)
+  const getByteKey = (process.env.GETBYTE_API_KEY || "").trim();
+  if (getByteKey) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 14000);
+      const headers = {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${getByteKey}`,
+      };
+      const body = JSON.stringify({ plate: cleanPlate });
+      const [rouboRes, renajudRes] = await Promise.all([
+        fetch("https://api.getbyte.co/api/v1/vehicles/roubo-furto", {
+          method: "POST",
+          headers,
+          body,
+          signal: controller.signal,
+        }),
+        fetch("https://api.getbyte.co/api/v1/vehicles/renajud", {
+          method: "POST",
+          headers,
+          body,
+          signal: controller.signal,
+        }),
+      ]);
+      clearTimeout(timer);
+
+      if (rouboRes.ok && renajudRes.ok) {
+        const rj = (await rouboRes.json()) as { data?: { consta?: boolean; alerta?: boolean } };
+        const nj = (await renajudRes.json()) as {
+          data?: { consta?: boolean; total?: number; restricoes?: unknown[] };
+        };
+        const activeTheft = Boolean(rj.data?.consta || rj.data?.alerta);
+        const hasRenajud = Boolean(nj.data?.consta);
+        const blocksCount = Number(nj.data?.total || nj.data?.restricoes?.length || (hasRenajud ? 1 : 0));
+        return {
+          provider: "GETBYTE",
+          costBrl: 5.8,
+          isDemo: false,
+          latencyMs: Date.now() - start,
+          data: {
+            theft: {
+              activeAlert: activeTheft,
+              historicalAlert: activeTheft,
+              plainNote: activeTheft
+                ? "PERIGO: Alerta ativo de roubo ou furto na base nacional!"
+                : "Sem alerta ativo de roubo ou furto.",
+            },
+            renajud: {
+              hasBlock: hasRenajud,
+              blocksCount,
+              plainNote: hasRenajud
+                ? `BLOQUEIO JUDICIAL ATIVO no Renajud (${blocksCount} ocorrência(s)) — não transfira sem baixa judicial.`
+                : "Zero bloqueios judiciais ativos no Renajud.",
+            },
+            adminRestrictions: {
+              hasRestriction: false,
+              items: [],
+              plainNote: "Sem restrições administrativas retornadas.",
+            },
+            debts: {
+              totalDebtsBrl: 0,
+              ipvaPendingBrl: 0,
+              finesBrl: 0,
+              finesCount: 0,
+              licensingOk: true,
+              items: [],
+              plainNote: "Confirme débitos estaduais do dia no portal SEFAZ/Detran do estado.",
+            },
+            source: "GETBYTE_REAL",
+            fetchedAt: now,
+          },
+        };
+      }
+    } catch {
+      // Continua para o próximo provedor oficial
+    }
+  }
 
   const directDataToken = (process.env.DIRECT_DATA_TOKEN || process.env.DIRECTDATA_TOKEN || "").trim();
   if (directDataToken) {

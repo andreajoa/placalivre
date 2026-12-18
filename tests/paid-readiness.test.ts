@@ -9,10 +9,13 @@ import {
 
 // Trava anti-laudo inventado (18/12/2026): camada paga NUNCA sai do simulador.
 const KEYS = [
+  "OWN_VEHICLE_API_URL",
+  "OWN_VEHICLE_API_KEY",
   "API_PLACAS_TOKEN",
   "APIPLACAS_TOKEN",
   "SIMPLES_API_TOKEN",
   "SIMPLESAPI_TOKEN",
+  "GETBYTE_API_KEY",
   "DIRECT_DATA_TOKEN",
   "DIRECTDATA_TOKEN",
   "ANYCAR_API_KEY",

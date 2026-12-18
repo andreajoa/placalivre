@@ -44,6 +44,7 @@ function has(...names: string[]): boolean {
 export function configuredSources() {
   return {
     basic: has("API_PLACAS_TOKEN", "APIPLACAS_TOKEN", "SIMPLES_API_TOKEN", "SIMPLESAPI_TOKEN"),
+    getByte: has("GETBYTE_API_KEY"),
     directData: has("DIRECT_DATA_TOKEN", "DIRECTDATA_TOKEN"),
     anyCar: has("ANYCAR_API_KEY"),
   };
@@ -58,9 +59,9 @@ export function missingSourcesForTier(tier: ReportTier): string[] {
   const needsGravameDd = tier === "GRAVAME_ONLY" || tier === "ESSENTIAL";
   const needsAuction = tier === "AUCTION_ONLY" || tier === "COMPLETE";
   const needsShort = tier === "ESSENTIAL" || tier === "COMPLETE" || tier === "REFRESH_DYNAMIC";
-  if (needsGravameDd && !s.directData) missing.push("GRAVAME");
-  if (needsAuction && !s.directData && !s.anyCar) missing.push("LEILAO_SINISTRO");
-  if (needsShort && !s.directData) missing.push("ROUBO_RENAJUD");
+  if (needsGravameDd && !s.directData && !s.getByte) missing.push("GRAVAME");
+  if (needsAuction && !s.directData && !s.anyCar && !s.getByte) missing.push("LEILAO_SINISTRO");
+  if (needsShort && !s.directData && !s.getByte) missing.push("ROUBO_RENAJUD");
   return missing;
 }
 
