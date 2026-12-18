@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { SaldoFontesCard } from "@/components/SaldoFontesCard";
 import {
   ArrowsClockwise,
   CheckCircle,
@@ -456,6 +457,7 @@ export default function DashboardPage() {
       {/* ABA 1: VISÃO GERAL */}
       {tab === "visao" && (
         <div className="space-y-6">
+          <SaldoFontesCard />
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <div className="rounded-xl border border-[#E2E6EA] bg-white p-5">
               <div className="text-xs font-semibold text-[#6B7280]">Visitantes Rastreados</div>

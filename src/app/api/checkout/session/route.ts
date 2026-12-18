@@ -1,3 +1,4 @@
+import { hasPlateBalance } from "@/lib/providers/bureaus";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { extractGeoAndClient } from "@/lib/analytics-server";
@@ -27,11 +28,11 @@ export async function POST(req: NextRequest) {
 
     // Trava anti-laudo inventado: não vende o que a base oficial não consegue entregar agora.
     const tier = tierForProduct(parsed.data.productCode);
-    if (tier && missingSourcesForTier(tier).length) {
+    if (tier && (missingSourcesForTier(tier).length || !(await hasPlateBalance()))) {
       return NextResponse.json(
         {
           error:
-            "Esta consulta está temporariamente indisponível: a base oficial ainda não está ligada. Nenhuma cobrança foi feita. A consulta grátis (FIPE, crônicos, IPVA) continua funcionando.",
+            "Esta consulta está temporariamente indisponível: nenhuma cobrança foi feita. A Tabela FIPE continua disponível gratuitamente.",
           unavailable: true,
         },
         { status: 503 }

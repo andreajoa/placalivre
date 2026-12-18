@@ -643,57 +643,31 @@ export const SEO_GUIDES: SeoGuideArticle[] = [
   },
   {
     slug: "olho-no-carro-alternativa-comparativo",
-    title: "Alternativa à Olho no Carro: comparativo de preços, recursos grátis e consultas [2026]",
-    metaTitle: "Alternativa à Olho no Carro: Comparativo Completo de Preços [2026]",
-    metaDescription:
-      "Compare PlacaLivre vs Olho no Carro, Carcheck, AnyCar e Checkauto: preço da consulta completa, ferramentas 100% grátis, tradução em português claro e assinatura.",
-    primaryKeyword: "alternativa olho no carro",
-    secondaryKeywords: [
-      "olho no carro preco",
-      "olho no carro vale a pena",
-      "melhor site consultar placa",
-      "concorrentes olho no carro",
-    ],
+    title: "Como comparar consultas veiculares antes de pagar",
+    metaTitle: "Consulta por placa ou FIPE? Compare a cobertura",
+    metaDescription: "Confira quais dados cada consulta oferece e como verificar o preço antes de pagar.",
+    primaryKeyword: "comparar consultas veiculares",
+    secondaryKeywords: ["consulta por placa", "preço FIPE"],
     category: "Comparativos",
-    readTimeMin: 5,
+    readTimeMin: 1,
     updatedAt: "2026-12-18",
-    citableAnswer:
-      "Enquanto a Olho no Carro cobra R$ 64,90 por uma única consulta completa (e R$ 45,90 na essencial), o PlacaLivre oferece gratuitamente o Raio-X Completo (FIPE, curva de 12 meses, problemas crônicos, cesta de peças, INMETRO, recalls, TCO nos 27 estados, Tradutor de Laudos PDF e Copiloto de Vistoria IA) e cobra R$ 49,90/mês no Clube Caçador (com 1 Dossiê Completo + 1 Jurídica + monitoramento) ou R$ 54,90 no avulso via Pix.",
+    citableAnswer: "Para pesquisar o preço de referência, use a FIPE por modelo e ano. Para conferir um carro específico, veja quais dados a consulta por placa inclui.",
     keyTakeaways: [
-      "Todos os grandes sites do Brasil consultam as mesmas fontes oficiais de birôs (leilão, sinistro, BIN, SNG, Renajud) — o que muda é o preço cobrado e como os dados são explicados.",
-      "O PlacaLivre traduz automaticamente todo jargão de despachante com o Semáforo de Compra (Verde/Amarelo/Vermelho) e caçador de falsos positivos.",
-      "A economia é imediata tanto no avulso (R$ 54,90 vs R$ 64,90) quanto na assinatura mensal (R$ 49,90 com 2 consultas + garagem) e no plano Lojista Pro.",
+      "Compare ofertas com a mesma cobertura.",
+      "Confira se o valor é por consulta ou por assinatura.",
     ],
-    sections: [
-      {
-        heading: "Comparativo direto de preços no Brasil (2026)",
-        paragraphs: [
-          "Confira lado a lado quanto custa a consulta veicular completa nos principais sites brasileiros:",
-        ],
-        table: {
-          headers: ["Plataforma", "Consulta Completa", "Consulta Jurídica/Essencial", "Ferramentas Grátis Reais"],
-          rows: [
-            ["PlacaLivre", "R$ 49,90/mês (Clube) ou R$ 54,90 avulso", "R$ 24,90", "Raio-X, FIPE 12m, Crônicos, TCO 27 UFs, Tradutor Laudo, Copiloto IA"],
-            ["Olho no Carro", "R$ 64,90", "R$ 45,90", "Consulta básica limitada"],
-            ["Trakcar", "R$ 77,90 (promo R$ 64,90)", "R$ 34,90+", "Limitadas"],
-            ["AnyCar", "R$ 59,90", "R$ 29,90+", "Limitadas"],
-            ["Carcheck Brasil", "R$ 58,90", "R$ 52,90 (Segura)", "Limitadas"],
-          ],
-        },
-      },
-    ],
-    faqs: [
-      {
-        question: "Por que o PlacaLivre consegue ser mais barato que a Olho no Carro?",
-        answer:
-          "Usamos cache inteligente em 3 camadas (dados fixos e históricos confirmados não são recomprados à toa nos birôs) e IA na nuvem de baixíssimo custo, repassando a economia em preços menores e ferramentas grátis.",
-      },
-      {
-        question: "Posso cancelar a assinatura do Clube Caçador depois de comprar meu carro?",
-        answer:
-          "Sim. Não existe fidelidade — você cancela em 1 clique no portal oficial da Stripe dentro de Minha Conta, ou pode pagar avulso no Pix se preferir.",
-      },
-    ],
+    sections: [{
+      heading: "O que você quer descobrir?",
+      paragraphs: [
+        "Se quer avaliar o preço de um anúncio, escolha a versão e o ano-modelo corretos na tabela FIPE. O valor de referência não considera o estado de conservação desse exemplar.",
+        "Para verificar chassi, motor ou passagem por leilão, confira cada item na descrição do produto. Uma consulta cadastral não garante acesso ao histórico de leilões.",
+        "Ao comparar o PlacaLivre com o Olho no Carro, consulte os preços atuais nos dois sites. No PlacaLivre, os serviços marcados como Em breve ainda não estão à venda.",
+      ],
+    }],
+    faqs: [{
+      question: "Um campo vazio significa que o veículo está sem restrições?",
+      answer: "Não. A informação pode estar indisponível ou fora da cobertura contratada. Verifique a fonte antes de concluir a compra.",
+    }],
     relatedModelSlugs: ["chevrolet-onix", "toyota-corolla", "jeep-renegade"],
     relatedGuideSlugs: [
       "consultar-placa-gratis-o-que-da-para-ver",
