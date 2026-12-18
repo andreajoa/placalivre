@@ -2,6 +2,12 @@
   "name": "placalivre",
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
+  "routes": [
+    {
+      "pattern": "placalivre.nexaclouds.online/*",
+      "zone_name": "nexaclouds.online"
+    }
+  ],
   "containers": [
     {
       "class_name": "PlacaLivreContainer",
