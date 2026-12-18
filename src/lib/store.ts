@@ -189,10 +189,10 @@ export interface StoredBureauCallLog {
 
 /** Avaliações de exemplo que vinham do catálogo (texto escrito à mão): nunca exibir como reais. */
 const CATALOG_SAMPLE_KEYS = new Set(
-  BRAZIL_MODEL_CATALOG.flatMap((m) => m.sampleReviews.map((r) => `${m.slug}|${r.authorName}|${r.pros}`))
+  BRAZIL_MODEL_CATALOG.flatMap((m) => m.sampleReviews.map((r) => `${m.slug}|${r.pros}`))
 );
 function isCatalogSampleReview(r: { modelSlug: string; authorName: string; pros: string }): boolean {
-  return CATALOG_SAMPLE_KEYS.has(`${r.modelSlug}|${r.authorName}|${r.pros}`);
+  return CATALOG_SAMPLE_KEYS.has(`${r.modelSlug}|${r.pros}`);
 }
 
 export interface StoredOwnerReview {

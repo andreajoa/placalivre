@@ -1,3 +1,4 @@
+import { getSessionUser } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { normalizeAffiliateCode } from "@/lib/affiliates";
@@ -35,6 +36,8 @@ export async function POST(req: NextRequest) {
     }
 
     const existingEmail = await store.getAffiliateByEmail(parsed.data.email);
+    const user=await getSessionUser();
+    if(!user || user.email.toLowerCase()!==parsed.data.email.trim().toLowerCase())return NextResponse.json({error:"Entre em Minha conta com o mesmo e-mail antes de cadastrar o Pix."},{status:403});
     if (existingEmail) {
       // Atualiza chave Pix se já era cadastrado e devolve o painel existente
       const updated = await store.updateAffiliate(existingEmail.id, {

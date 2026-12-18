@@ -364,7 +364,7 @@ export const BRAZIL_MODELS_PART_1: BrazilianVehicleProfile[] = [
       { name: "Jogo de 4 pneus 205/55 R17", avgPriceBrl: 2450, intervalNote: "50.000 km" },
     ],
     recalls: [{ year: 2023, component: "Atualização multimídia VW Play / sensores", risk: "Melhoria de estabilidade eletrônica.", affectedYears: "2021–2022" }],
-    sampleReviews: [{ year: 2022, rating: 5, kmDriven: 44000, pros: "ACC na estrada é vida, porta-malas excelente e bonito demais.", cons: "Espaço no banco traseiro menor que no T-Cross.", maintenanceCostMonthly: 460, authorName: "André G. · SP" }],
+    sampleReviews: [{ year: 2022, rating: 5, kmDriven: 44000, pros: "ACC na estrada é vida, porta-malas excelente e bonito demais.", cons: "Espaço no banco traseiro menor que no T-Cross.", maintenanceCostMonthly: 460, authorName: "Exemplo desativado" }],
   },
   {
     slug: "volkswagen-gol",

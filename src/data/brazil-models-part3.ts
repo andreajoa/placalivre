@@ -130,7 +130,7 @@ export const BRAZIL_MODELS_PART_3: BrazilianVehicleProfile[] = [
       { name: "Jogo de 4 pneus 225/45 R18", avgPriceBrl: 3400, intervalNote: "50.000 km" },
     ],
     recalls: [{ year: 2021, component: "Bomba de combustível / airbag", risk: "Troca gratuita VW.", affectedYears: "2014–2019" }],
-    sampleReviews: [{ year: 2020, rating: 5, kmDriven: 59000, pros: "250 TSI faz 15 km/l na estrada com porta-malas gigante.", cons: "Teto solar precisa de limpeza periódica nos drenos.", maintenanceCostMonthly: 610, authorName: "André S. · SP" }],
+    sampleReviews: [{ year: 2020, rating: 5, kmDriven: 59000, pros: "250 TSI faz 15 km/l na estrada com porta-malas gigante.", cons: "Teto solar precisa de limpeza periódica nos drenos.", maintenanceCostMonthly: 610, authorName: "Exemplo desativado" }],
   },
   {
     slug: "volkswagen-taos",
@@ -410,6 +410,6 @@ export const BRAZIL_MODELS_PART_3: BrazilianVehicleProfile[] = [
       { name: "Par de pneus R21/R18", avgPriceBrl: 760, intervalNote: "18.000 km" },
     ],
     recalls: [],
-    sampleReviews: [{ year: 2022, rating: 5, kmDriven: 22000, pros: "2019+ não trinca cabeçote, confortável e encara qualquer terreno.", cons: "Seguro caríssimo em SP/RJ.", maintenanceCostMonthly: 240, authorName: "André L. · MG" }],
+    sampleReviews: [{ year: 2022, rating: 5, kmDriven: 22000, pros: "2019+ não trinca cabeçote, confortável e encara qualquer terreno.", cons: "Seguro caríssimo em SP/RJ.", maintenanceCostMonthly: 240, authorName: "Exemplo desativado" }],
   },
 ];

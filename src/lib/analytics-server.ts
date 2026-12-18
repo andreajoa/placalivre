@@ -9,7 +9,7 @@ export interface GeoAndClientInfo {
 }
 
 export function extractGeoAndClient(req: NextRequest): GeoAndClientInfo {
-  // Cloudflare headers (prioridade — André usa Cloudflare na frente do NexaCloud!)
+  // Cloudflare headers
   const rawCity =
     req.headers.get("cf-ipcity") ||
     req.headers.get("x-vercel-ip-city") ||

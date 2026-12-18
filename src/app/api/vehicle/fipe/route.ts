@@ -22,6 +22,6 @@ export async function GET(req: NextRequest) {
   const models = searchVehicleProfiles(q, category);
   return NextResponse.json({
     totalCatalog: BRAZIL_MODEL_CATALOG.length,
-    models,
+    models: models.map(({slug,brand,model,category,yearsRange})=>({slug,brand,model,category,yearsRange})),
   });
 }

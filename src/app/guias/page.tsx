@@ -94,7 +94,7 @@ export default function GuiasHubPage() {
           <div className="flex items-center gap-2">
             <CarProfile size={22} weight="bold" className="text-[#059669]" />
             <h2 className="font-display text-2xl font-bold text-[#0D1117]">
-              Problemas Crônicos, FIPE e Peças ({BRAZIL_MODEL_CATALOG.length} modelos)
+              Tabela FIPE por ano e versão ({BRAZIL_MODEL_CATALOG.length} modelos)
             </h2>
           </div>
           <Link href="/comparar" className="text-xs font-bold text-[#059669] hover:underline">

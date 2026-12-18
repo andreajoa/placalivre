@@ -566,7 +566,7 @@ function AfiliadosInner() {
                     <input
                       value={whatsapp}
                       onChange={(e) => setWhatsapp(e.target.value)}
-                      placeholder="(11) 99999-9999"
+                      placeholder="DDD e número"
                       className="w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm"
                     />
                   </div>

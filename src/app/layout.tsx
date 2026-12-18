@@ -1,3 +1,4 @@
+import { Ajuda } from "@/components/Ajuda";
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import { AnalyticsProvider } from "@/components/AnalyticsProvider";
@@ -104,6 +105,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Navbar />
           <main className="flex-1">{children}</main>
           <Footer />
+          <Ajuda />
         </AnalyticsProvider>
       </body>
     </html>

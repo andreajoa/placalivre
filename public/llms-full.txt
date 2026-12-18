@@ -28,3 +28,5 @@ A busca cadastral por placa não comprova ausência de restrições. Para saber 
 - [Laudo cautelar presencial vs consulta online pela placa: qual fazer primeiro?](https://placalivre.click/guias/laudo-cautelar-vs-consulta-online-placa)
 - [Carros com correia banhada a óleo no Brasil (Onix, Tracker, Ka): riscos e cuidados](https://placalivre.click/guias/carros-com-correia-banhada-a-oleo-cuidados)
 - [Como comparar consultas veiculares antes de pagar](https://placalivre.click/guias/olho-no-carro-alternativa-comparativo)
+
+- [Blog PlacaLivre](https://placalivre.click/blog) — Antes de comprar, PlacaLivre.
