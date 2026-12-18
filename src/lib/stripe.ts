@@ -197,7 +197,7 @@ export async function fulfillPaidOrder(input: {
   let targetUser = order.userId ? await store.getUserById(order.userId) : null;
   const effectiveEmail = (input.customerEmail || order.customerEmail || "").trim().toLowerCase();
   if (!targetUser && effectiveEmail) {
-    targetUser = await store.findUserByEmail(effectiveEmail);
+    targetUser = await store.getUserByEmail(effectiveEmail);
   }
 
   if (targetUser && plan) {
