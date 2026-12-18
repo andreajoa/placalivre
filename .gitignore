@@ -1,0 +1,10 @@
+node_modules
+.next
+out
+.env
+.env.local
+.env.*.local
+.placalivre-local-db.json
+*.tsbuildinfo
+coverage
+.DS_Store

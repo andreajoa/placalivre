@@ -1,0 +1,16 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/sync-fipe",
+      "schedule": "0 5 2 * *"
+    },
+    {
+      "path": "/api/cron/sync-open-data",
+      "schedule": "0 4 * * 1"
+    },
+    {
+      "path": "/api/cron/check-balances",
+      "schedule": "0 */6 * * *"
+    }
+  ]
+}

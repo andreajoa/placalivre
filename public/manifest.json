@@ -1,0 +1,17 @@
+{
+  "name": "PlacaLivre — Consultar Placa Grátis, FIPE, Leilão e Raio-X",
+  "short_name": "PlacaLivre",
+  "description": "Consulte placas grátis, FIPE, problemas crônicos, leilão, sinistro, gravame e tradutor de laudos em linguagem humana.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8F9FA",
+  "theme_color": "#059669",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

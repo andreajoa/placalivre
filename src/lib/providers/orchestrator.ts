@@ -1,0 +1,333 @@
+import { findVehicleProfile } from "@/data/brazil-models";
+import { generateHumanVerdict } from "../ai/gemini";
+import { evaluateThreeTierCache, extractPermanentFlags } from "../cache-engine";
+import { calculateMonthlyTco } from "../ipva-tco";
+import { normalizePlate, toMercosulPlate } from "../plate";
+import { store } from "../store";
+import { decodeVinLocal } from "../vin-decoder";
+import { fetchBasicPlateFromBureau, fetchMediumBureauData, fetchShortBureauData } from "./bureaus";
+import { buildFipeHistoryCurve } from "./fipe";
+import type {
+  BasicVehicleData,
+  FullVehicleReportPayload,
+  MediumBureauData,
+  ReportTier,
+  ShortBureauData,
+} from "./types";
+
+export interface RunVehicleConsultationInput {
+  plate: string;
+  tier: ReportTier;
+  userId?: string | null;
+  askingPriceBrl?: number;
+  askingKm?: number;
+  ufOverride?: string;
+  hintBrand?: string;
+  hintModel?: string;
+  hintYear?: number;
+  forceRefreshShort?: boolean;
+  pricePaidBrl?: number;
+}
+
+export async function runVehicleConsultation(input: RunVehicleConsultationInput) {
+  const plate = normalizePlate(input.plate);
+  const plateMercosul = toMercosulPlate(plate);
+  const settings = await store.getSettings();
+  const cached = await store.getVehicleCache(plate);
+  const cacheEval = evaluateThreeTierCache(cached, settings.cacheTtl, Boolean(input.forceRefreshShort));
+
+  const cachedLayersUsed: string[] = [];
+  let apiCostBrl = 0;
+  let cacheSavedBrl = 0;
+  let isDemoBureau = false;
+
+  // 1) CAMADA PERMANENTE (Cadastro Básico da Placa)
+  let basic: BasicVehicleData;
+  let basicFetchedAt = cached?.basicFetchedAt || new Date().toISOString();
+
+  if (cacheEval.basicFresh && cached?.basicData) {
+    basic = cached.basicData;
+    cachedLayersUsed.push("PERMANENTE_CADASTRO");
+    cacheSavedBrl += 0.08;
+    await store.logBureauCall({
+      plate,
+      module: "BASIC",
+      provider: "CACHE_PERMANENTE",
+      cacheHit: true,
+      costBrl: 0,
+      savedBrl: 0.08,
+      latencyMs: 2,
+      success: true,
+    });
+  } else {
+    const res = await fetchBasicPlateFromBureau(plate, {
+      brand: input.hintBrand,
+      model: input.hintModel,
+      yearModel: input.hintYear,
+      uf: input.ufOverride,
+    });
+    basic = res.data;
+    basicFetchedAt = new Date().toISOString();
+    apiCostBrl += res.costBrl;
+    isDemoBureau = isDemoBureau || res.isDemo;
+    await store.logBureauCall({
+      plate,
+      module: "BASIC",
+      provider: res.provider,
+      cacheHit: false,
+      costBrl: res.costBrl,
+      savedBrl: 0,
+      latencyMs: res.latencyMs,
+      success: true,
+    });
+  }
+
+  // Enriquecimento 100% GRATUITO com catálogo robusto Dia-1 + VIN + TCO 27 UFs
+  const profile = findVehicleProfile(basic.brand, basic.model);
+  if (basic.fipeHistory.length === 0) {
+    basic.fipeHistory = buildFipeHistoryCurve(basic.fipeValueBrl, profile?.depreciation12mPct ?? -5.5);
+  }
+  const vinDecoded = basic.vin ? decodeVinLocal(basic.vin) : undefined;
+  const effectiveUf = (input.ufOverride || basic.uf || "SP").toUpperCase();
+  const tco = calculateMonthlyTco({
+    fipeValueBrl: basic.fipeValueBrl,
+    yearModel: basic.yearModel,
+    uf: effectiveUf,
+    category: profile?.category || basic.category,
+    fuelType: profile?.specs.fuelType,
+    cityKmL: profile?.inmetro.cityGasKmL,
+    highwayKmL: profile?.inmetro.highwayGasKmL,
+    electricRangeKm: profile?.inmetro.electricRangeKm,
+    depreciation12mPct: profile?.depreciation12mPct ?? -5.5,
+    insuranceScore: profile?.insuranceScore ?? 85,
+  });
+
+  // 2) CAMADAS PAGAS (Média e Curta) — só acionadas em ESSENTIAL, COMPLETE ou REFRESH_DYNAMIC
+  let medium: MediumBureauData | undefined = cached?.mediumData || undefined;
+  let mediumFetchedAt = cached?.mediumFetchedAt || null;
+  let mediumSource = cached?.mediumSource || null;
+
+  let short: ShortBureauData | undefined = cached?.shortData || undefined;
+  let shortFetchedAt = cached?.shortFetchedAt || null;
+  let shortSource = cached?.shortSource || null;
+
+  const needsPaidShort =
+    input.tier === "ESSENTIAL" || input.tier === "COMPLETE" || input.tier === "REFRESH_DYNAMIC";
+  const needsPaidMedium = input.tier === "ESSENTIAL" || input.tier === "COMPLETE";
+  const needsAuctionAndSinistro = input.tier === "COMPLETE";
+
+  if (needsPaidMedium) {
+    const canReuseMedium =
+      cacheEval.mediumFresh &&
+      cached?.mediumData &&
+      (!needsAuctionAndSinistro || cached.mediumData.auction !== undefined);
+
+    if (canReuseMedium && cached?.mediumData) {
+      medium = cached.mediumData;
+      cachedLayersUsed.push(cacheEval.permanentRiskLocked ? "PERMANENTE_LEILAO_SINISTRO" : "MEDIO_BIRO");
+      const saved = needsAuctionAndSinistro ? 22.5 : 1.8;
+      cacheSavedBrl += saved;
+      await store.logBureauCall({
+        plate,
+        module: needsAuctionAndSinistro ? "AUCTION_SINISTRO_GRAVAME" : "GRAVAME",
+        provider: "CACHE_SMART",
+        cacheHit: true,
+        costBrl: 0,
+        savedBrl: saved,
+        latencyMs: 2,
+        success: true,
+      });
+    } else {
+      const res = await fetchMediumBureauData(plate, needsAuctionAndSinistro);
+      medium = res.data;
+      mediumFetchedAt = new Date().toISOString();
+      mediumSource = res.provider;
+      apiCostBrl += res.costBrl;
+      isDemoBureau = isDemoBureau || res.isDemo;
+      await store.logBureauCall({
+        plate,
+        module: needsAuctionAndSinistro ? "AUCTION_SINISTRO_GRAVAME" : "GRAVAME",
+        provider: res.provider,
+        cacheHit: false,
+        costBrl: res.costBrl,
+        savedBrl: 0,
+        latencyMs: res.latencyMs,
+        success: true,
+      });
+    }
+  }
+
+  if (needsPaidShort) {
+    if (cacheEval.shortFresh && cached?.shortData) {
+      short = cached.shortData;
+      cachedLayersUsed.push("CURTO_RESTRICOES_DEBITOS");
+      cacheSavedBrl += 6.85;
+      await store.logBureauCall({
+        plate,
+        module: "THEFT_RENAJUD_DEBTS",
+        provider: "CACHE_SMART",
+        cacheHit: true,
+        costBrl: 0,
+        savedBrl: 6.85,
+        latencyMs: 2,
+        success: true,
+      });
+    } else {
+      const res = await fetchShortBureauData(plate);
+      short = res.data;
+      shortFetchedAt = new Date().toISOString();
+      shortSource = res.provider;
+      apiCostBrl += res.costBrl;
+      isDemoBureau = isDemoBureau || res.isDemo;
+      await store.logBureauCall({
+        plate,
+        module: "THEFT_RENAJUD_DEBTS",
+        provider: res.provider,
+        cacheHit: false,
+        costBrl: res.costBrl,
+        savedBrl: 0,
+        latencyMs: res.latencyMs,
+        success: true,
+      });
+    }
+  }
+
+  // Atualiza saldo estimado de birô caso tenha havido chamada real paga
+  if (apiCostBrl > 0 && !isDemoBureau) {
+    const bureaus = await store.listBureaus();
+    const targetCode = mediumSource === "ANYCAR" ? "ANYCAR" : "DIRECT_DATA";
+    const acct = bureaus.find((b) => b.code === targetCode);
+    if (acct) {
+      await store.updateBureau(acct.code, {
+        estimatedBalanceBrl: Number(Math.max(0, acct.estimatedBalanceBrl - apiCostBrl).toFixed(2)),
+        dailySpendBrl: Number((acct.dailySpendBrl + apiCostBrl).toFixed(2)),
+        totalCalls: acct.totalCalls + 1,
+        totalSpentBrl: Number((acct.totalSpentBrl + apiCostBrl).toFixed(2)),
+      });
+    }
+  }
+
+  // 3) PERSISTE NO CACHE DE 3 CAMADAS (para nunca pagar 2x pela mesma placa!)
+  const permanentFlags = extractPermanentFlags(cached?.permanentFlags, medium, short);
+  await store.upsertVehicleCache({
+    plate,
+    plateMercosul,
+    vin: basic.vin,
+    brand: basic.brand,
+    model: basic.model,
+    version: basic.version,
+    yearFab: basic.yearFab,
+    yearModel: basic.yearModel,
+    color: basic.color,
+    fuel: basic.fuel,
+    category: basic.category,
+    city: basic.city,
+    uf: basic.uf,
+    fipeCode: basic.fipeCode,
+    fipeValueBrl: basic.fipeValueBrl,
+    basicData: basic,
+    basicFetchedAt,
+    permanentFlags,
+    mediumData: medium || null,
+    mediumFetchedAt,
+    mediumSource,
+    shortData: short || null,
+    shortFetchedAt,
+    shortSource,
+    hitCount: (cached?.hitCount || 0) + (cachedLayersUsed.length > 0 ? 1 : 0),
+    totalSavedBrl: Number(((cached?.totalSavedBrl || 0) + cacheSavedBrl).toFixed(2)),
+  });
+
+  // Se o usuário informou preço/KM de anúncio, alimenta a timeline comunitária permanente!
+  if (input.askingKm || input.askingPriceBrl) {
+    await store.addTimelineEvent({
+      plate,
+      eventType: "AD_SEEN",
+      eventDate: new Date().toISOString().slice(0, 10),
+      km: input.askingKm ?? null,
+      priceBrl: input.askingPriceBrl ?? null,
+      city: basic.city,
+      uf: basic.uf,
+      source: "Anúncio analisado no PlacaLivre",
+      summary: `Registro comunitário: ${input.askingKm ? `${input.askingKm.toLocaleString("pt-BR")} km` : "KM não informada"} · ${input.askingPriceBrl ? `R$ ${input.askingPriceBrl.toLocaleString("pt-BR")}` : "preço não informado"}.`,
+      verified: false,
+    });
+  }
+
+  const timeline = await store.getTimeline(plate);
+
+  // 4) VEREDITO HUMANO SEMÁFORO (IA Gemini + motor determinístico)
+  const visibleMedium = needsPaidMedium ? medium : undefined;
+  const visibleShort = needsPaidShort ? short : undefined;
+
+  const verdict = await generateHumanVerdict({
+    basic,
+    askingPriceBrl: input.askingPriceBrl,
+    askingKm: input.askingKm,
+    chronicIssues: profile?.chronicIssues || [],
+    medium: visibleMedium,
+    short: visibleShort,
+  });
+
+  const payload: FullVehicleReportPayload = {
+    plate,
+    plateMercosul,
+    tier: input.tier,
+    generatedAt: new Date().toISOString(),
+    askingPriceBrl: input.askingPriceBrl,
+    askingKm: input.askingKm,
+    basic,
+    vinDecoded,
+    specs: profile?.specs,
+    inmetro: profile?.inmetro,
+    chronicIssues: profile?.chronicIssues || [],
+    partsBasket: profile?.partsBasket || [],
+    openRecalls: profile?.recalls || [],
+    locatorGuide:
+      profile?.locatorGuide ||
+      "Chassi: assoalho sob o banco dianteiro direito ou painel corta-fogo no cofre do motor. Confira também etiquetas na coluna B e gravação nos vidros.",
+    insuranceScore: profile?.insuranceScore ?? 84,
+    liquidityScore: profile?.liquidityScore ?? 86,
+    depreciation12mPct: profile?.depreciation12mPct ?? -5.8,
+    tco,
+    medium: visibleMedium,
+    short: visibleShort,
+    timeline: timeline.map((t) => ({
+      eventType: t.eventType,
+      eventDate: t.eventDate,
+      km: t.km,
+      priceBrl: t.priceBrl,
+      city: t.city,
+      uf: t.uf,
+      source: t.source,
+      summary: t.summary,
+      verified: t.verified,
+    })),
+    cacheMeta: {
+      cachedLayersUsed,
+      apiCostBrl: Number(apiCostBrl.toFixed(2)),
+      cacheSavedBrl: Number(cacheSavedBrl.toFixed(2)),
+      isDemoBureau,
+      basicAgeDays: cacheEval.basicAgeDays,
+      mediumAgeDays: cacheEval.mediumAgeDays,
+      shortAgeHours: cacheEval.shortAgeHours,
+    },
+    verdict,
+  };
+
+  const saved = await store.saveReport({
+    plate,
+    userId: input.userId || null,
+    tier: input.tier,
+    score: verdict.score,
+    signal: verdict.signal,
+    payload,
+    cachedLayersUsed,
+    apiCostBrl: payload.cacheMeta.apiCostBrl,
+    cacheSavedBrl: payload.cacheMeta.cacheSavedBrl,
+    pricePaidBrl: input.pricePaidBrl || 0,
+    isDemoBureau,
+  });
+
+  return saved;
+}

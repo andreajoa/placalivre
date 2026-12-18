@@ -1,0 +1,99 @@
+import { NextRequest, NextResponse } from "next/server";
+import Stripe from "stripe";
+import { fulfillPaidOrder, getStripeClient } from "@/lib/stripe";
+import { store } from "@/lib/store";
+
+export async function POST(req: NextRequest) {
+  const stripe = getStripeClient();
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
+  if (!stripe || !webhookSecret) {
+    return NextResponse.json({ error: "Stripe webhook não configurado." }, { status: 400 });
+  }
+
+  const rawBody = await req.text();
+  const sig = req.headers.get("stripe-signature");
+  if (!sig) {
+    return NextResponse.json({ error: "Assinatura ausente." }, { status: 400 });
+  }
+
+  let event: Stripe.Event;
+  try {
+    event = stripe.webhooks.constructEvent(rawBody, sig, webhookSecret);
+  } catch (err) {
+    console.error("Stripe webhook signature verification failed:", err);
+    return NextResponse.json({ error: "Assinatura inválida." }, { status: 400 });
+  }
+
+  try {
+    if (event.type === "checkout.session.completed") {
+      const session = event.data.object as Stripe.Checkout.Session;
+      if (session.payment_status === "paid") {
+        const paymentMethod = session.payment_method_types?.includes("pix") ? "pix" : "card";
+        await fulfillPaidOrder({
+          orderId: session.metadata?.orderId,
+          stripeSessionId: session.id,
+          stripeEventId: event.id,
+          stripePaymentIntentId:
+            typeof session.payment_intent === "string" ? session.payment_intent : undefined,
+          stripeSubscriptionId:
+            typeof session.subscription === "string" ? session.subscription : undefined,
+          stripeCustomerId: typeof session.customer === "string" ? session.customer : undefined,
+          paymentMethod,
+        });
+      }
+    }
+
+    if (event.type === "invoice.paid") {
+      const invoice = event.data.object as Stripe.Invoice;
+      const customerId = typeof invoice.customer === "string" ? invoice.customer : undefined;
+      if (customerId && invoice.billing_reason === "subscription_cycle") {
+        const users = await store.listUsers();
+        const subscriber = users.find((u) => u.stripeCustomerId === customerId);
+        if (subscriber) {
+          const settings = await store.getSettings();
+          const plan = settings.plans.find((p) => p.code === subscriber.planTier);
+          if (plan) {
+            await store.updateUser(subscriber.id, {
+              subscriptionStatus: "ACTIVE",
+              completeCredits: subscriber.completeCredits + plan.includedCompleteQueries,
+              essentialCredits: subscriber.essentialCredits + plan.includedEssentialQueries,
+            });
+            await store.createOrder({
+              userId: subscriber.id,
+              customerEmail: subscriber.email,
+              productCode: plan.code,
+              productName: `${plan.name} (Renovação)`,
+              billingType: "SUBSCRIPTION",
+              amountBrl: (invoice.amount_paid || 0) / 100,
+              estimatedCostBrl: plan.bureauCostExpectedBrl,
+              stripeFeeBrl: plan.stripeFeeCardBrl,
+              netProfitBrl: Number(
+                ((invoice.amount_paid || 0) / 100 - plan.bureauCostExpectedBrl - plan.stripeFeeCardBrl).toFixed(2)
+              ),
+              status: "FULFILLED",
+              stripeEventId: event.id,
+              paymentMethod: "card",
+            });
+          }
+        }
+      }
+    }
+
+    if (event.type === "customer.subscription.deleted") {
+      const sub = event.data.object as Stripe.Subscription;
+      const users = await store.listUsers();
+      const subscriber = users.find((u) => u.stripeSubscriptionId === sub.id);
+      if (subscriber) {
+        await store.updateUser(subscriber.id, {
+          subscriptionStatus: "CANCELED",
+          planTier: "FREE",
+        });
+      }
+    }
+
+    return NextResponse.json({ received: true });
+  } catch (err) {
+    console.error("Erro processando webhook Stripe:", err);
+    return NextResponse.json({ error: "Webhook handler error" }, { status: 500 });
+  }
+}

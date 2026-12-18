@@ -1,0 +1,115 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { getSessionUser } from "@/lib/auth";
+import { isValidPlate, normalizePlate } from "@/lib/plate";
+import { runVehicleConsultation } from "@/lib/providers/orchestrator";
+import { store } from "@/lib/store";
+
+const consultSchema = z.object({
+  plate: z.string().min(6).max(10),
+  tier: z.enum(["FREE_XRAY", "ESSENTIAL", "COMPLETE", "REFRESH_DYNAMIC"]).default("FREE_XRAY"),
+  askingPriceBrl: z.number().positive().optional(),
+  askingKm: z.number().nonnegative().optional(),
+  ufOverride: z.string().length(2).optional(),
+  hintBrand: z.string().max(60).optional(),
+  hintModel: z.string().max(80).optional(),
+  hintYear: z.number().int().min(1980).max(2028).optional(),
+  forceRefreshShort: z.boolean().optional(),
+  orderId: z.string().optional(),
+});
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const parsed = consultSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Verifique a placa informada (ex.: BRA2E19 ou ABC1234)." }, { status: 400 });
+    }
+
+    const cleanPlate = normalizePlate(parsed.data.plate);
+    if (!isValidPlate(cleanPlate)) {
+      return NextResponse.json(
+        { error: "Placa inválida. Use formato Mercosul (ABC1D23) ou antigo (ABC1234)." },
+        { status: 400 }
+      );
+    }
+
+    const user = await getSessionUser();
+    let pricePaidBrl = 0;
+
+    // Controle de acesso para camadas pagas (FREE_XRAY é sempre 100% gratuito!)
+    if (parsed.data.tier !== "FREE_XRAY") {
+      const showcasePlates = new Set(["BRA2E19", "LEI4F88", "SIN9X01"]);
+      const isShowcase = showcasePlates.has(cleanPlate);
+
+      let authorized = isShowcase || user?.role === "ADMIN";
+
+      // Autorização via pedido pago recém-confirmado
+      if (!authorized && parsed.data.orderId) {
+        const orders = await store.listOrders();
+        const match = orders.find(
+          (o) =>
+            o.id === parsed.data.orderId &&
+            o.status === "FULFILLED" &&
+            (!o.reportId || o.plate === cleanPlate)
+        );
+        if (match) {
+          authorized = true;
+          pricePaidBrl = match.amountBrl;
+        }
+      }
+
+      // Autorização via crédito de assinatura / pacote do usuário
+      if (!authorized && user) {
+        if (parsed.data.tier === "COMPLETE" && user.completeCredits > 0) {
+          await store.updateUser(user.id, { completeCredits: user.completeCredits - 1 });
+          authorized = true;
+        } else if (
+          (parsed.data.tier === "ESSENTIAL" || parsed.data.tier === "REFRESH_DYNAMIC") &&
+          (user.essentialCredits > 0 || user.completeCredits > 0)
+        ) {
+          if (user.essentialCredits > 0) {
+            await store.updateUser(user.id, { essentialCredits: user.essentialCredits - 1 });
+          } else {
+            await store.updateUser(user.id, { completeCredits: user.completeCredits - 1 });
+          }
+          authorized = true;
+        }
+      }
+
+      if (!authorized) {
+        return NextResponse.json(
+          {
+            error: "Esta camada consulta bases oficiais pagas (Leilão, Sinistro, Renajud e Gravame). Assine o Clube Caçador (R$ 44,90/mês) ou faça avulso com Pix.",
+            requiresPayment: true,
+            recommendedProduct: parsed.data.tier === "ESSENTIAL" ? "ESSENTIAL_1" : "SUB_CACADOR_MENSAL",
+          },
+          { status: 402 }
+        );
+      }
+    }
+
+    const report = await runVehicleConsultation({
+      plate: cleanPlate,
+      tier: parsed.data.tier,
+      userId: user?.id || null,
+      askingPriceBrl: parsed.data.askingPriceBrl,
+      askingKm: parsed.data.askingKm,
+      ufOverride: parsed.data.ufOverride,
+      hintBrand: parsed.data.hintBrand,
+      hintModel: parsed.data.hintModel,
+      hintYear: parsed.data.hintYear,
+      forceRefreshShort: parsed.data.forceRefreshShort,
+      pricePaidBrl,
+    });
+
+    return NextResponse.json({
+      id: report.id,
+      shareToken: report.shareToken,
+      report: report.payload,
+    });
+  } catch (error) {
+    console.error("Erro /api/vehicle/consult:", error);
+    return NextResponse.json({ error: "Não foi possível concluir a consulta agora." }, { status: 500 });
+  }
+}

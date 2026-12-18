@@ -1,0 +1,345 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                     String              @id @default(cuid())
+  name                   String
+  email                  String              @unique
+  passwordHash           String
+  role                   String              @default("USER")
+  planTier               String              @default("FREE")
+  subscriptionStatus     String              @default("INACTIVE")
+  stripeCustomerId       String?             @unique
+  stripeSubscriptionId   String?             @unique
+  subscriptionEndsAt     DateTime?
+  essentialCredits       Int                 @default(0)
+  completeCredits        Int                 @default(0)
+  extraDiscountPct       Int                 @default(0)
+  whiteLabelBrand        String?
+  referralCode           String              @unique
+  referredById           String?
+  referredBy             User?               @relation("UserReferrals", fields: [referredById], references: [id])
+  referrals              User[]              @relation("UserReferrals")
+  reports                VehicleReport[]
+  orders                 Order[]
+  reviews                OwnerReview[]
+  inspections            InspectionSession[]
+  translatedLaudos       TranslatedLaudo[]
+  monitoredVehicles      MonitoredVehicle[]
+  analyticsEvents        AnalyticsEvent[]
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+}
+
+model MonitoredVehicle {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id])
+  plate            String
+  nickname         String?
+  brand            String?
+  model            String?
+  yearModel        Int?
+  uf               String   @default("SP")
+  lastFipeBrl      Float?
+  lastRecallCheck  DateTime?
+  alertPriceDrop   Boolean  @default(true)
+  alertRecall      Boolean  @default(true)
+  createdAt        DateTime @default(now())
+
+  @@index([userId])
+  @@index([plate])
+}
+
+model VisitorSession {
+  id            String           @id @default(cuid())
+  visitorId     String           @unique
+  userId        String?
+  userEmail     String?
+  userName      String?
+  planStatus    String           @default("FREE")
+  totalPaidBrl  Float            @default(0)
+  lastProduct   String?
+  city          String           @default("Desconhecida")
+  region        String           @default("--")
+  country       String           @default("BR")
+  referrer      String           @default("Direto")
+  utmSource     String?
+  utmMedium     String?
+  utmCampaign   String?
+  landingPath   String           @default("/")
+  deviceType    String           @default("desktop")
+  browser       String           @default("Desconhecido")
+  pageViews     Int              @default(0)
+  clicksCount   Int              @default(0)
+  lastPath      String           @default("/")
+  lastSeenAt    DateTime         @default(now())
+  firstSeenAt   DateTime         @default(now())
+  events        AnalyticsEvent[]
+
+  @@index([lastSeenAt])
+  @@index([city])
+  @@index([planStatus])
+}
+
+model AnalyticsEvent {
+  id          String          @id @default(cuid())
+  visitorId   String
+  session     VisitorSession? @relation(fields: [visitorId], references: [visitorId])
+  userId      String?
+  user        User?           @relation(fields: [userId], references: [id])
+  eventType   String
+  label       String
+  target      String?
+  path        String
+  plate       String?
+  city        String          @default("Desconhecida")
+  region      String          @default("--")
+  country     String          @default("BR")
+  referrer    String          @default("Direto")
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  planStatus  String          @default("FREE")
+  amountBrl   Float?
+  metadata    Json?
+  createdAt   DateTime        @default(now())
+
+  @@index([createdAt])
+  @@index([eventType])
+  @@index([visitorId])
+  @@index([city])
+}
+
+model VehicleCache {
+  id                 String    @id @default(cuid())
+  plate              String    @unique
+  plateMercosul      String?
+  vin                String?
+  brand              String?
+  model              String?
+  version            String?
+  yearFab            Int?
+  yearModel          Int?
+  color              String?
+  fuel               String?
+  category           String?
+  city               String?
+  uf                 String?
+  fipeCode           String?
+  fipeValueBrl       Float?
+  basicDataJson      Json?
+  basicFetchedAt     DateTime?
+  permanentFlagsJson Json?
+  mediumDataJson     Json?
+  mediumFetchedAt    DateTime?
+  mediumSource       String?
+  shortDataJson      Json?
+  shortFetchedAt     DateTime?
+  shortSource        String?
+  hitCount           Int       @default(0)
+  totalSavedBrl      Float     @default(0)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([vin])
+}
+
+model VehicleTimelineEvent {
+  id        String   @id @default(cuid())
+  plate     String
+  eventType String
+  eventDate String
+  km        Int?
+  priceBrl  Float?
+  city      String?
+  uf        String?
+  source    String
+  summary   String
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([plate])
+}
+
+model VehicleReport {
+  id               String   @id @default(cuid())
+  shareToken       String   @unique
+  plate            String
+  userId           String?
+  user             User?    @relation(fields: [userId], references: [id])
+  tier             String
+  score            Int
+  signal           String
+  payloadJson      Json
+  aiVerdictJson    Json
+  cachedLayersUsed String[]
+  apiCostBrl       Float    @default(0)
+  cacheSavedBrl    Float    @default(0)
+  pricePaidBrl     Float    @default(0)
+  isDemoBureau     Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  @@index([plate])
+}
+
+model Order {
+  id                    String   @id @default(cuid())
+  userId                String?
+  user                  User?    @relation(fields: [userId], references: [id])
+  visitorId             String?
+  customerEmail         String?
+  productCode           String
+  productName           String   @default("")
+  billingType           String   @default("ONE_TIME")
+  plate                 String?
+  amountBrl             Float
+  estimatedCostBrl      Float    @default(0)
+  stripeFeeBrl          Float    @default(0)
+  netProfitBrl          Float    @default(0)
+  status                String   @default("PENDING")
+  stripeSessionId       String?  @unique
+  stripePaymentIntentId String?
+  stripeSubscriptionId  String?
+  stripeEventId         String?  @unique
+  paymentMethod         String?
+  city                  String?
+  utmSource             String?
+  reportId              String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([createdAt])
+  @@index([status])
+}
+
+model BureauAccount {
+  id                     String    @id @default(cuid())
+  code                   String    @unique
+  name                   String
+  enabled                Boolean   @default(true)
+  priority               Int       @default(1)
+  estimatedBalanceBrl    Float     @default(0)
+  lowBalanceThresholdBrl Float     @default(100)
+  dailySpendBrl          Float     @default(0)
+  dailyLimitBrl          Float     @default(500)
+  unitCostsJson          Json
+  totalCalls             Int       @default(0)
+  totalSpentBrl          Float     @default(0)
+  lastAlertAt            DateTime?
+  lastError              String?
+  updatedAt              DateTime  @updatedAt
+}
+
+model BureauCallLog {
+  id           String   @id @default(cuid())
+  plate        String
+  module       String
+  provider     String
+  cacheHit     Boolean  @default(false)
+  costBrl      Float    @default(0)
+  savedBrl     Float    @default(0)
+  latencyMs    Int      @default(0)
+  success      Boolean  @default(true)
+  errorMessage String?
+  createdAt    DateTime @default(now())
+
+  @@index([plate])
+}
+
+model ModelCatalog {
+  id                 String   @id @default(cuid())
+  slug               String   @unique
+  brand              String
+  model              String
+  category           String
+  yearsRange         String
+  fipeCode           String?
+  avgFipeBrl         Float
+  specsJson          Json
+  inmetroJson        Json
+  chronicIssuesJson  Json
+  partsBasketJson    Json
+  recallsJson        Json
+  locatorGuide       String
+  insuranceScore     Int
+  liquidityScore     Int
+  depreciation12mPct Float
+  summaryVerdict     String
+  source             String   @default("SEED")
+  updatedAt          DateTime @updatedAt
+
+  @@index([brand])
+  @@index([model])
+}
+
+model OwnerReview {
+  id                     String   @id @default(cuid())
+  modelSlug              String
+  brand                  String
+  model                  String
+  year                   Int
+  rating                 Int
+  kmDriven               Int
+  pros                   String
+  cons                   String
+  chronicReported        String?
+  maintenanceCostMonthly Float?
+  authorName             String
+  userId                 String?
+  user                   User?    @relation(fields: [userId], references: [id])
+  approved               Boolean  @default(true)
+  createdAt              DateTime @default(now())
+
+  @@index([modelSlug])
+}
+
+model InspectionSession {
+  id                   String   @id @default(cuid())
+  userId               String?
+  user                 User?    @relation(fields: [userId], references: [id])
+  plate                String?
+  modelSlug            String?
+  vehicleLabel         String
+  askingPriceBrl       Float?
+  checklistJson        Json
+  photoFindingsJson    Json?
+  negotiationLetter    String?
+  estimatedDiscountBrl Float    @default(0)
+  createdAt            DateTime @default(now())
+}
+
+model TranslatedLaudo {
+  id                  String   @id @default(cuid())
+  userId              String?
+  user                User?    @relation(fields: [userId], references: [id])
+  sourceName          String
+  rawExcerpt          String
+  translatedJson      Json
+  falsePositivesCount Int      @default(0)
+  riskSignal          String
+  createdAt           DateTime @default(now())
+}
+
+model OpenDataSyncLog {
+  id              String   @id @default(cuid())
+  dataset         String
+  recordsImported Int      @default(0)
+  status          String
+  message         String
+  createdAt       DateTime @default(now())
+
+  @@index([dataset])
+}
+
+model SystemConfig {
+  key       String   @id
+  valueJson Json
+  updatedAt DateTime @updatedAt
+}
