@@ -23,6 +23,7 @@ import {
   Wrench,
 } from "@phosphor-icons/react";
 import { SemaforoGauge } from "@/components/SemaforoGauge";
+import { UpgradeReportModal } from "@/components/UpgradeReportModal";
 import type { FullVehicleReportPayload } from "@/lib/providers/types";
 import { trackEvent } from "@/lib/client-analytics";
 
@@ -308,6 +309,16 @@ export default function RelatorioPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+      {/* Pop-up 15s de Upgrade (fecha sozinho em 15s e deixa apenas o botão fixo para assinar) */}
+      {!r.medium && !r.short && (
+        <UpgradeReportModal
+          plate={r.plate}
+          plateMercosul={r.plateMercosul}
+          vehicleLabel={`${r.basic.brand} ${r.basic.model} ${r.basic.yearModel}`}
+          reportId={data.id}
+        />
+      )}
+
       {/* Barra Superior de Ações */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E2E6EA] bg-white p-4 no-print">
         <div className="flex flex-wrap items-center gap-3">

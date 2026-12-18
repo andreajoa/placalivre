@@ -106,14 +106,23 @@ export function HomeClient({
       {/* HERO ASSIMÉTRICO — Placa Mercosul Interativa + Veredito Semáforo */}
       <section className="border-b border-[#E2E6EA] bg-white pt-10 pb-14 lg:pt-14 lg:pb-16">
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-10 px-4 sm:px-6 lg:grid-cols-12">
-          <div className="space-y-6 lg:col-span-7">
-            <h1 className="font-display text-4xl font-extrabold tracking-tight text-[#0D1117] sm:text-5xl lg:text-[54px] lg:leading-[1.06]">
+          <div className="space-y-5 lg:col-span-7">
+            <div className="hook-red-box rounded-xl border-2 border-[#DC2626] bg-[#FEF2F2] px-4 py-3.5 sm:px-5 sm:py-4">
+              <div className="hook-red-blink font-display text-2xl font-black uppercase leading-tight tracking-tight sm:text-3xl lg:text-[34px]">
+                Vai comprar carro? Pesquise a placa aqui e saiba tudo dele!
+              </div>
+              <p className="mt-1.5 text-xs font-semibold text-[#991B1B] sm:text-sm">
+                Resultado grátis na hora (FIPE, crônicos, consumo e IPVA) + alertas de Leilão, Sinistro, Renajud e Multas antes de dar qualquer sinal.
+              </p>
+            </div>
+
+            <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#0D1117] sm:text-4xl lg:text-[42px] lg:leading-[1.08]">
               Puxe a placa grátis e descubra a verdade em{" "}
               <span className="text-[#059669]">português claro</span>.
             </h1>
 
-            <p className="max-w-xl text-base leading-relaxed text-[#4B5563] sm:text-lg">
-              Sem jargão de despachante e sem pagar R$ 65 no escuro. Receba o Semáforo de Compra, FIPE, problemas crônicos, consumo INMETRO e dossiê de leilão/sinistro.
+            <p className="max-w-xl text-sm leading-relaxed text-[#4B5563] sm:text-base">
+              Sem jargão de despachante e sem pagar R$ 65 no escuro. Digite a placa abaixo e receba o Semáforo de Compra em segundos.
             </p>
 
             <MercosulPlateInput

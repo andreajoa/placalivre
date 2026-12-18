@@ -40,6 +40,47 @@ h4 {
   letter-spacing: 0.12em;
 }
 
+@keyframes hook-red-pulse {
+  0%,
+  100% {
+    color: #dc2626;
+    text-shadow:
+      0 0 10px rgba(220, 38, 38, 0.72),
+      0 0 24px rgba(220, 38, 38, 0.45),
+      0 2px 6px rgba(153, 27, 27, 0.35);
+    transform: scale(1);
+  }
+  50% {
+    color: #ef4444;
+    text-shadow:
+      0 0 2px rgba(220, 38, 38, 0.18),
+      0 1px 2px rgba(153, 27, 27, 0.12);
+    transform: scale(0.995);
+  }
+}
+
+.hook-red-blink {
+  animation: hook-red-pulse 1.15s ease-in-out infinite;
+}
+
+@keyframes hook-box-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(220, 38, 38, 0.35),
+      0 0 22px rgba(220, 38, 38, 0.22);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(220, 38, 38, 0.15),
+      0 0 6px rgba(220, 38, 38, 0.08);
+  }
+}
+
+.hook-red-box {
+  animation: hook-box-glow 1.15s ease-in-out infinite;
+}
+
 @media print {
   header,
   footer,
