@@ -73,7 +73,7 @@ function safeJsonParse<T>(raw: string): T | null {
   }
 }
 
-async function callCloudflareWorkersAiText(systemPrompt: string, userPrompt: string): Promise<string | null> {
+export async function callCloudflareWorkersAiText(systemPrompt: string, userPrompt: string, maxTokens = 1400): Promise<string | null> {
   const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
   const token = process.env.CLOUDFLARE_API_TOKEN?.trim();
   if (!accountId || !token) return null;
@@ -96,7 +96,7 @@ async function callCloudflareWorkersAiText(systemPrompt: string, userPrompt: str
             { role: "user", content: userPrompt },
           ],
           temperature: 0.2,
-          max_tokens: 1400,
+          max_tokens: maxTokens,
         }),
         signal: controller.signal,
       }
