@@ -45,7 +45,6 @@ export const metadata: Metadata = {
     "consultar sinistro pela placa",
     "consultar gravame pela placa",
     "consultar renajud pela placa",
-    "alternativa olho no carro",
     "problemas cronicos carros usados",
     "tradutor de laudo cautelar",
   ],

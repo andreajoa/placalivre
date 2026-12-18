@@ -416,7 +416,7 @@ export function MotionGraphicsShowcase() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F3F4F6] pt-3 text-xs text-[#4B5563]">
-            <span>Cache inteligente de 3 camadas: entrega instantânea e preço abaixo da Olho no Carro.</span>
+            <span>Cache inteligente de 3 camadas: dado oficial já pago não é cobrado de novo.</span>
             <Link href="/planos" className="inline-flex items-center gap-1 font-bold text-[#059669] hover:underline">
               Ver Planos &amp; Combos <ArrowRight size={13} weight="bold" />
             </Link>

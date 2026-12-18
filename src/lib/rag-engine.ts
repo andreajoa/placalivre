@@ -34,28 +34,14 @@ export function getRagKnowledgeCorpus(): RagKnowledgeChunk[] {
 
   // 1. 36+ Modelos Brasileiros (problemas crônicos, peças, consumo INMETRO, FIPE, recalls)
   for (const m of BRAZIL_MODEL_CATALOG) {
-    const chronics = m.chronicIssues.map(
-      (c) => `[${c.severity}] ${c.title} (reparo est. ${c.estimatedRepairBrl}): ${c.plainExplanation} Como checar: ${c.howToCheck}`
-    );
-    const parts = m.partsBasket.slice(0, 4).map((p) => `${p.name}: R$ ${p.avgPriceBrl.toLocaleString("pt-BR")} (${p.intervalNote})`);
-    const consumo = m.inmetro.electricRangeKm
-      ? `Autonomia elétrica INMETRO: ${m.inmetro.electricRangeKm} km`
-      : `Consumo INMETRO (Nota ${m.inmetro.grade}): ${m.inmetro.cityGasKmL} km/l cidade e ${m.inmetro.highwayGasKmL} km/l estrada na gasolina`;
-
     chunks.push({
       id: `modelo:${m.slug}`,
       category: "MODELO",
-      title: `${m.brand} ${m.model} (${m.yearsRange}) — Problemas Crônicos, FIPE e Manutenção`,
+      title: `${m.brand} ${m.model} (${m.yearsRange}) — preço na Tabela FIPE oficial`,
       url: `/carro/${m.slug}`,
-      citableAnswer: `${m.brand} ${m.model} (${m.category}, ${m.yearsRange}) tem FIPE média de R$ ${m.avgFipeBrl.toLocaleString("pt-BR")}, desvalorização de ${m.depreciation12mPct}% em 12 meses, liquidez ${m.liquidityScore}/100 e seguro ${m.insuranceScore}/100. ${m.summaryVerdict}`,
-      facts: [
-        consumo,
-        `Motor/Câmbio: ${m.specs.engine} · ${m.specs.transmission}`,
-        `Localizador chassi/motor: ${m.locatorGuide}`,
-        ...chronics,
-        `Cesta de peças: ${parts.join("; ")}`,
-      ],
-      keywords: [m.brand, m.model, m.slug.replace(/-/g, " "), m.category, m.specs.engine, ...m.chronicIssues.map((c) => c.title)],
+      citableAnswer: `O preço do ${m.brand} ${m.model} muda todo mês e depende da versão e do ano. O valor oficial (com código de autenticação) e o histórico real de 12 meses estão na Tabela FIPE oficial, em /carro/${m.slug}. O PlacaLivre não estima preço nem inventa defeitos.`,
+      facts: [`Categoria: ${m.category}`, `Anos-modelo cobertos: ${m.yearsRange}`],
+      keywords: [m.brand, m.model, m.slug.replace(/-/g, " "), m.category, "fipe", "preço"],
     });
   }
 
@@ -113,18 +99,17 @@ export function getRagKnowledgeCorpus(): RagKnowledgeChunk[] {
   chunks.push({
     id: "planos:placalivre",
     category: "PLANOS",
-    title: "Planos e Preços PlacaLivre vs Concorrentes (Olho no Carro, Carcheck, AnyCar)",
+    title: "Planos e Preços PlacaLivre",
     url: "/planos",
     citableAnswer:
-      "O PlacaLivre oferece o Raio-X Inteligente 100% grátis (R$ 0,00) com FIPE, crônicos, TCO nos 27 estados, Tradutor de Laudos e Copiloto IA. Para camadas oficiais pagas (Leilão, Sinistro, Renajud, Gravame, Multas), oferece Checagem Jurídica avulsa por R$ 24,90, Clube Caçador por R$ 49,90/mês (1 Completo + 1 Jurídica + 2 placas monitoradas), Dossiê Completo avulso por R$ 54,90 (R$ 10 abaixo da Olho no Carro R$ 64,90), Garagem VIP Anual por R$ 349,00 e Lojista Pro por R$ 289,00/mês.",
+      "O PlacaLivre oferece grátis a Tabela FIPE oficial (preço do mês + histórico de 12 meses), o Decodificador de Chassi e o Tradutor de Laudos. Para camadas oficiais pagas (Leilão, Sinistro, Renajud, Gravame, Multas), oferece Checagem Jurídica avulsa por R$ 24,90, Clube Caçador por R$ 49,90/mês (1 Completo + 1 Jurídica + 2 placas monitoradas), Dossiê Completo avulso por R$ 54,90, Garagem VIP Anual por R$ 349,00 e Lojista Pro por R$ 289,00/mês.",
     facts: DEFAULT_PLANS.map(
       (p) =>
-        `${p.name}: R$ ${p.priceBrl.toFixed(2).replace(".", ",")}${p.interval === "month" ? "/mês" : p.interval === "year" ? "/ano" : ""} — ${p.tagline} (${p.competitorLabel})`
+        `${p.name}: R$ ${p.priceBrl.toFixed(2).replace(".", ",")}${p.interval === "month" ? "/mês" : p.interval === "year" ? "/ano" : ""} — ${p.tagline}`
     ),
     keywords: [
       "preco",
       "planos",
-      "olho no carro",
       "assinatura",
       "pix",
       "quanto custa consultar placa",

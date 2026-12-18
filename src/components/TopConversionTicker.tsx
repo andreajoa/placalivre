@@ -26,9 +26,9 @@ const TICKER_ITEMS: TickerItem[] = [
   },
   {
     id: "clube-cacador",
-    tag: "R$ 15 MAIS BARATO",
+    tag: "CLUBE",
     tagColor: "bg-[#059669] text-white",
-    text: "Clube Caçador por R$ 49,90/mês (Olho no Carro cobra R$ 64,90 em 1 única consulta)",
+    text: "Clube Caçador por R$ 49,90/mês: 1 Dossiê Completo + 1 Checagem Jurídica todo mês",
     cta: "Assinar Agora",
     href: "/planos?destaque=SUB_CACADOR_MENSAL",
   },

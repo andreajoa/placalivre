@@ -174,10 +174,13 @@ export interface FullVehicleReportPayload {
   ownerReviews?: SeedOwnerReview[];
   modelSlug?: string;
   locatorGuide: string;
-  insuranceScore: number;
-  liquidityScore: number;
-  depreciation12mPct: number;
-  tco: TcoBreakdown;
+  /** Só com fonte verificada (Fase B). */
+  insuranceScore?: number;
+  liquidityScore?: number;
+  /** Variação REAL da tabela FIPE oficial no período do histórico. */
+  depreciation12mPct?: number;
+  /** Custo mensal: só volta quando consumo, seguro e IPVA tiverem fonte oficial. */
+  tco?: TcoBreakdown;
   medium?: MediumBureauData;
   short?: ShortBureauData;
   timeline: Array<{

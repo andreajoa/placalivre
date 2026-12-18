@@ -1,4 +1,4 @@
-import { BRAZIL_MODEL_CATALOG, type BrazilianVehicleProfile } from "@/data/brazil-models";
+import { BRAZIL_MODEL_CATALOG } from "@/data/brazil-models";
 
 /**
  * Expande a faixa de anos de cada modelo (ex.: "2019–2026") em anos individuais
@@ -14,15 +14,6 @@ export function expandModelYears(yearsRange: string): number[] {
     years.push(y);
   }
   return years;
-}
-
-export function estimateFipeForYear(model: BrazilianVehicleProfile, year: number): number {
-  const years = expandModelYears(model.yearsRange);
-  const midYear = years[Math.floor(years.length / 2)] || 2022;
-  const diff = year - midYear;
-  const annualFactor = Math.max(0.05, Math.min(0.14, (model.depreciation12mPct || 8) / 100));
-  const raw = model.avgFipeBrl * Math.pow(1 + annualFactor, diff);
-  return Math.round(raw / 100) * 100;
 }
 
 export function getAllProgrammaticModelYearParams(): Array<{ slug: string; ano: string }> {

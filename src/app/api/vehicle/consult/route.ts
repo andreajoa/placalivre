@@ -6,6 +6,7 @@ import { runVehicleConsultation } from "@/lib/providers/orchestrator";
 import {
   PaidDataUnavailableError,
   SHOWCASE_PLATES,
+  VehicleSourceUnavailableError,
   missingSourcesForTier,
 } from "@/lib/providers/paid-readiness";
 import { store } from "@/lib/store";
@@ -159,6 +160,13 @@ export async function POST(req: NextRequest) {
         }
         console.warn("Base oficial indisponível, laudo recusado:", cleanPlate, err.missing.join(","));
         return NextResponse.json({ error: UNAVAILABLE_MSG, unavailable: true }, { status: 503 });
+      }
+      if (err instanceof VehicleSourceUnavailableError) {
+        if (consumedCredit) {
+          const fresh = await store.getUserById(consumedCredit.userId);
+          if (fresh) await store.updateUser(fresh.id, { [consumedCredit.field]: fresh[consumedCredit.field] + 1 });
+        }
+        return NextResponse.json({ error: err.message, needsFipe: true }, { status: 422 });
       }
       throw err;
     }

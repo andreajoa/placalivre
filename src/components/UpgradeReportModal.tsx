@@ -181,7 +181,7 @@ export function UpgradeReportModal({
                     Clube Caçador — R$ 49,90/mês (Cancele em 1 clique)
                   </div>
                   <span className="rounded bg-[#059669] px-2 py-0.5 font-mono text-[10px] font-bold text-white">
-                    R$ 15 ABAIXO DA OLHO NO CARRO
+                    CANCELE QUANDO QUISER
                   </span>
                 </div>
                 <p className="mt-1 text-xs text-[#065F46]">

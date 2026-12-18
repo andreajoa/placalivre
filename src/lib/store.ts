@@ -187,6 +187,14 @@ export interface StoredBureauCallLog {
   createdAt: string;
 }
 
+/** Avaliações de exemplo que vinham do catálogo (texto escrito à mão): nunca exibir como reais. */
+const CATALOG_SAMPLE_KEYS = new Set(
+  BRAZIL_MODEL_CATALOG.flatMap((m) => m.sampleReviews.map((r) => `${m.slug}|${r.authorName}|${r.pros}`))
+);
+function isCatalogSampleReview(r: { modelSlug: string; authorName: string; pros: string }): boolean {
+  return CATALOG_SAMPLE_KEYS.has(`${r.modelSlug}|${r.authorName}|${r.pros}`);
+}
+
 export interface StoredOwnerReview {
   id: string;
   modelSlug: string;
@@ -400,28 +408,8 @@ function createInitialLocalDb(): LocalDbShape {
   const defaultPass = process.env.ADMIN_DEFAULT_PASSWORD || "PlacaLivre@2026";
   const adminHash = bcrypt.hashSync(defaultPass, 8);
 
-  // Seed initial reviews from our rich catalog so community section starts alive
+  // Avaliações de donos: só as reais, enviadas por usuários (nada semeado do catálogo).
   const reviews: StoredOwnerReview[] = [];
-  for (const model of BRAZIL_MODEL_CATALOG) {
-    for (const r of model.sampleReviews) {
-      reviews.push({
-        id: `rev_${model.slug}_${reviews.length + 1}`,
-        modelSlug: model.slug,
-        brand: model.brand,
-        model: model.model,
-        year: r.year,
-        rating: r.rating,
-        kmDriven: r.kmDriven,
-        pros: r.pros,
-        cons: r.cons,
-        chronicReported: r.chronicReported || null,
-        maintenanceCostMonthly: r.maintenanceCostMonthly,
-        authorName: r.authorName,
-        approved: true,
-        createdAt: now,
-      });
-    }
-  }
 
   // Pre-seed 3 showcase plates in cache so first-time visitors see the 3-tier cache & traffic lights in action
   const showcaseCache: Record<string, CachedVehicleRecord> = {
@@ -1884,6 +1872,10 @@ export const store = {
   },
 
   async listReviews(modelSlug?: string): Promise<StoredOwnerReview[]> {
+    return (await store.listReviewsRaw(modelSlug)).filter((r) => !isCatalogSampleReview(r));
+  },
+
+  async listReviewsRaw(modelSlug?: string): Promise<StoredOwnerReview[]> {
     if (prisma) {
       try {
         const rows = await prisma.ownerReview.findMany({

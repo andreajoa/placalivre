@@ -10,15 +10,12 @@ import {
   Key,
   LinkSimple,
   MagnifyingGlass,
-  ShieldWarning,
   SpinnerGap,
   Wrench,
 } from "@phosphor-icons/react";
 import { MercosulPlateInput } from "@/components/MercosulPlateInput";
-import { BRAZIL_IPVA_RULES } from "@/data/brazil-ipva";
-import { BRAZIL_MODEL_CATALOG, findVehicleProfileBySlug, type BrazilianVehicleProfile } from "@/data/brazil-models";
+import { FipeOficialConsulta } from "@/components/FipeOficialConsulta";
 import { decodeVinLocal } from "@/lib/vin-decoder";
-import { calculateMonthlyTco } from "@/lib/ipva-tco";
 import { trackEvent } from "@/lib/client-analytics";
 
 type TabId = "placa" | "anuncio" | "chassi" | "modelo";
@@ -34,28 +31,22 @@ interface AdAnalysisResponse {
     yearModel: number;
     askingPriceBrl: number | null;
     askingKm: number | null;
-    fipeEstimateBrl: number;
-    priceDiffPct: number | null;
   };
   alerts: Array<{ severity: "VERDE" | "AMARELO" | "VERMELHO"; title: string; detail: string }>;
-  chronicIssues: BrazilianVehicleProfile["chronicIssues"];
-  partsBasket: BrazilianVehicleProfile["partsBasket"];
-  tco: ReturnType<typeof calculateMonthlyTco>;
 }
 
 function ConsultarInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const initialTab = (searchParams.get("aba") as TabId) || "placa";
+  const abaParam = searchParams.get("aba");
+  const initialTab = ((abaParam === "fipe" ? "modelo" : abaParam) as TabId) || "placa";
   const initialPlate = searchParams.get("placa") || "";
-  const initialModelSlug = searchParams.get("modelo") || "chevrolet-onix";
   const checkoutOrderId = searchParams.get("orderId") || "";
   const checkoutStatus = searchParams.get("checkout") || "";
 
   const [tab, setTab] = useState<TabId>(initialTab);
   const [plate, setPlate] = useState(initialPlate);
-  const [uf, setUf] = useState("SP");
   const [askingPrice, setAskingPrice] = useState("");
   const [askingKm, setAskingKm] = useState("");
   const [tier, setTier] = useState<
@@ -72,12 +63,18 @@ function ConsultarInner() {
   const [adResult, setAdResult] = useState<AdAnalysisResponse | null>(null);
 
   // Aba Chassi
-  const [vinInput, setVinInput] = useState("9BRB33BE1N2048192");
+  const [vinInput, setVinInput] = useState("");
+  const [needsFipe, setNeedsFipe] = useState(false);
+  const [disponivel, setDisponivel] = useState<Record<string, boolean> | null>(null);
 
-  // Aba Modelo
-  const [modelSearch, setModelSearch] = useState("");
-  const [selectedSlug, setSelectedSlug] = useState(initialModelSlug);
-  const selectedProfile = findVehicleProfileBySlug(selectedSlug) || BRAZIL_MODEL_CATALOG[0];
+  useEffect(() => {
+    fetch("/api/vehicle/disponibilidade")
+      .then((r) => r.json())
+      .then((d: { camadas: Record<string, boolean> }) => setDisponivel(d.camadas))
+      .catch(() => setDisponivel(null));
+  }, []);
+  const off = (t: string) => disponivel !== null && disponivel[t] === false;
+  const placaOff = off("FREE_XRAY");
 
   async function runConsultation(
     targetPlate: string,
@@ -93,6 +90,7 @@ function ConsultarInner() {
     setLoading(true);
     setError(null);
     setNeedsPaymentCode(null);
+    setNeedsFipe(false);
     trackEvent({
       eventType: "SEARCH",
       label: `Consulta ${targetTier} Placa ${targetPlate}`,
@@ -107,7 +105,6 @@ function ConsultarInner() {
         body: JSON.stringify({
           plate: targetPlate,
           tier: targetTier,
-          ufOverride: uf,
           askingPriceBrl: askingPrice ? Number(askingPrice.replace(/\D/g, "")) : undefined,
           askingKm: askingKm ? Number(askingKm.replace(/\D/g, "")) : undefined,
           orderId: orderIdOverride || checkoutOrderId || undefined,
@@ -118,7 +115,16 @@ function ConsultarInner() {
         error?: string;
         requiresPayment?: boolean;
         recommendedProduct?: string;
+        needsFipe?: boolean;
+        unavailable?: boolean;
       };
+
+      if (res.status === 422 || res.status === 503) {
+        setError(data.error || "Consulta indisponível agora. Nada foi cobrado.");
+        setNeedsFipe(Boolean(data.needsFipe) || res.status === 422);
+        setLoading(false);
+        return;
+      }
 
       if (res.status === 402 && data.requiresPayment) {
         setError(data.error || "Esta camada exige assinatura ou consulta avulsa.");
@@ -157,7 +163,7 @@ function ConsultarInner() {
       const res = await fetch("/api/vehicle/analyze-ad", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: adUrl || undefined, pastedText: adText || undefined, uf }),
+        body: JSON.stringify({ url: adUrl || undefined, pastedText: adText || undefined }),
       });
       const data = (await res.json()) as AdAnalysisResponse & { error?: string };
       if (!res.ok) {
@@ -173,25 +179,6 @@ function ConsultarInner() {
   }
 
   const decodedVin = decodeVinLocal(vinInput);
-  const modelTco = calculateMonthlyTco({
-    fipeValueBrl: selectedProfile.avgFipeBrl,
-    yearModel: 2022,
-    uf,
-    category: selectedProfile.category,
-    fuelType: selectedProfile.specs.fuelType,
-    cityKmL: selectedProfile.inmetro.cityGasKmL,
-    highwayKmL: selectedProfile.inmetro.highwayGasKmL,
-    electricRangeKm: selectedProfile.inmetro.electricRangeKm,
-    depreciation12mPct: selectedProfile.depreciation12mPct,
-    insuranceScore: selectedProfile.insuranceScore,
-  });
-
-  const filteredCatalog = BRAZIL_MODEL_CATALOG.filter((m) => {
-    if (!modelSearch.trim()) return true;
-    const q = modelSearch.toLowerCase();
-    return `${m.brand} ${m.model} ${m.category}`.toLowerCase().includes(q);
-  });
-
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-10 sm:px-6">
       <div>
@@ -199,7 +186,7 @@ function ConsultarInner() {
           Central de Consulta Inteligente
         </h1>
         <p className="mt-2 text-base text-[#4B5563]">
-          Consulte pela placa (ou foto dela), cole o link de um anúncio, valide o chassi ou explore nossa base completa de modelos brasileiros.
+          Preço oficial da Tabela FIPE por marca, modelo e ano, conferência do chassi e leitura de anúncio. Só mostramos dado com fonte.
         </p>
       </div>
 
@@ -209,7 +196,7 @@ function ConsultarInner() {
           { id: "placa", label: "Placa & Câmera OCR", icon: CarProfile },
           { id: "anuncio", label: "Link / Texto de Anúncio", icon: LinkSimple },
           { id: "chassi", label: "Decodificador de Chassi (VIN)", icon: Key },
-          { id: "modelo", label: "Raio-X por Modelo (Base Dia 1)", icon: Wrench },
+          { id: "modelo", label: "Tabela FIPE oficial", icon: Wrench },
         ].map((item) => {
           const Icon = item.icon;
           const active = tab === item.id;
@@ -237,6 +224,19 @@ function ConsultarInner() {
       {error && (
         <div className="flex flex-col justify-between gap-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-4 sm:flex-row sm:items-center">
           <p className="text-sm font-medium text-[#991B1B]">{error}</p>
+          {needsFipe && (
+            <button
+              type="button"
+              onClick={() => {
+                setTab("modelo");
+                setError(null);
+                setNeedsFipe(false);
+              }}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#059669] px-4 py-2 text-xs font-bold text-white hover:bg-[#047857]"
+            >
+              Abrir a Tabela FIPE oficial <ArrowRight size={14} weight="bold" />
+            </button>
+          )}
           {needsPaymentCode && (
             <Link
               href={`/planos?destaque=${needsPaymentCode}&placa=${encodeURIComponent(plate)}`}
@@ -249,6 +249,16 @@ function ConsultarInner() {
       )}
 
       {/* ABA 1: PLACA */}
+      {tab === "placa" && placaOff && (
+        <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-sm text-[#92400E]">
+          <strong>A consulta por placa ainda não está ligada.</strong> Só mostramos dado com fonte oficial — enquanto isso,
+          veja o preço oficial na{" "}
+          <button type="button" onClick={() => setTab("modelo")} className="font-bold underline">
+            Tabela FIPE oficial
+          </button>
+          .
+        </div>
+      )}
       {tab === "placa" && (
         <div className="space-y-6 rounded-xl border border-[#E2E6EA] bg-white p-6">
           <MercosulPlateInput
@@ -258,7 +268,7 @@ function ConsultarInner() {
             loading={loading}
             submitLabel={
               tier === "FREE_XRAY"
-                ? "Puxar Raio-X Grátis"
+                ? "Consultar placa grátis"
                 : tier === "BIN_ONLY"
                   ? "Consultar BIN Oficial (R$ 9,90)"
                   : tier === "GRAVAME_ONLY"
@@ -291,12 +301,24 @@ function ConsultarInner() {
                 }
                 className="w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-2.5 text-sm font-medium text-[#0D1117]"
               >
-                <option value="FREE_XRAY">Raio-X Inteligente — R$ 0,00 (Grátis)</option>
-                <option value="BIN_ONLY">Dados Cadastrais Oficiais BIN (R$ 9,90)</option>
-                <option value="GRAVAME_ONLY">Só Gravame / Financiamento (R$ 12,90)</option>
-                <option value="ESSENTIAL">Checagem Jurídica Completa (R$ 24,90)</option>
-                <option value="AUCTION_ONLY">Leilão + Dados do Veículo (R$ 29,90)</option>
-                <option value="COMPLETE">Dossiê Completo Blindado (Clube R$ 49,90 / Avulso R$ 54,90)</option>
+                <option value="FREE_XRAY" disabled={off("FREE_XRAY")}>
+                  {off("FREE_XRAY") ? "(em breve) " : ""}Cadastro da placa — grátis
+                </option>
+                <option value="BIN_ONLY" disabled={off("BIN_ONLY")}>
+                  {off("BIN_ONLY") ? "(em breve) " : ""}Dados Cadastrais Oficiais BIN (R$ 9,90)
+                </option>
+                <option value="GRAVAME_ONLY" disabled={off("GRAVAME_ONLY")}>
+                  {off("GRAVAME_ONLY") ? "(em breve) " : ""}Só Gravame / Financiamento (R$ 12,90)
+                </option>
+                <option value="ESSENTIAL" disabled={off("ESSENTIAL")}>
+                  {off("ESSENTIAL") ? "(em breve) " : ""}Checagem Jurídica Completa (R$ 24,90)
+                </option>
+                <option value="AUCTION_ONLY" disabled={off("AUCTION_ONLY")}>
+                  {off("AUCTION_ONLY") ? "(em breve) " : ""}Leilão + Dados do Veículo (R$ 29,90)
+                </option>
+                <option value="COMPLETE" disabled={off("COMPLETE")}>
+                  {off("COMPLETE") ? "(em breve) " : ""}Dossiê Completo Blindado (Clube R$ 49,90 / Avulso R$ 54,90)
+                </option>
               </select>
             </div>
             <div>
@@ -311,7 +333,7 @@ function ConsultarInner() {
                 className="w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-2.5 text-sm text-[#0D1117]"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#374151]">
                   KM anunciada
@@ -324,27 +346,11 @@ function ConsultarInner() {
                   className="w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-2.5 text-sm text-[#0D1117]"
                 />
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#374151]">
-                  Seu Estado (IPVA)
-                </label>
-                <select
-                  value={uf}
-                  onChange={(e) => setUf(e.target.value)}
-                  className="w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-2.5 text-sm text-[#0D1117]"
-                >
-                  {BRAZIL_IPVA_RULES.map((st) => (
-                    <option key={st.uf} value={st.uf}>
-                      {st.uf} ({st.carRatePct}%)
-                    </option>
-                  ))}
-                </select>
-              </div>
             </div>
           </div>
 
           <div className="rounded-lg border border-[#E2E6EA] bg-[#F6F7F8] p-4 text-xs text-[#4B5563]">
-            <strong className="text-[#0D1117]">Cache Inteligente Ativo:</strong> toda placa consultada fica guardada com segurança no banco de dados (cadastro fixo, leilão/sinistro confirmados e histórico cumulativo de KM) para evitar custos repetidos e entregar respostas instantâneas.
+            <strong className="text-[#0D1117]">Só dado com fonte:</strong> o PlacaLivre nunca inventa informação. Se a base oficial de uma consulta não estiver disponível, ela não é vendida e nada é cobrado.
           </div>
         </div>
       )}
@@ -378,18 +384,7 @@ function ConsultarInner() {
               />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
-                <label className="text-xs font-semibold text-[#4B5563]">Estado (IPVA):</label>
-                <select
-                  value={uf}
-                  onChange={(e) => setUf(e.target.value)}
-                  className="rounded-lg border border-[#D1D5DB] px-2.5 py-1.5 text-xs font-semibold"
-                >
-                  {BRAZIL_IPVA_RULES.map((s) => (
-                    <option key={s.uf} value={s.uf}>{s.uf}</option>
-                  ))}
-                </select>
-              </div>
+              <span />
               <button
                 type="submit"
                 disabled={adLoading}
@@ -408,7 +403,7 @@ function ConsultarInner() {
                   {adResult.portalBlockedNotice}
                 </p>
               )}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 <div className="rounded-lg border border-[#E2E6EA] p-3.5">
                   <div className="text-xs text-[#6B7280]">Veículo identificado</div>
                   <div className="mt-1 font-display text-base font-bold">
@@ -416,24 +411,15 @@ function ConsultarInner() {
                   </div>
                 </div>
                 <div className="rounded-lg border border-[#E2E6EA] p-3.5">
-                  <div className="text-xs text-[#6B7280]">Preço pedido vs FIPE</div>
+                  <div className="text-xs text-[#6B7280]">Preço pedido</div>
                   <div className="mt-1 font-mono text-base font-bold text-[#0D1117]">
                     {adResult.extracted.askingPriceBrl
                       ? `R$ ${adResult.extracted.askingPriceBrl.toLocaleString("pt-BR")}`
                       : "Não informado"}
                   </div>
-                  <div className="text-xs text-[#059669]">
-                    FIPE ref.: R$ {adResult.extracted.fipeEstimateBrl.toLocaleString("pt-BR")}
-                  </div>
-                </div>
-                <div className="rounded-lg border border-[#E2E6EA] p-3.5">
-                  <div className="text-xs text-[#6B7280]">Custo Mensal Real (TCO)</div>
-                  <div className="mt-1 font-mono text-base font-bold text-[#0D1117]">
-                    R$ {adResult.tco.totalMonthlyCashBrl.toLocaleString("pt-BR")}/mês
-                  </div>
-                  <div className="text-xs text-[#6B7280]">
-                    IPVA {adResult.tco.uf}: R$ {adResult.tco.ipvaAnnualBrl.toLocaleString("pt-BR")}/ano
-                  </div>
+                  <button type="button" onClick={() => setTab("modelo")} className="text-xs font-semibold text-[#059669] hover:underline">
+                    Comparar com a FIPE oficial →
+                  </button>
                 </div>
                 <div className="flex items-center justify-center rounded-lg border border-[#E2E6EA] p-3.5">
                   {adResult.extracted.plate ? (
@@ -529,158 +515,8 @@ function ConsultarInner() {
         </div>
       )}
 
-      {/* ABA 4: MODELO ROBUSTO DIA 1 */}
-      {tab === "modelo" && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="space-y-3 rounded-xl border border-[#E2E6EA] bg-white p-4 lg:col-span-4">
-            <input
-              type="text"
-              value={modelSearch}
-              onChange={(e) => setModelSearch(e.target.value)}
-              placeholder="Filtrar marca ou modelo..."
-              className="w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm"
-            />
-            <div className="max-h-[540px] space-y-1.5 overflow-y-auto pr-1">
-              {filteredCatalog.map((m) => (
-                <button
-                  key={m.slug}
-                  type="button"
-                  onClick={() => setSelectedSlug(m.slug)}
-                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm transition ${
-                    selectedSlug === m.slug
-                      ? "bg-[#0D1117] font-semibold text-white"
-                      : "hover:bg-[#F3F4F6] text-[#0D1117]"
-                  }`}
-                >
-                  <span>
-                    {m.brand} {m.model}
-                  </span>
-                  <span className={`font-mono text-xs ${selectedSlug === m.slug ? "text-[#34D399]" : "text-[#6B7280]"}`}>
-                    R$ {(m.avgFipeBrl / 1000).toFixed(0)}k
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-5 rounded-xl border border-[#E2E6EA] bg-white p-6 lg:col-span-8">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#F3F4F6] pb-4">
-              <div>
-                <span className="rounded bg-[#ECFDF5] px-2.5 py-0.5 text-xs font-bold text-[#047857]">
-                  {selectedProfile.category} · {selectedProfile.yearsRange}
-                </span>
-                <h2 className="mt-1.5 font-display text-2xl font-extrabold text-[#0D1117]">
-                  {selectedProfile.brand} {selectedProfile.model}
-                </h2>
-                <p className="mt-1 text-sm text-[#4B5563]">{selectedProfile.summaryVerdict}</p>
-              </div>
-              <div className="rounded-xl bg-[#F6F7F8] px-4 py-3 text-right">
-                <div className="text-xs text-[#6B7280]">FIPE Média · Cód. {selectedProfile.fipeCode}</div>
-                <div className="font-mono text-2xl font-extrabold text-[#059669]">
-                  R$ {selectedProfile.avgFipeBrl.toLocaleString("pt-BR")}
-                </div>
-                <div className="text-xs text-[#6B7280]">
-                  Desvalorização 12m: {selectedProfile.depreciation12mPct}%
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div className="rounded-lg border border-[#E2E6EA] p-3">
-                <div className="text-[11px] text-[#6B7280]">Consumo INMETRO</div>
-                <div className="mt-0.5 font-mono text-sm font-bold">
-                  {selectedProfile.inmetro.electricRangeKm
-                    ? `${selectedProfile.inmetro.electricRangeKm} km autonomia`
-                    : `${selectedProfile.inmetro.cityGasKmL} / ${selectedProfile.inmetro.highwayGasKmL} km/l`}
-                </div>
-              </div>
-              <div className="rounded-lg border border-[#E2E6EA] p-3">
-                <div className="text-[11px] text-[#6B7280]">Custo Mensal ({uf})</div>
-                <div className="mt-0.5 font-mono text-sm font-bold">
-                  R$ {modelTco.totalMonthlyCashBrl.toLocaleString("pt-BR")}/mês
-                </div>
-              </div>
-              <div className="rounded-lg border border-[#E2E6EA] p-3">
-                <div className="text-[11px] text-[#6B7280]">Aceitação Seguro</div>
-                <div className="mt-0.5 font-mono text-sm font-bold text-[#059669]">
-                  {selectedProfile.insuranceScore}/100
-                </div>
-              </div>
-              <div className="rounded-lg border border-[#E2E6EA] p-3">
-                <div className="text-[11px] text-[#6B7280]">Liquidez Revenda</div>
-                <div className="mt-0.5 font-mono text-sm font-bold text-[#059669]">
-                  {selectedProfile.liquidityScore}/100
-                </div>
-              </div>
-            </div>
-
-            {/* Problemas Crônicos */}
-            <div className="space-y-3">
-              <h3 className="font-display text-lg font-bold text-[#0D1117]">
-                Pontos Crônicos Conhecidos ({selectedProfile.chronicIssues.length})
-              </h3>
-              {selectedProfile.chronicIssues.map((c, idx) => (
-                <div
-                  key={idx}
-                  className={`rounded-lg border p-4 ${
-                    c.severity === "ALTO"
-                      ? "border-[#FECACA] bg-[#FEF2F2]"
-                      : c.severity === "MEDIO"
-                        ? "border-[#FDE68A] bg-[#FFFBEB]"
-                        : "border-[#E2E6EA] bg-[#F6F7F8]"
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#0D1117]">
-                      <ShieldWarning size={16} weight="fill" className={c.severity === "ALTO" ? "text-[#DC2626]" : "text-[#D97706]"} />
-                      {c.title}
-                    </span>
-                    <span className="font-mono text-xs font-semibold text-[#374151]">
-                      Reparo est.: {c.estimatedRepairBrl}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-xs text-[#374151]">{c.plainExplanation}</p>
-                  <p className="mt-1.5 text-xs font-semibold text-[#0D1117]">
-                    Como checar antes de pagar: <span className="font-normal">{c.howToCheck}</span>
-                  </p>
-                </div>
-              ))}
-            </div>
-
-            {/* Cesta de Peças */}
-            <div>
-              <h3 className="mb-3 font-display text-lg font-bold text-[#0D1117]">
-                Cesta Real de Peças & Revisões
-              </h3>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {selectedProfile.partsBasket.map((p, idx) => (
-                  <div key={idx} className="flex items-center justify-between rounded-lg border border-[#E2E6EA] px-3.5 py-2.5 text-sm">
-                    <div>
-                      <div className="font-semibold text-[#0D1117]">{p.name}</div>
-                      <div className="text-xs text-[#6B7280]">{p.intervalNote}</div>
-                    </div>
-                    <span className="font-mono text-sm font-bold text-[#059669]">
-                      R$ {p.avgPriceBrl.toLocaleString("pt-BR")}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-[#0D1117] p-4 text-white">
-              <div className="text-xs">
-                <strong>Localizador de Chassi/Motor:</strong> {selectedProfile.locatorGuide}
-              </div>
-              <Link
-                href={`/copiloto-vistoria?modelo=${selectedProfile.slug}`}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#059669] px-4 py-2 text-xs font-bold text-white hover:bg-[#047857]"
-              >
-                Abrir Checklist Presencial <ArrowRight size={14} weight="bold" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* ABA 4: TABELA FIPE OFICIAL */}
+      {tab === "modelo" && <FipeOficialConsulta />}
     </div>
   );
 }

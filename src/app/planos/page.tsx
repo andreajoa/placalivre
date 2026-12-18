@@ -14,6 +14,7 @@ import {
   Tag,
 } from "@phosphor-icons/react";
 import { DEFAULT_PLANS, type ProductPlanSpec } from "@/data/plans-pricing";
+import { tierForProduct } from "@/lib/providers/paid-readiness";
 import {
   getOrCreateVisitorId,
   getStoredAffiliateCode,
@@ -27,6 +28,18 @@ function PlanosInner() {
   const plateParam = params.get("placa") || "";
   const highlightParam = params.get("destaque") || "";
   const [loadingCode, setLoadingCode] = useState<string | null>(null);
+  const [camadas, setCamadas] = useState<Record<string, boolean> | null>(null);
+  useEffect(() => {
+    fetch("/api/vehicle/disponibilidade")
+      .then((r) => r.json())
+      .then((d: { camadas: Record<string, boolean> }) => setCamadas(d.camadas))
+      .catch(() => setCamadas(null));
+  }, []);
+  /** Produto sem base oficial ligada não é vendido (o checkout também recusa). */
+  const emBreve = (code: string) => {
+    const tier = tierForProduct(code);
+    return Boolean(tier && camadas && camadas[tier] === false);
+  };
   const [email, setEmail] = useState("");
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<{
@@ -139,7 +152,7 @@ function PlanosInner() {
           Escolha como consultar: Assinatura, Combo sem assinatura ou Consulta específica
         </h1>
         <p className="mt-2 text-base text-[#4B5563]">
-          O Raio-X Inteligente (FIPE, crônicos, TCO, Tradutor de Laudo, CRLV Digital e Copiloto IA) é sempre grátis. Para puxar os birôs oficiais de Leilão, Sinistro, Renajud, Gravame e Multas, escolha o formato mais barato para você — sempre abaixo da Olho no Carro.
+          A Tabela FIPE oficial, o Decodificador de Chassi e o Tradutor de Laudo são sempre grátis. Para puxar os birôs oficiais de Leilão, Sinistro, Renajud, Gravame e Multas, escolha o formato mais barato para você — cada consulta só fica disponível quando a base oficial dela está ligada.
         </p>
         {plateParam && (
           <div className="mt-3 inline-flex items-center gap-2 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2 text-xs font-bold text-[#065F46]">
@@ -219,7 +232,7 @@ function PlanosInner() {
         </div>
       )}
 
-      {/* 1. COMBOS SEM ASSINATURA (NUNCA EXPIRAM — BATE COMBO 2 E COMBO 3 DA OLHO NO CARRO) */}
+      {/* 1. COMBOS SEM ASSINATURA (NUNCA EXPIRAM) */}
       <section className="space-y-4">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded bg-[#ECFDF5] px-2.5 py-0.5 text-xs font-bold text-[#047857]">
@@ -292,7 +305,7 @@ function PlanosInner() {
 
                   <button
                     type="button"
-                    disabled={loadingCode === plan.code}
+                    disabled={loadingCode === plan.code || emBreve(plan.code)}
                     onClick={() => startCheckout(plan)}
                     className={`mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-bold transition ${
                       isHighlighted
@@ -305,7 +318,9 @@ function PlanosInner() {
                     ) : (
                       <ArrowRight size={18} weight="bold" />
                     )}
-                    Comprar {plan.includedCompleteQueries} consulta{plan.includedCompleteQueries > 1 ? "s" : ""} (Pix / Cartão)
+                    {emBreve(plan.code)
+                      ? "Em breve — base oficial ainda não ligada"
+                      : `Comprar ${plan.includedCompleteQueries} consulta${plan.includedCompleteQueries > 1 ? "s" : ""} (Pix / Cartão)`}
                   </button>
                 </div>
               );
@@ -354,7 +369,7 @@ function PlanosInner() {
 
               <button
                 type="button"
-                disabled={loadingCode === plan.code}
+                disabled={loadingCode === plan.code || emBreve(plan.code)}
                 onClick={() => startCheckout(plan)}
                 className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg border-2 border-[#0D1117] bg-white px-4 py-2.5 text-xs font-bold text-[#0D1117] transition hover:bg-[#0D1117] hover:text-white disabled:opacity-50"
               >
@@ -363,7 +378,7 @@ function PlanosInner() {
                 ) : (
                   <ArrowRight size={15} weight="bold" />
                 )}
-                Comprar Consulta (Pix / Cartão)
+                {emBreve(plan.code) ? "Em breve" : "Comprar Consulta (Pix / Cartão)"}
               </button>
             </div>
           ))}
@@ -471,7 +486,7 @@ function PlanosInner() {
 
               <button
                 type="button"
-                disabled={loadingCode === plan.code}
+                disabled={loadingCode === plan.code || emBreve(plan.code)}
                 onClick={() => startCheckout(plan)}
                 className={`mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-bold transition ${
                   plan.highlighted
@@ -484,7 +499,7 @@ function PlanosInner() {
                 ) : (
                   <ShieldCheck size={18} weight="bold" />
                 )}
-                Assinar {plan.name}
+                {emBreve(plan.code) ? "Em breve" : `Assinar ${plan.name}`}
               </button>
             </div>
           ))}

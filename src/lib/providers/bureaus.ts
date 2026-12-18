@@ -1,6 +1,5 @@
-import { BRAZIL_MODEL_CATALOG } from "@/data/brazil-models";
 import { toMercosulPlate } from "../plate";
-import { buildFipeHistoryCurve } from "./fipe";
+import { PaidDataUnavailableError, VehicleSourceUnavailableError } from "./paid-readiness";
 import type { BasicVehicleData, MediumBureauData, ShortBureauData } from "./types";
 
 export interface BureauFetchOutput<T> {
@@ -60,105 +59,77 @@ export async function fetchApiPlacasLiveBalance(): Promise<{
   }
 }
 
-function deterministicHash(str: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    hash ^= str.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return Math.abs(hash);
-}
-
 /**
- * Conector real: API Placas / Simples API (Cadastro Básico ~R$ 0,03 - R$ 0,10)
+ * Cadastro da placa: SÓ fontes reais (API Placas / Simples API).
+ * Sem fonte ligada ou fonte fora do ar → VehicleSourceUnavailableError. Nada é inventado.
  */
-export async function fetchBasicPlateFromBureau(
-  plate: string,
-  hintModel?: { brand?: string; model?: string; yearModel?: number; uf?: string }
-): Promise<BureauFetchOutput<BasicVehicleData>> {
+export async function fetchBasicPlateFromBureau(plate: string): Promise<BureauFetchOutput<BasicVehicleData>> {
   const start = Date.now();
   const cleanPlate = plate.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const mercosul = toMercosulPlate(cleanPlate);
+  const str = (v: unknown) => (v === undefined || v === null ? "" : String(v).trim());
+  const num = (v: unknown) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  };
 
-  // 1) Tenta API Placas v3 real (https://wdapi2.com.br/v3/completa ou /v3/basico — R$ 0,03/placa!)
+  // 1) API Placas v3 (wdapi2.com.br)
   const apiPlacasToken = (process.env.API_PLACAS_TOKEN || process.env.APIPLACAS_TOKEN || "").trim();
   if (apiPlacasToken) {
-    const v3Endpoints = [
+    for (const endpoint of [
       `https://wdapi2.com.br/v3/completa/${cleanPlate}`,
       `https://wdapi2.com.br/v3/basico/${cleanPlate}`,
-    ];
-    for (const endpoint of v3Endpoints) {
+    ]) {
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 7000);
         const res = await fetch(endpoint, {
-          headers: {
-            Authorization: `Bearer ${apiPlacasToken}`,
-            Accept: "application/json",
-          },
+          headers: { Authorization: `Bearer ${apiPlacasToken}`, Accept: "application/json" },
           signal: controller.signal,
         });
         clearTimeout(timer);
-        if (res.ok) {
-          const raw = (await res.json()) as Record<string, unknown>;
-          const json =
-            raw.dados && typeof raw.dados === "object"
-              ? (raw.dados as Record<string, unknown>)
-              : raw;
-          const brand = String(json.marca || json.MARCA || "").trim();
-          const model = String(json.modelo || json.MODELO || "").trim();
-          if (brand || model) {
-            const fipeObj = (
-              json.fipe as { dados?: Array<{ codigo_fipe?: string; texto_valor?: string }> }
-            )?.dados?.[0];
-            const catalogMatch = BRAZIL_MODEL_CATALOG.find(
-              (c) =>
-                c.brand.toLowerCase() === brand.toLowerCase() &&
-                model.toLowerCase().includes(c.model.toLowerCase())
-            );
-            const parsedFipe = fipeObj?.texto_valor
-              ? Number.parseFloat(fipeObj.texto_valor.replace(/[^\d,]/g, "").replace(",", ".")) ||
-                catalogMatch?.avgFipeBrl ||
-                68000
-              : catalogMatch?.avgFipeBrl || 68000;
-            const yearFab = Number(json.anofabricacao || json.ano || json.anoFabricacao || 2021);
-            const yearModel = Number(json.anomodelo || json.anoModelo || json.ano || yearFab);
-            return {
-              provider: "API_PLACAS",
-              costBrl: 0.03,
-              isDemo: false,
-              latencyMs: Date.now() - start,
-              data: {
-                plate: cleanPlate,
-                plateMercosul: mercosul,
-                brand: brand || hintModel?.brand || "Veículo",
-                model: model || hintModel?.model || "Consultado",
-                version: String(json.submodelo || json.SUBMODELO || json.versao || json.VERSAO || model || ""),
-                yearFab: Number.isFinite(yearFab) ? yearFab : 2021,
-                yearModel: Number.isFinite(yearModel) ? yearModel : 2021,
-                color: String(json.cor || json.COR || "Não informada"),
-                fuel: String(json.combustivel || json.COMBUSTIVEL || "Flex"),
-                category: String(json.segmento || json.especie || catalogMatch?.category || "Automóvel"),
-                city: String(json.municipio || json.MUNICIPIO || "Brasil"),
-                uf: String(json.uf || json.UF || hintModel?.uf || "SP").toUpperCase().slice(0, 2),
-                vin: json.chassi ? String(json.chassi) : undefined,
-                engineNumber: json.motor ? String(json.motor) : undefined,
-                fipeCode: fipeObj?.codigo_fipe || catalogMatch?.fipeCode,
-                fipeValueBrl: parsedFipe,
-                fipeHistory: buildFipeHistoryCurve(parsedFipe, catalogMatch?.depreciation12mPct || -6.2),
-                originCountry: String(json.origem || json.procedencia || "Nacional"),
-                source: "API_PLACAS_V3_REAL",
-              },
-            };
-          }
-        }
+        if (!res.ok) continue;
+        const raw = (await res.json()) as Record<string, unknown>;
+        const json = raw.dados && typeof raw.dados === "object" ? (raw.dados as Record<string, unknown>) : raw;
+        const brand = str(json.marca || json.MARCA);
+        const model = str(json.modelo || json.MODELO);
+        if (!brand && !model) continue;
+        const fipeObj = (json.fipe as { dados?: Array<{ codigo_fipe?: string; texto_valor?: string }> })?.dados?.[0];
+        const yearFab = num(json.anofabricacao || json.anoFabricacao || json.ano);
+        return {
+          provider: "API_PLACAS",
+          costBrl: 0.03,
+          isDemo: false,
+          latencyMs: Date.now() - start,
+          data: {
+            plate: cleanPlate,
+            plateMercosul: mercosul,
+            brand,
+            model,
+            version: str(json.submodelo || json.SUBMODELO || json.versao || json.VERSAO),
+            yearFab,
+            yearModel: num(json.anomodelo || json.anoModelo) || yearFab,
+            color: str(json.cor || json.COR),
+            fuel: str(json.combustivel || json.COMBUSTIVEL),
+            category: str(json.segmento || json.especie),
+            city: str(json.municipio || json.MUNICIPIO),
+            uf: str(json.uf || json.UF).toUpperCase().slice(0, 2),
+            vin: json.chassi ? str(json.chassi) : undefined,
+            engineNumber: json.motor ? str(json.motor) : undefined,
+            fipeCode: fipeObj?.codigo_fipe,
+            fipeValueBrl: fipeObj?.texto_valor ? num(fipeObj.texto_valor.replace(/[^\d,]/g, "").replace(",", ".")) : 0,
+            fipeHistory: [],
+            originCountry: str(json.origem || json.procedencia) || undefined,
+            source: "API_PLACAS_V3_REAL",
+          },
+        };
       } catch {
-        // Try next endpoint
+        // tenta o próximo endpoint
       }
     }
   }
 
-  // 2) Tenta Simples API real se token configurado
+  // 2) Simples API
   const simplesToken = (process.env.SIMPLES_API_TOKEN || process.env.SIMPLESAPI_TOKEN || "").trim();
   if (simplesToken) {
     try {
@@ -171,94 +142,40 @@ export async function fetchBasicPlateFromBureau(
       clearTimeout(timer);
       if (res.ok) {
         const json = (await res.json()) as Record<string, unknown>;
-        const fipeVal = Number(json.valor_fipe || 79000);
-        return {
-          provider: "SIMPLES_API",
-          costBrl: 0.1,
-          isDemo: false,
-          latencyMs: Date.now() - start,
-          data: {
-            plate: cleanPlate,
-            plateMercosul: mercosul,
-            brand: String(json.marca || hintModel?.brand || "Chevrolet"),
-            model: String(json.modelo || hintModel?.model || "Onix"),
-            version: String(json.versao || json.modelo || "Flex"),
-            yearFab: Number(json.ano_fabricacao || 2021),
-            yearModel: Number(json.ano_modelo || 2022),
-            color: String(json.cor || "Branco"),
-            fuel: String(json.combustivel || "Flex"),
-            category: String(json.categoria || "Hatch"),
-            city: String(json.municipio || "São Paulo"),
-            uf: String(json.uf || hintModel?.uf || "SP"),
-            vin: json.chassi ? String(json.chassi) : undefined,
-            fipeCode: json.codigo_fipe ? String(json.codigo_fipe) : undefined,
-            fipeValueBrl: fipeVal,
-            fipeHistory: buildFipeHistoryCurve(fipeVal, -5.8),
-            originCountry: "Brasil",
-            source: "SIMPLES_API_REAL",
-          },
-        };
+        if (str(json.marca) || str(json.modelo)) {
+          return {
+            provider: "SIMPLES_API",
+            costBrl: 0.1,
+            isDemo: false,
+            latencyMs: Date.now() - start,
+            data: {
+              plate: cleanPlate,
+              plateMercosul: mercosul,
+              brand: str(json.marca),
+              model: str(json.modelo),
+              version: str(json.versao),
+              yearFab: num(json.ano_fabricacao),
+              yearModel: num(json.ano_modelo) || num(json.ano_fabricacao),
+              color: str(json.cor),
+              fuel: str(json.combustivel),
+              category: str(json.categoria),
+              city: str(json.municipio),
+              uf: str(json.uf).toUpperCase().slice(0, 2),
+              vin: json.chassi ? str(json.chassi) : undefined,
+              fipeCode: json.codigo_fipe ? str(json.codigo_fipe) : undefined,
+              fipeValueBrl: num(json.valor_fipe),
+              fipeHistory: [],
+              source: "SIMPLES_API_REAL",
+            },
+          };
+        }
       }
     } catch {
-      // Fall through
+      // sem fonte real
     }
   }
 
-  // 3) Modo Sandbox / Simulador Determinístico Realista (quando ainda sem API key paga)
-  const h = deterministicHash(cleanPlate);
-  const picked =
-    (hintModel?.model &&
-      BRAZIL_MODEL_CATALOG.find((m) =>
-        m.model.toLowerCase().includes(hintModel.model!.toLowerCase())
-      )) ||
-    BRAZIL_MODEL_CATALOG[h % BRAZIL_MODEL_CATALOG.length];
-
-  const colors = ["Branco", "Prata", "Preto", "Cinza Grafite", "Vermelho", "Azul Metálico"];
-  const cities = [
-    { city: "São Paulo", uf: "SP" },
-    { city: "Belo Horizonte", uf: "MG" },
-    { city: "Curitiba", uf: "PR" },
-    { city: "Campinas", uf: "SP" },
-    { city: "Rio de Janeiro", uf: "RJ" },
-    { city: "Porto Alegre", uf: "RS" },
-    { city: "Goiânia", uf: "GO" },
-    { city: "Salvador", uf: "BA" },
-    { city: "Fortaleza", uf: "CE" },
-    { city: "Florianópolis", uf: "SC" },
-  ];
-  const loc = hintModel?.uf
-    ? { city: cities.find((c) => c.uf === hintModel.uf)?.city || "Capital", uf: hintModel.uf }
-    : cities[h % cities.length];
-  const yearModel = hintModel?.yearModel || 2019 + (h % 6);
-  const fipeAdjusted = Math.round((picked.avgFipeBrl * (0.86 + ((yearModel - 2019) * 0.045))) / 100) * 100;
-
-  return {
-    provider: "DEMO_SANDBOX",
-    costBrl: 0,
-    isDemo: true,
-    latencyMs: Date.now() - start,
-    data: {
-      plate: cleanPlate,
-      plateMercosul: mercosul,
-      brand: hintModel?.brand || picked.brand,
-      model: hintModel?.model || picked.model,
-      version: `${picked.specs.engine} · ${picked.specs.transmission}`,
-      yearFab: yearModel - (h % 2),
-      yearModel,
-      color: colors[h % colors.length],
-      fuel: picked.specs.fuelType,
-      category: picked.category,
-      city: loc.city,
-      uf: loc.uf,
-      vin: `9BWZZZ377${String(yearModel).slice(-1)}P${String(100000 + (h % 899999))}`,
-      engineNumber: `PL${String(100000 + (h % 899999))}`,
-      fipeCode: picked.fipeCode,
-      fipeValueBrl: fipeAdjusted,
-      fipeHistory: buildFipeHistoryCurve(fipeAdjusted, picked.depreciation12mPct),
-      originCountry: "Brasil",
-      source: "MODO_DEMONSTRACAO_BASE_PLACALIVRE",
-    },
-  };
+  throw new VehicleSourceUnavailableError();
 }
 
 /**
@@ -322,9 +239,9 @@ export async function fetchMediumBureauData(
                 : "Nenhum registro de sinistro encontrado.",
             },
             owners: {
-              totalOwners: Number(json.quantidade_proprietarios || 2),
+              totalOwners: Number(json.quantidade_proprietarios || 0),
               hasCompanyOwner: Boolean(json.teve_proprietario_pj),
-              statesHistory: Array.isArray(json.ufs) ? (json.ufs as string[]) : ["SP"],
+              statesHistory: Array.isArray(json.ufs) ? (json.ufs as string[]) : [],
               plainNote: "Histórico consolidado sem exposição de dados pessoais (LGPD).",
             },
             kmHistory: [],
@@ -394,13 +311,13 @@ export async function fetchMediumBureauData(
             },
             sinistro: {
               hasSinistro: false,
-              plainNote: "Nenhum indício de sinistro retornado nesta consulta.",
+              plainNote: "Sinistro não consultado nesta fonte (Direct Data entrega só gravame e leilão).",
             },
             owners: {
-              totalOwners: 2,
+              totalOwners: 0,
               hasCompanyOwner: false,
-              statesHistory: ["SP"],
-              plainNote: "Histórico consultado via Direct Data.",
+              statesHistory: [],
+              plainNote: "Quantidade de donos não informada por esta fonte.",
             },
             kmHistory: [],
             kmTamperingAlert: false,
@@ -415,72 +332,8 @@ export async function fetchMediumBureauData(
     }
   }
 
-  // 3) Simulador realista (quando chaves de birô ainda não estão preenchidas no .env)
-  const h = deterministicHash(cleanPlate);
-  const bucket = h % 10;
-  const hasAuction = includeAuctionAndSinistro && bucket >= 7;
-  const hasSinistro = includeAuctionAndSinistro && bucket === 9;
-  const gravameAtivo = bucket === 5 || bucket === 8;
-
-  return {
-    provider: "DEMO_SANDBOX",
-    costBrl: 0,
-    isDemo: true,
-    latencyMs: Date.now() - start,
-    data: {
-      gravame: {
-        status: gravameAtivo ? "ATIVO" : bucket % 2 === 0 ? "BAIXADO" : "LIVRE",
-        institution: gravameAtivo ? "Banco Santander Financiamentos" : bucket % 2 === 0 ? "Itaú Veículos (Quitado)" : undefined,
-        contractDate: "2022-05-18",
-        plainNote: gravameAtivo
-          ? "Consta financiamento ativo — exija boleto oficial de quitação direta ao banco antes de transferir."
-          : bucket % 2 === 0
-            ? "Já foi financiado no passado, mas está 100% quitado (baixa de gravame confirmada)."
-            : "Sem nenhum registro de financiamento ativo.",
-      },
-      auction: {
-        hasAuction,
-        riskScore: hasSinistro ? 85 : hasAuction ? 46 : 0,
-        category: hasSinistro ? "SEGURADORA" : hasAuction ? "FINANCEIRO" : undefined,
-        auctioneer: hasAuction ? (hasSinistro ? "Copart Brasil" : "Sodré Santoro") : undefined,
-        lotNumber: hasAuction ? `Lote ${100 + (h % 899)}` : undefined,
-        date: hasAuction ? "2024-04-15" : undefined,
-        condition: hasSinistro ? "Média Monta recuperada" : hasAuction ? "Retomado de financeira (sem batida)" : undefined,
-        plainNote: hasSinistro
-          ? "Passagem por leilão de seguradora (Média Monta) — desvalorização estimada de 25% a 35%."
-          : hasAuction
-            ? "Passagem por leilão financeiro (banco) — desvalorização estimada de 12% a 18%."
-            : "Nenhuma passagem por leilão identificada nas bases consultadas.",
-      },
-      sinistro: {
-        hasSinistro,
-        severity: hasSinistro ? "MEDIA_MONTA" : undefined,
-        date: hasSinistro ? "2024-01-22" : undefined,
-        description: hasSinistro ? "Indício de sinistro de seguradora com emissão de CSV." : undefined,
-        plainNote: hasSinistro
-          ? "Alerta de sinistro de seguradora — cote o seguro nessa placa antes de negociar."
-          : "Nenhum registro de sinistro ou perda total.",
-      },
-      owners: {
-        totalOwners: 1 + (h % 3),
-        hasCompanyOwner: bucket === 6 || bucket === 9,
-        statesHistory: bucket % 3 === 0 ? ["SP", "MG"] : ["SP"],
-        plainNote:
-          bucket === 6 || bucket === 9
-            ? "Possui passagem anterior por pessoa jurídica (frota/locadora ou revenda)."
-            : "Histórico compatível com uso particular.",
-      },
-      kmHistory: [
-        { date: "2023-05-12", km: 22400 + (h % 8000), source: "Revisão Periódica" },
-        { date: "2024-06-19", km: 41200 + (h % 11000), source: "Vistoria Anterior" },
-        { date: "2025-09-08", km: 56800 + (h % 14000), source: "Registro de Mercado" },
-      ],
-      kmTamperingAlert: false,
-      recallsBureau: [],
-      source: "MODO_DEMONSTRACAO_BIRO",
-      fetchedAt: now,
-    },
-  };
+  // Sem base oficial (ou fora do ar): nunca inventar.
+  throw new PaidDataUnavailableError([includeAuctionAndSinistro ? "LEILAO_SINISTRO" : "GRAVAME"]);
 }
 
 /**
@@ -555,46 +408,6 @@ export async function fetchShortBureauData(plate: string): Promise<BureauFetchOu
     }
   }
 
-  const h = deterministicHash(cleanPlate);
-  const hasFines = h % 3 === 0;
-  const fineTotal = hasFines ? Number((195.23 * (1 + (h % 3))).toFixed(2)) : 0;
-
-  return {
-    provider: "DEMO_SANDBOX",
-    costBrl: 0,
-    isDemo: true,
-    latencyMs: Date.now() - start,
-    data: {
-      theft: {
-        activeAlert: false,
-        historicalAlert: false,
-        plainNote: "Sem ocorrência ativa ou histórica de roubo e furto.",
-      },
-      renajud: {
-        hasBlock: false,
-        blocksCount: 0,
-        plainNote: "Livre de bloqueios judiciais (Renajud limpo).",
-      },
-      adminRestrictions: {
-        hasRestriction: false,
-        items: [],
-        plainNote: "Sem restrições administrativas no Detran.",
-      },
-      debts: {
-        totalDebtsBrl: fineTotal,
-        ipvaPendingBrl: 0,
-        finesBrl: fineTotal,
-        finesCount: hasFines ? 1 + (h % 3) : 0,
-        licensingOk: true,
-        items: hasFines
-          ? [{ type: "Multa", description: "Infração de trânsito pendente", amountBrl: fineTotal, date: "2026-04-10" }]
-          : [],
-        plainNote: hasFines
-          ? `Consta R$ ${fineTotal.toFixed(2).replace(".", ",")} em multas — negocie quitação antes da transferência.`
-          : "IPVA, licenciamento e multas em dia.",
-      },
-      source: "MODO_DEMONSTRACAO_BIRO",
-      fetchedAt: now,
-    },
-  };
+  // Sem base oficial (ou fora do ar): nunca inventar.
+  throw new PaidDataUnavailableError(["ROUBO_RENAJUD"]);
 }
