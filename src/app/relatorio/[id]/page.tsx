@@ -81,13 +81,7 @@ export default function RelatorioPage() {
       {
         section: "Informações Gerais",
         label: "Tabela FIPE Atual",
-        value: `R$ ${r.basic.fipeValueBrl.toLocaleString("pt-BR")} (Cód. ${r.basic.fipeCode || "N/D"} · variação 12m ${r.depreciation12mPct}%)`,
-        anchor: "#bloco-gerais",
-      },
-      {
-        section: "Informações Gerais",
-        label: `IPVA e Custo Mensal Real (${r.tco.ufName})`,
-        value: `R$ ${r.tco.totalMonthlyCashBrl.toLocaleString("pt-BR")}/mês · IPVA ${r.tco.ipvaRatePct}% (R$ ${r.tco.ipvaAnnualBrl.toLocaleString("pt-BR")}/ano)`,
+        value: `R$ ${r.basic.fipeValueBrl.toLocaleString("pt-BR")} (Cód. ${r.basic.fipeCode || "N/D"}${typeof r.depreciation12mPct === "number" ? ` · variação real ${r.depreciation12mPct}%` : ""})`,
         anchor: "#bloco-gerais",
       },
       {
@@ -95,12 +89,6 @@ export default function RelatorioPage() {
         label: "Chassi (VIN) e Localizador",
         value: `${r.basic.vin || "Sob consulta"} · ${r.locatorGuide}`,
         anchor: "#bloco-identificacao",
-      },
-      {
-        section: "Mercado e Avaliações",
-        label: "Liquidez de Revenda e Aceitação em Seguro",
-        value: `Liquidez ${r.liquidityScore}/100 · Seguro ${r.insuranceScore}/100`,
-        anchor: "#bloco-mercado",
       },
     ];
 
@@ -430,7 +418,14 @@ export default function RelatorioPage() {
         </div>
       )}
 
-      {/* Aviso transparente sobre Cache / Modo Demonstração */}
+      {r.cacheMeta.isDemoBureau && (
+        <div className="rounded-xl border-2 border-[#F59E0B] bg-[#FFFBEB] p-4 text-sm font-semibold text-[#92400E]">
+          EXEMPLO FICTÍCIO — esta placa não é de um carro real. O relatório abaixo só mostra como as informações são
+          organizadas; nenhum dado é de consulta real.
+        </div>
+      )}
+
+      {/* Aviso transparente sobre Cache */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E2E6EA] bg-white px-4 py-2.5 text-xs text-[#4B5563]">
         <span className="inline-flex items-center gap-1.5">
           <Database size={15} weight="bold" className="text-[#059669]" />
@@ -438,11 +433,7 @@ export default function RelatorioPage() {
             ? `Cache inteligente reaproveitado (${r.cacheMeta.cachedLayersUsed.join(", ")}) — entrega instantânea.`
             : "Consulta fresca salva no cache permanente para futuras verificações."}
         </span>
-        {r.cacheMeta.isDemoBureau && (
-          <span className="rounded bg-[#FFFBEB] px-2 py-0.5 font-semibold text-[#92400E]">
-            Modo prévia nos birôs (plugue Direct Data / AnyCar no .env para dados oficiais ao vivo)
-          </span>
-        )}
+
       </div>
 
       {/* SEMÁFORO HUMANO IA */}
@@ -795,11 +786,11 @@ export default function RelatorioPage() {
           <div className="flex items-center gap-2">
             <CarProfile size={20} weight="bold" className="text-[#059669]" />
             <h2 className="font-display text-xl font-bold text-[#0D1117]">
-              Informações Gerais do Veículo, FIPE e Custo Mensal
+              Informações Gerais do Veículo e Tabela FIPE
             </h2>
           </div>
           <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#047857]">
-            <CheckCircle size={13} weight="fill" /> Dados FIPE e IPVA atualizados
+            <CheckCircle size={13} weight="fill" /> Tabela FIPE oficial
           </span>
         </div>
 
@@ -807,7 +798,7 @@ export default function RelatorioPage() {
           <div className="rounded-xl border border-[#E2E6EA] bg-white p-6 lg:col-span-6 print-card">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-[#0D1117]">
-                Tabela FIPE & Curva 12 Meses
+                Tabela FIPE oficial e histórico real
               </h3>
               <span className="font-mono text-xs text-[#6B7280]">
                 Cód. {r.basic.fipeCode || "N/D"}
@@ -816,10 +807,11 @@ export default function RelatorioPage() {
             <div className="mt-2 font-mono text-3xl font-extrabold text-[#059669]">
               R$ {r.basic.fipeValueBrl.toLocaleString("pt-BR")}
             </div>
-            <p className="text-xs text-[#6B7280]">
-              Variação estimada em 12 meses: {r.depreciation12mPct}% · Liquidez:{" "}
-              {r.liquidityScore}/100 · Seguro: {r.insuranceScore}/100
-            </p>
+            {typeof r.depreciation12mPct === "number" && (
+              <p className="text-xs text-[#6B7280]">
+                Variação real na tabela FIPE em {r.basic.fipeHistory.length} meses: {r.depreciation12mPct}%
+              </p>
+            )}
 
             <div className="mt-5 flex h-36 items-end gap-2 pt-4">
               {r.basic.fipeHistory.map((pt, idx) => {
@@ -834,65 +826,73 @@ export default function RelatorioPage() {
                       className={`w-full rounded-t-md ${isLast ? "bg-[#059669]" : "bg-[#CBD5E1]"}`}
                       style={{ height: `${heightPct}%` }}
                     />
-                    <span className="text-[10px] font-medium text-[#6B7280]">{pt.month}</span>
+                    <span className="text-[10px] font-medium text-[#6B7280]">{pt.month.slice(0, 3)}</span>
                   </div>
                 );
               })}
             </div>
           </div>
 
+          {r.tco && (
           <div className="rounded-xl border border-[#E2E6EA] bg-white p-6 lg:col-span-6 print-card">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-[#0D1117]">
-                Quanto custa manter por mês ({r.tco.ufName})
+                Quanto custa manter por mês ({r.tco!.ufName})
               </h3>
               <Link
                 href="/crlv-debitos"
                 className="inline-flex items-center gap-1 text-xs font-semibold text-[#059669] hover:underline"
               >
-                <FileText size={13} weight="bold" /> CRLV & Débitos {r.tco.uf}
+                <FileText size={13} weight="bold" /> CRLV & Débitos {r.tco!.uf}
               </Link>
             </div>
             <div className="mt-2 font-mono text-3xl font-extrabold text-[#0D1117]">
-              R$ {r.tco.totalMonthlyCashBrl.toLocaleString("pt-BR")}
+              R$ {r.tco!.totalMonthlyCashBrl.toLocaleString("pt-BR")}
               <span className="text-sm font-normal text-[#6B7280]">/mês (1.000 km)</span>
             </div>
-            <p className="text-xs text-[#6B7280]">{r.tco.ipvaExemptReason}</p>
+            <p className="text-xs text-[#6B7280]">{r.tco!.ipvaExemptReason}</p>
 
             <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
               <div className="rounded-lg bg-[#F6F7F8] p-3">
                 <div className="text-[#6B7280]">
-                  IPVA {r.tco.uf} ({r.tco.ipvaRatePct}%)
+                  IPVA {r.tco!.uf} ({r.tco!.ipvaRatePct}%)
                 </div>
                 <div className="mt-0.5 font-mono text-sm font-bold">
-                  R$ {r.tco.ipvaMonthlyBrl.toFixed(0)}/mês (R${" "}
-                  {r.tco.ipvaAnnualBrl.toLocaleString("pt-BR")}/ano)
+                  R$ {r.tco!.ipvaMonthlyBrl.toFixed(0)}/mês (R${" "}
+                  {r.tco!.ipvaAnnualBrl.toLocaleString("pt-BR")}/ano)
                 </div>
               </div>
               <div className="rounded-lg bg-[#F6F7F8] p-3">
                 <div className="text-[#6B7280]">Combustível / Energia</div>
                 <div className="mt-0.5 font-mono text-sm font-bold">
-                  R$ {r.tco.fuelMonthlyBrl.toFixed(0)}/mês
+                  R$ {r.tco!.fuelMonthlyBrl.toFixed(0)}/mês
                 </div>
               </div>
               <div className="rounded-lg bg-[#F6F7F8] p-3">
                 <div className="text-[#6B7280]">Seguro estimado</div>
                 <div className="mt-0.5 font-mono text-sm font-bold">
-                  R$ {r.tco.insuranceMonthlyBrl.toFixed(0)}/mês
+                  R$ {r.tco!.insuranceMonthlyBrl.toFixed(0)}/mês
                 </div>
               </div>
               <div className="rounded-lg bg-[#F6F7F8] p-3">
                 <div className="text-[#6B7280]">Manutenção preventiva</div>
                 <div className="mt-0.5 font-mono text-sm font-bold">
-                  R$ {r.tco.maintenanceMonthlyBrl.toFixed(0)}/mês
+                  R$ {r.tco!.maintenanceMonthlyBrl.toFixed(0)}/mês
                 </div>
               </div>
             </div>
           </div>
+                  )}
         </div>
       </section>
 
       {/* BLOCO 3: CONDIÇÃO TÉCNICA, RECALLS SENATRAN, CRÔNICOS E PEÇAS */}
+      {(r.chronicIssues.length > 0 ||
+        r.openRecalls.length > 0 ||
+        r.partsBasket.length > 0 ||
+        Boolean(r.specs) ||
+        Boolean(r.inmetro) ||
+        (r.medium?.recallsBureau?.length ?? 0) > 0) && (
       <section id="bloco-tecnica" className="scroll-mt-20 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -1047,57 +1047,23 @@ export default function RelatorioPage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* BLOCO 4: OPINIÃO DO MERCADO E AVALIAÇÕES REAIS DE DONOS */}
       <section
         id="bloco-mercado"
         className="scroll-mt-20 space-y-4 rounded-xl border border-[#E2E6EA] bg-white p-6 print-card"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Star size={20} weight="fill" className="text-[#D97706]" />
-            <h2 className="font-display text-xl font-bold text-[#0D1117]">
-              Opinião do Mercado & Avaliações de Donos
-            </h2>
-          </div>
-          <span className="rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#047857]">
-            Liquidez {r.liquidityScore}/100 · Seguro {r.insuranceScore}/100
-          </span>
+        <div className="flex items-center gap-2">
+          <Star size={20} weight="fill" className="text-[#D97706]" />
+          <h2 className="font-display text-xl font-bold text-[#0D1117]">Avaliações de donos</h2>
         </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-lg bg-[#F6F7F8] p-4">
-            <div className="text-xs text-[#6B7280]">Velocidade de Revenda (Liquidez)</div>
-            <div className="mt-1 font-mono text-2xl font-extrabold text-[#059669]">
-              {r.liquidityScore}/100
-            </div>
-            <p className="mt-1 text-xs text-[#4B5563]">
-              {r.liquidityScore >= 85
-                ? "Alta procura — vende rápido quando bem cuidado."
-                : "Liquidez moderada — negocie preço abaixo da tabela."}
-            </p>
-          </div>
-          <div className="rounded-lg bg-[#F6F7F8] p-4">
-            <div className="text-xs text-[#6B7280]">Aceitação nas Seguradoras</div>
-            <div className="mt-1 font-mono text-2xl font-extrabold text-[#0D1117]">
-              {r.insuranceScore}/100
-            </div>
-            <p className="mt-1 text-xs text-[#4B5563]">
-              {r.medium?.auction.hasAuction || r.medium?.sinistro.hasSinistro
-                ? "Atenção: passagem por leilão/sinistro exige cotação prévia."
-                : "Boa aceitação padrão na maioria das seguradoras."}
-            </p>
-          </div>
-          <div className="rounded-lg bg-[#F6F7F8] p-4">
-            <div className="text-xs text-[#6B7280]">Desvalorização Média (12 meses)</div>
-            <div className="mt-1 font-mono text-2xl font-extrabold text-[#0D1117]">
-              {r.depreciation12mPct}%
-            </div>
-            <p className="mt-1 text-xs text-[#4B5563]">
-              Baseada na curva histórica recente da Tabela FIPE.
-            </p>
-          </div>
-        </div>
+        {ownerReviews.length === 0 && (
+          <p className="text-sm text-[#4B5563]">
+            Ainda não há avaliações de donos verificadas para este modelo. Se você tem ou teve um, conte como foi logo
+            abaixo.
+          </p>
+        )}
 
         {ownerReviews.length > 0 && (
           <div className="grid grid-cols-1 gap-4 pt-2 md:grid-cols-2">

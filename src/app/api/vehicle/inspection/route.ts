@@ -47,19 +47,11 @@ export async function POST(req: NextRequest) {
         { id: "km_desgaste", group: "Desgaste Real", title: "Desgaste do volante, pedais e banco do motorista condiz com a KM marcada no painel", estimatedRepairBrl: 0, critical: true },
       ];
 
-      const modelSpecific = (profile?.chronicIssues || []).map((c, idx) => ({
-        id: `chronic_${idx}`,
-        group: `Ponto Crônico do ${profile?.model}`,
-        title: `${c.title} — ${c.howToCheck}`,
-        estimatedRepairBrl: c.severity === "ALTO" ? 3000 : 1200,
-        critical: c.severity === "ALTO",
-      }));
-
       return NextResponse.json({
         vehicleLabel: profile ? `${profile.brand} ${profile.model}` : parsed.data.vehicleLabel || "Veículo Usado",
         locatorGuide:
           profile?.locatorGuide || "Confira o chassi gravado no assoalho, torre do motor, etiquetas da coluna B e vidros.",
-        checklist: [...modelSpecific, ...baseChecklist],
+        checklist: baseChecklist,
       });
     }
 
@@ -78,12 +70,14 @@ export async function POST(req: NextRequest) {
 
     const failed = parsed.data.failedItems || [];
     const totalDiscount = failed.reduce((acc, item) => acc + (item.estimatedRepairBrl || 0), 0);
-    const asking = parsed.data.askingPriceBrl || profile?.avgFipeBrl || 70000;
-    const suggestedOffer = Math.max(5000, Math.round((asking - totalDiscount) / 100) * 100);
+    const asking = parsed.data.askingPriceBrl || 0;
+    const suggestedOffer = asking > 0 ? Math.max(0, Math.round((asking - totalDiscount) / 100) * 100) : 0;
     const vName = profile ? `${profile.brand} ${profile.model}` : parsed.data.vehicleLabel || "o veículo";
 
     const letter =
-      failed.length === 0
+      asking <= 0
+        ? `Olá! Tenho interesse em ${vName}. Antes de fechar, gostaria de conferir o documento (CRLV) e a situação da placa no Detran. Qual o menor valor à vista?`
+        : failed.length === 0
         ? `Olá! Fiz a inspeção completa em ${vName} e gostei bastante do estado geral. Considerando a tabela FIPE atual e fechando pagamento rápido à vista após a consulta documental, você aceita fechar por R$ ${Math.round((asking * 0.95) / 100) * 100}?`
         : `Olá! Gostei muito de ${vName} e tenho interesse real em fechar hoje. Durante a vistoria técnica, identifiquei ${failed.length} ponto(s) que vou precisar regularizar logo após a compra (${failed
             .map((f) => f.title.split("—")[0].trim())

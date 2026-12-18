@@ -97,8 +97,8 @@ export default function GuiasHubPage() {
               Problemas Crônicos, FIPE e Peças ({BRAZIL_MODEL_CATALOG.length} modelos)
             </h2>
           </div>
-          <Link href="/consultar?aba=modelo" className="text-xs font-bold text-[#059669] hover:underline">
-            Abrir comparador de modelos →
+          <Link href="/comparar" className="text-xs font-bold text-[#059669] hover:underline">
+            Comparar pela FIPE oficial →
           </Link>
         </div>
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
@@ -109,9 +109,7 @@ export default function GuiasHubPage() {
               className="rounded-lg border border-[#E2E6EA] px-3 py-2.5 text-xs font-semibold text-[#0D1117] transition hover:border-[#059669] hover:text-[#047857]"
             >
               {m.brand} {m.model}
-              <span className="block font-mono text-[11px] font-normal text-[#6B7280]">
-                FIPE ~R$ {(m.avgFipeBrl / 1000).toFixed(0)}k · {m.chronicIssues.length} alerta(s)
-              </span>
+              <span className="block font-mono text-[11px] font-normal text-[#6B7280]">Preço FIPE oficial →</span>
             </Link>
           ))}
         </div>

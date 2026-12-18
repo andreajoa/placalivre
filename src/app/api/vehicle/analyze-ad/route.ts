@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { findVehicleProfile } from "@/data/brazil-models";
-import { calculateMonthlyTco } from "@/lib/ipva-tco";
 import { isValidPlate, normalizePlate } from "@/lib/plate";
 
 const analyzeSchema = z.object({
@@ -87,36 +86,16 @@ export async function POST(req: NextRequest) {
 
     const extracted = extractDetailsFromText(combinedText);
     const profile = extracted.profile;
-    const fipeEstimate = profile ? profile.avgFipeBrl : 75000;
+    // Preço x FIPE só com o valor OFICIAL do mês: o usuário confere na aba Tabela FIPE.
     const askingPrice = extracted.askingPriceBrl;
-    const priceDiffPct =
-      askingPrice && fipeEstimate > 0
-        ? Number((((askingPrice - fipeEstimate) / fipeEstimate) * 100).toFixed(1))
-        : null;
-
     const alerts: Array<{ severity: "VERDE" | "AMARELO" | "VERMELHO"; title: string; detail: string }> = [];
-
-    if (priceDiffPct !== null) {
-      if (priceDiffPct <= -20) {
-        alerts.push({
-          severity: "VERMELHO",
-          title: `Preço ${Math.abs(priceDiffPct)}% abaixo da FIPE — Sinal de alerta!`,
-          detail:
-            "Carros muito abaixo da tabela frequentemente escondem passagem por leilão, sinistro, financiamento atrasado ou golpe do falso intermediário.",
-        });
-      } else if (priceDiffPct >= 10) {
-        alerts.push({
-          severity: "AMARELO",
-          title: `Preço ${priceDiffPct}% acima da FIPE`,
-          detail: "Só se justifica se tiver baixa KM comprovada, revisões na concessionária e estado impecável.",
-        });
-      } else {
-        alerts.push({
-          severity: "VERDE",
-          title: `Preço dentro da faixa de mercado (${priceDiffPct > 0 ? `+${priceDiffPct}%` : `${priceDiffPct}%`} vs FIPE)`,
-          detail: "Valor compatível com a média brasileira — use a vistoria para negociar 4% a 7% à vista.",
-        });
-      }
+    if (askingPrice) {
+      alerts.push({
+        severity: "AMARELO",
+        title: `Preço pedido: R$ ${askingPrice.toLocaleString("pt-BR")}`,
+        detail:
+          "Compare com o valor oficial da Tabela FIPE do mês (aba Tabela FIPE oficial). Muito abaixo da tabela costuma esconder leilão, sinistro, dívida ou golpe.",
+      });
     }
 
     const expectedMaxKm = Math.max(15000, (new Date().getFullYear() - extracted.yearModel + 1) * 18000);
@@ -144,17 +123,6 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const tco = calculateMonthlyTco({
-      fipeValueBrl: fipeEstimate,
-      yearModel: extracted.yearModel,
-      uf: parsed.data.uf || "SP",
-      category: profile?.category,
-      fuelType: profile?.specs.fuelType,
-      cityKmL: profile?.inmetro.cityGasKmL,
-      highwayKmL: profile?.inmetro.highwayGasKmL,
-      insuranceScore: profile?.insuranceScore,
-    });
-
     return NextResponse.json({
       fetchedFromUrl,
       portalBlockedNotice,
@@ -166,13 +134,8 @@ export async function POST(req: NextRequest) {
         yearModel: extracted.yearModel,
         askingPriceBrl: askingPrice || null,
         askingKm: extracted.askingKm || null,
-        fipeEstimateBrl: fipeEstimate,
-        priceDiffPct,
       },
       alerts,
-      chronicIssues: profile?.chronicIssues || [],
-      partsBasket: profile?.partsBasket || [],
-      tco,
     });
   } catch {
     return NextResponse.json({ error: "Erro ao analisar anúncio." }, { status: 500 });

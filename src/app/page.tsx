@@ -9,17 +9,17 @@ const HOME_FAQS = [
   {
     question: "O que consigo consultar grátis pela placa no PlacaLivre?",
     answer:
-      "Sem cadastrar cartão, você recebe Tabela FIPE com curva de 12 meses, problemas crônicos conhecidos do modelo, cesta real de peças, consumo oficial INMETRO, recalls abertos SENATRAN, cálculo de IPVA e custo mensal nos 27 estados, Detector de Cilada em Anúncios OLX/Webmotors, Tradutor de Laudos PDF e Copiloto Presencial com câmera IA.",
+      "Sem cadastrar cartão, você consulta o preço da Tabela FIPE oficial do mês por marca, modelo e ano, com o histórico real dos últimos 12 meses e o código de autenticação da FIPE. Também pode conferir o chassi (VIN), ler um anúncio e traduzir um laudo.",
   },
   {
     question: "Como saber se o carro é de leilão, sinistro ou tem Renajud pela placa?",
     answer:
-      "Esses dados vêm de birôs oficiais privados (leiloeiros, seguradoras, SNG/B3 e CNJ). No PlacaLivre você destrava a Checagem Jurídica por R$ 24,90, o Clube Caçador por R$ 49,90/mês (1 Dossiê Completo + 1 Jurídica + 2 placas monitoradas) ou o Dossiê Completo avulso por R$ 54,90 no Pix — mais barato que Olho no Carro (R$ 64,90), AnyCar e Carcheck.",
+      "Esses dados vêm de birôs oficiais privados (leiloeiros, seguradoras, SNG/B3 e CNJ). No PlacaLivre você destrava a Checagem Jurídica por R$ 24,90, o Clube Caçador por R$ 49,90/mês (1 Dossiê Completo + 1 Jurídica + 2 placas monitoradas) ou o Dossiê Completo avulso por R$ 54,90 no Pix. Uma consulta paga só é vendida quando a base oficial dela está ligada; se não estiver, nada é cobrado.",
   },
   {
-    question: "Qual a diferença entre o PlacaLivre e a Olho no Carro?",
+    question: "O PlacaLivre inventa ou estima algum dado?",
     answer:
-      "Todos os grandes sites consultam os mesmos birôs oficiais. O PlacaLivre entrega um Raio-X grátis muito mais completo antes de cobrar, traduz jargões técnicos no Semáforo de Compra (sinalizando falsos positivos como Gravame Baixado) e cobra menos graças ao cache inteligente de 3 camadas.",
+      "Não. O PlacaLivre só mostra dado com fonte: o preço vem da Tabela FIPE oficial e as informações de placa vêm das bases oficiais contratadas. Quando uma base não está disponível, a consulta não é oferecida e nada é cobrado.",
   },
   {
     question: "O PlacaLivre mostra CPF, telefone ou endereço do dono do carro?",

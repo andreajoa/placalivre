@@ -21,10 +21,20 @@ export class PaidDataUnavailableError extends Error {
   }
 }
 
+/** Consulta por placa sem nenhuma fonte real de cadastro ligada (ou fora do ar). */
+export class VehicleSourceUnavailableError extends Error {
+  constructor() {
+    super(
+      "A consulta por placa ainda não está disponível. Use a Tabela FIPE oficial por marca, modelo e ano — é grátis e 100% oficial."
+    );
+    this.name = "VehicleSourceUnavailableError";
+  }
+}
+
 export function isDemoSource(source?: string | null): boolean {
   if (!source) return false;
   const s = source.toUpperCase();
-  return s.includes("DEMONSTRACAO") || s.includes("DEMO_SANDBOX") || s.includes("SANDBOX");
+  return s.includes("DEMO") || s.includes("SANDBOX");
 }
 
 function has(...names: string[]): boolean {

@@ -1,12 +1,11 @@
 import { findVehicleProfile } from "@/data/brazil-models";
 import { generateHumanVerdict } from "../ai/gemini";
 import { evaluateThreeTierCache, extractPermanentFlags } from "../cache-engine";
-import { calculateMonthlyTco } from "../ipva-tco";
 import { normalizePlate, toMercosulPlate } from "../plate";
 import { store } from "../store";
 import { decodeVinLocal } from "../vin-decoder";
 import { fetchBasicPlateFromBureau, fetchMediumBureauData, fetchShortBureauData } from "./bureaus";
-import { buildFipeHistoryCurve } from "./fipe";
+import { fipeHistory, fipePriceByCode, realVariationPct } from "./fipe-oficial";
 import { PaidDataUnavailableError, isDemoSource, missingSourcesForTier } from "./paid-readiness";
 import type {
   BasicVehicleData,
@@ -44,18 +43,23 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
   const plateMercosul = toMercosulPlate(plate);
   const settings = await store.getSettings();
   const cached = await store.getVehicleCache(plate);
-  const cacheEval = evaluateThreeTierCache(cached, settings.cacheTtl, Boolean(input.forceRefreshShort));
+  // Placa-vitrine (exemplo fictício rotulado): só lê o que está gravado, nunca consulta nem inventa.
+  const showcase = Boolean(input.allowDemo && cached?.basicData);
+  const evaluated = evaluateThreeTierCache(cached, settings.cacheTtl, Boolean(input.forceRefreshShort));
+  const cacheEval = showcase
+    ? { ...evaluated, basicFresh: true, mediumFresh: Boolean(cached?.mediumData), shortFresh: Boolean(cached?.shortData) }
+    : evaluated;
 
   const cachedLayersUsed: string[] = [];
   let apiCostBrl = 0;
   let cacheSavedBrl = 0;
-  let isDemoBureau = false;
+  let isDemoBureau = showcase; // vitrine = exemplo fictício, sempre rotulado
 
   // 1) CAMADA PERMANENTE (Cadastro Básico da Placa)
   let basic: BasicVehicleData;
   let basicFetchedAt = cached?.basicFetchedAt || new Date().toISOString();
 
-  if (cacheEval.basicFresh && cached?.basicData && !(strictPaid && isDemoSource(cached.basicData.source))) {
+  if (cacheEval.basicFresh && cached?.basicData && (showcase || !isDemoSource(cached.basicData.source))) {
     basic = cached.basicData;
     cachedLayersUsed.push("PERMANENTE_CADASTRO");
     cacheSavedBrl += 0.08;
@@ -70,14 +74,8 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
       success: true,
     });
   } else {
-    const res = await fetchBasicPlateFromBureau(plate, {
-      brand: input.hintBrand,
-      model: input.hintModel,
-      yearModel: input.hintYear,
-      uf: input.ufOverride,
-    });
-    // Cadastro inventado nunca vira laudo pago (nada caro foi gasto ainda).
-    if (strictPaid && res.isDemo) throw new PaidDataUnavailableError(["CADASTRO_PLACA"]);
+    // Só fonte real; sem fonte → VehicleSourceUnavailableError (nada é inventado).
+    const res = await fetchBasicPlateFromBureau(plate);
     basic = res.data;
     basicFetchedAt = new Date().toISOString();
     apiCostBrl += res.costBrl;
@@ -94,25 +92,29 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
     });
   }
 
-  // Enriquecimento 100% GRATUITO com catálogo robusto Dia-1 + VIN + TCO 27 UFs
+  // FIPE OFICIAL: preço do mês + histórico real de 12 meses pelo código FIPE do cadastro.
   const profile = findVehicleProfile(basic.brand, basic.model);
-  if (basic.fipeHistory.length === 0) {
-    basic.fipeHistory = buildFipeHistoryCurve(basic.fipeValueBrl, profile?.depreciation12mPct ?? -5.5);
+  let fipeVariationPct: number | undefined;
+  if (!showcase && basic.fipeCode && basic.yearModel) {
+    for (const fuelCode of [5, 1, 3, 2]) {
+      try {
+        const tipo = /moto/i.test(basic.category) ? "motos" : "carros";
+        const atual = await fipePriceByCode(tipo, basic.fipeCode, basic.yearModel, fuelCode);
+        basic.fipeValueBrl = atual.valueBrl;
+        basic.fipeHistory = await fipeHistory(
+          (ref) => fipePriceByCode(tipo, basic.fipeCode as string, basic.yearModel, fuelCode, ref),
+          12
+        );
+        fipeVariationPct = realVariationPct(basic.fipeHistory);
+        break;
+      } catch {
+        // tenta o próximo combustível
+      }
+    }
+  } else if (showcase) {
+    fipeVariationPct = realVariationPct(basic.fipeHistory);
   }
   const vinDecoded = basic.vin ? decodeVinLocal(basic.vin) : undefined;
-  const effectiveUf = (input.ufOverride || basic.uf || "SP").toUpperCase();
-  const tco = calculateMonthlyTco({
-    fipeValueBrl: basic.fipeValueBrl,
-    yearModel: basic.yearModel,
-    uf: effectiveUf,
-    category: profile?.category || basic.category,
-    fuelType: profile?.specs.fuelType,
-    cityKmL: profile?.inmetro.cityGasKmL,
-    highwayKmL: profile?.inmetro.highwayGasKmL,
-    electricRangeKm: profile?.inmetro.electricRangeKm,
-    depreciation12mPct: profile?.depreciation12mPct ?? -5.5,
-    insuranceScore: profile?.insuranceScore ?? 85,
-  });
 
   // 2) CAMADAS PAGAS (Média e Curta) — só acionadas em ESSENTIAL, COMPLETE ou REFRESH_DYNAMIC
   let medium: MediumBureauData | undefined = cached?.mediumData || undefined;
@@ -137,7 +139,7 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
       cacheEval.mediumFresh &&
       cached?.mediumData &&
       (!needsAuctionAndSinistro || cached.mediumData.auction !== undefined) &&
-      !(strictPaid && (isDemoSource(cached.mediumSource) || isDemoSource(cached.mediumData.source)));
+      (showcase || !(isDemoSource(cached.mediumSource) || isDemoSource(cached.mediumData.source)));
 
     if (canReuseMedium && cached?.mediumData) {
       medium = cached.mediumData;
@@ -155,8 +157,11 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
         success: true,
       });
     } else {
-      const res = await fetchMediumBureauData(plate, needsAuctionAndSinistro);
-      if (strictPaid && res.isDemo) {
+      const res = await fetchMediumBureauData(plate, needsAuctionAndSinistro).catch((err) => {
+        if (err instanceof PaidDataUnavailableError) return null;
+        throw err;
+      });
+      if (!res) {
         // Base oficial falhou: não grava nem entrega dado simulado.
         demoLayersRefused.push(needsAuctionAndSinistro ? "LEILAO_SINISTRO" : "GRAVAME");
       } else {
@@ -183,7 +188,7 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
     if (
       cacheEval.shortFresh &&
       cached?.shortData &&
-      !(strictPaid && (isDemoSource(cached.shortSource) || isDemoSource(cached.shortData.source)))
+      (showcase || !(isDemoSource(cached.shortSource) || isDemoSource(cached.shortData.source)))
     ) {
       short = cached.shortData;
       cachedLayersUsed.push("CURTO_RESTRICOES_DEBITOS");
@@ -199,8 +204,11 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
         success: true,
       });
     } else {
-      const res = await fetchShortBureauData(plate);
-      if (strictPaid && res.isDemo) {
+      const res = await fetchShortBureauData(plate).catch((err) => {
+        if (err instanceof PaidDataUnavailableError) return null;
+        throw err;
+      });
+      if (!res) {
         demoLayersRefused.push("ROUBO_RENAJUD");
       } else {
         short = res.data;
@@ -270,7 +278,7 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
 
   // Camadas reais já pagas ficaram no cache (a próxima tentativa não paga de novo);
   // mas o laudo não sai com pedaço faltando nem inventado.
-  if (demoLayersRefused.length) throw new PaidDataUnavailableError(demoLayersRefused);
+  if (demoLayersRefused.length && !showcase) throw new PaidDataUnavailableError(demoLayersRefused);
 
   // Se o usuário informou preço/KM de anúncio, alimenta a timeline comunitária permanente!
   if (input.askingKm || input.askingPriceBrl) {
@@ -298,7 +306,7 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
     basic,
     askingPriceBrl: input.askingPriceBrl,
     askingKm: input.askingKm,
-    chronicIssues: profile?.chronicIssues || [],
+    chronicIssues: [],
     medium: visibleMedium,
     short: visibleShort,
   });
@@ -312,20 +320,16 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
     askingKm: input.askingKm,
     basic,
     vinDecoded,
-    specs: profile?.specs,
-    inmetro: profile?.inmetro,
-    chronicIssues: profile?.chronicIssues || [],
-    partsBasket: profile?.partsBasket || [],
-    openRecalls: profile?.recalls || [],
-    ownerReviews: profile?.sampleReviews || [],
+    // Ficha técnica, consumo, crônicos, peças, recalls, avaliações e notas: só entram
+    // quando tiverem fonte oficial verificada (Fase B). Nada escrito à mão vai ao laudo.
+    chronicIssues: [],
+    partsBasket: [],
+    openRecalls: [],
+    ownerReviews: [],
     modelSlug: profile?.slug,
     locatorGuide:
-      profile?.locatorGuide ||
-      "Chassi: assoalho sob o banco dianteiro direito ou painel corta-fogo no cofre do motor. Confira também etiquetas na coluna B e gravação nos vidros.",
-    insuranceScore: profile?.insuranceScore ?? 84,
-    liquidityScore: profile?.liquidityScore ?? 86,
-    depreciation12mPct: profile?.depreciation12mPct ?? -5.8,
-    tco,
+      "Chassi: confira a gravação no assoalho (geralmente sob o banco dianteiro direito) ou no cofre do motor, e as etiquetas nas colunas e nos vidros. O número tem que ser igual ao do documento (CRLV).",
+    depreciation12mPct: fipeVariationPct,
     medium: visibleMedium,
     short: visibleShort,
     timeline: timeline.map((t) => ({

@@ -16,6 +16,7 @@ import {
 import { expandModelYears, getAllProgrammaticModelYearParams } from "@/lib/seo-years";
 import { decodeVinLocal } from "@/lib/vin-decoder";
 import { runVehicleConsultation } from "@/lib/providers/orchestrator";
+import { VehicleSourceUnavailableError } from "@/lib/providers/paid-readiness";
 
 describe("PlacaLivre Core Engines", () => {
   it("validates and converts Brazilian Mercosul and legacy plates", () => {
@@ -74,7 +75,7 @@ describe("PlacaLivre Core Engines", () => {
     expect(onix!.partsBasket.length).toBeGreaterThanOrEqual(4);
   });
 
-  it("enforces positive worst-case profit margin on EVERY paid plan and beats Olho no Carro", () => {
+  it("enforces positive worst-case profit margin on EVERY paid plan ", () => {
     const paidPlans = DEFAULT_PLANS.filter((p) => p.priceBrl > 0);
     expect(paidPlans.length).toBeGreaterThanOrEqual(10);
 
@@ -82,7 +83,6 @@ describe("PlacaLivre Core Engines", () => {
       const cardFee = calculateStripeFee(plan.priceBrl, "card");
       const worstProfit = plan.priceBrl - plan.bureauCostWorstCaseBrl - cardFee;
       expect(worstProfit).toBeGreaterThan(0);
-      expect(plan.priceBrl).toBeLessThan(plan.competitorPriceBrl);
     }
   });
 
@@ -167,14 +167,16 @@ describe("PlacaLivre Core Engines", () => {
     expect(matches.some((m) => m.term === "CHASSI REMARCADO" && m.likelyFalsePositive)).toBe(true);
   });
 
-  it("caches queried plates and reuses them with zero cost on second lookup", async () => {
-    const first = await runVehicleConsultation({ plate: "PLV9Z77", tier: "FREE_XRAY" });
-    expect(first.payload.basic.plate).toBe("PLV9Z77");
-
-    const second = await runVehicleConsultation({ plate: "PLV9Z77", tier: "FREE_XRAY" });
-    expect(second.payload.cacheMeta.cachedLayersUsed).toContain("PERMANENTE_CADASTRO");
-    expect(second.payload.cacheMeta.apiCostBrl).toBe(0);
-    expect(second.payload.cacheMeta.cacheSavedBrl).toBeGreaterThan(0);
+  it("never invents a car when no real plate source is configured", async () => {
+    const saved = { ...process.env };
+    for (const k of ["API_PLACAS_TOKEN", "APIPLACAS_TOKEN", "SIMPLES_API_TOKEN", "SIMPLESAPI_TOKEN"]) delete process.env[k];
+    try {
+      await expect(runVehicleConsultation({ plate: "PLV9Z77", tier: "FREE_XRAY" })).rejects.toBeInstanceOf(
+        VehicleSourceUnavailableError
+      );
+    } finally {
+      process.env = saved;
+    }
   }, 15000);
 
   it("indexes RAG knowledge across models, 27-state IPVA, glossary and 12 long-tail SEO/GEO guides", () => {

@@ -9,7 +9,6 @@ import {
   CheckCircle,
   FileMagnifyingGlass,
   FileText,
-  GasPump,
   LinkSimple,
   MagnifyingGlass,
   Scales,
@@ -303,7 +302,7 @@ export function HomeClient({
                 Dossiê Oficial Completo (Leilão + Sinistro + Multas)
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-[#D1D5DB]">
-                Quando achar o carro certo, puxe Leilão, Sinistro, Renajud, Gravame, Roubo/Furto e Histórico de KM por até R$ 15 a menos que a Olho no Carro.
+                Quando achar o carro certo, puxe Leilão, Sinistro, Renajud, Gravame, Roubo/Furto e Histórico de KM.
               </p>
             </div>
             <Link
@@ -329,7 +328,7 @@ export function HomeClient({
                   PAGAMENTO ÚNICO · SEM ASSINATURA · CRÉDITOS NUNCA EXPIRAM
                 </span>
                 <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#0D1117]">
-                  Comparando carros para comprar? Combos completos abaixo da Olho no Carro
+                  Comparando carros para comprar? Combos que não expiram
                 </h2>
               </div>
               <Link
@@ -506,7 +505,6 @@ export function HomeClient({
 
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {filteredModels.map((item) => {
-            const highRiskCount = item.chronicIssues.filter((c) => c.severity === "ALTO").length;
             return (
               <Link
                 key={item.slug}
@@ -523,44 +521,24 @@ export function HomeClient({
                   <h3 className="mt-1 font-display text-lg font-bold text-[#0D1117]">
                     {item.model}
                   </h3>
-                  <div className="mt-1 font-mono text-sm font-bold text-[#059669]">
-                    FIPE média R$ {item.avgFipeBrl.toLocaleString("pt-BR")}
-                  </div>
-                  <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-[#4B5563]">
-                    {item.summaryVerdict}
-                  </p>
+                  <div className="mt-1 text-sm font-semibold text-[#059669]">Ver preço na FIPE oficial →</div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between border-t border-[#F3F4F6] pt-3 text-[11px]">
-                  <span className="inline-flex items-center gap-1 font-medium text-[#374151]">
-                    <GasPump size={13} className="text-[#059669]" />
-                    {item.inmetro.electricRangeKm
-                      ? `${item.inmetro.electricRangeKm} km`
-                      : `${item.inmetro.cityGasKmL} km/l`}
-                  </span>
-                  <span
-                    className={`font-semibold ${
-                      highRiskCount > 0 ? "text-[#B45309]" : "text-[#047857]"
-                    }`}
-                  >
-                    {highRiskCount > 0 ? `${highRiskCount} ponto(s) crítico(s)` : "Mecânica confiável"}
-                  </span>
-                </div>
               </Link>
             );
           })}
         </div>
       </section>
 
-      {/* ASSINATURAS QUE SUPERAM A OLHO NO CARRO */}
+      {/* ASSINATURAS */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6">
         <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div className="max-w-2xl">
             <h2 className="font-display text-3xl font-bold tracking-tight text-[#0D1117]">
-              Mais barato que uma consulta avulsa da concorrência — com benefícios o mês inteiro
+              Assinatura com benefícios o mês inteiro
             </h2>
             <p className="mt-2 text-base text-[#4B5563]">
-              A Olho no Carro cobra R$ 64,90 por uma única consulta. No Clube Caçador você paga R$ 49,90/mês e leva dossiê completo + checagem jurídica + monitoramento da garagem.
+              No Clube Caçador você paga R$ 49,90/mês e leva dossiê completo + checagem jurídica + monitoramento da garagem.
             </p>
           </div>
           <Link

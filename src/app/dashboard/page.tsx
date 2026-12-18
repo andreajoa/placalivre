@@ -835,7 +835,7 @@ export default function DashboardPage() {
                   Tabela Financeira: Custo Real × Preço Cobrado × Seu Lucro por Produto e Assinatura
                 </h2>
                 <p className="mt-1 text-xs text-[#4B5563]">
-                  Todos os planos abaixo são mais baratos que a Olho no Carro (R$ 64,90 avulso) e dão lucro garantido mesmo no pior cenário (100% de uso no Dia 1 sem cache). Edite os preços ao vivo:
+                  Todos os planos abaixo dão lucro garantido mesmo no pior cenário (100% de uso no Dia 1 sem cache). Edite os preços ao vivo:
                 </p>
               </div>
               <button
