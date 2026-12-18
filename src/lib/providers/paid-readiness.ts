@@ -31,6 +31,14 @@ export class VehicleSourceUnavailableError extends Error {
   }
 }
 
+/** A base oficial respondeu, mas não tem essa placa. */
+export class VehicleNotFoundError extends Error {
+  constructor() {
+    super("Não encontramos essa placa na base oficial. Confira as letras e os números e tente de novo.");
+    this.name = "VehicleNotFoundError";
+  }
+}
+
 export function isDemoSource(source?: string | null): boolean {
   if (!source) return false;
   const s = source.toUpperCase();

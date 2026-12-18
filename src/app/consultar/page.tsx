@@ -119,7 +119,7 @@ function ConsultarInner() {
         unavailable?: boolean;
       };
 
-      if (res.status === 422 || res.status === 503) {
+      if (res.status === 404 || res.status === 422 || res.status === 503) {
         setError(data.error || "Consulta indisponível agora. Nada foi cobrado.");
         setNeedsFipe(Boolean(data.needsFipe) || res.status === 422);
         setLoading(false);

@@ -1,5 +1,5 @@
 import { toMercosulPlate } from "../plate";
-import { PaidDataUnavailableError, VehicleSourceUnavailableError } from "./paid-readiness";
+import { PaidDataUnavailableError, VehicleNotFoundError, VehicleSourceUnavailableError } from "./paid-readiness";
 import type { BasicVehicleData, MediumBureauData, ShortBureauData } from "./types";
 
 export interface BureauFetchOutput<T> {
@@ -138,6 +138,9 @@ export async function fetchBasicPlateFromBureau(plate: string): Promise<BureauFe
   const cleanPlate = plate.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const mercosul = toMercosulPlate(cleanPlate);
   const str = (v: unknown) => (v === undefined || v === null ? "" : String(v).trim());
+  // Se alguma base respondeu "não existe", a placa não existe; se todas falharam, a fonte está fora.
+  let answeredNotFound = false;
+  const statuses: string[] = [];
   const num = (v: unknown) => {
     const n = Number(v);
     return Number.isFinite(n) && n > 0 ? n : 0;
@@ -240,12 +243,17 @@ export async function fetchBasicPlateFromBureau(plate: string): Promise<BureauFe
           signal: controller.signal,
         });
         clearTimeout(timer);
+        statuses.push(`apiplacas:${res.status}`);
+        if (res.status === 404) answeredNotFound = true;
         if (!res.ok) continue;
         const raw = (await res.json()) as Record<string, unknown>;
         const json = raw.dados && typeof raw.dados === "object" ? (raw.dados as Record<string, unknown>) : raw;
         const brand = str(json.marca || json.MARCA);
         const model = str(json.modelo || json.MODELO);
-        if (!brand && !model) continue;
+        if (!brand && !model) {
+          answeredNotFound = true;
+          continue;
+        }
         const fipeObj = (json.fipe as { dados?: Array<{ codigo_fipe?: string; texto_valor?: string }> })?.dados?.[0];
         const yearFab = num(json.anofabricacao || json.anoFabricacao || json.ano);
         return {
@@ -292,8 +300,11 @@ export async function fetchBasicPlateFromBureau(plate: string): Promise<BureauFe
         signal: controller.signal,
       });
       clearTimeout(timer);
+      statuses.push(`simples:${res.status}`);
+      if (res.status === 404) answeredNotFound = true;
       if (res.ok) {
         const json = (await res.json()) as Record<string, unknown>;
+        if (!str(json.marca) && !str(json.modelo)) answeredNotFound = true;
         if (str(json.marca) || str(json.modelo)) {
           return {
             provider: "SIMPLES_API",
@@ -327,6 +338,8 @@ export async function fetchBasicPlateFromBureau(plate: string): Promise<BureauFe
     }
   }
 
+  if (statuses.length) console.warn(`[placa] ${cleanPlate} sem cadastro: ${statuses.join(" ")}`);
+  if (answeredNotFound) throw new VehicleNotFoundError();
   throw new VehicleSourceUnavailableError();
 }
 
