@@ -13,13 +13,51 @@ export interface BureauFetchOutput<T> {
 
 export function getConfiguredBureausStatus() {
   return {
-    apiPlacas: Boolean(process.env.APIPLACAS_TOKEN || process.env.SIMPLESAPI_TOKEN),
-    directData: Boolean(process.env.DIRECTDATA_TOKEN),
+    apiPlacas: Boolean(
+      process.env.API_PLACAS_TOKEN ||
+        process.env.APIPLACAS_TOKEN ||
+        process.env.SIMPLES_API_TOKEN ||
+        process.env.SIMPLESAPI_TOKEN
+    ),
+    directData: Boolean(process.env.DIRECT_DATA_TOKEN || process.env.DIRECTDATA_TOKEN),
     anyCar: Boolean(process.env.ANYCAR_API_KEY),
-    checktudo: Boolean(process.env.CHECKTUDO_API_KEY && process.env.CHECKTUDO_API_SECRET),
+    checktudo: Boolean(
+      process.env.CHECKTUDO_TOKEN ||
+        (process.env.CHECKTUDO_API_KEY && process.env.CHECKTUDO_API_SECRET)
+    ),
     gemini: Boolean(process.env.GEMINI_API_KEY),
     stripe: Boolean(process.env.STRIPE_SECRET_KEY),
   };
+}
+
+export async function fetchApiPlacasLiveBalance(): Promise<{
+  ok: boolean;
+  balanceBrl?: number;
+  queriesAvailable?: number;
+  pricePerQueryBrl?: number;
+}> {
+  const token = (process.env.API_PLACAS_TOKEN || process.env.APIPLACAS_TOKEN || "").trim();
+  if (!token) return { ok: false };
+  try {
+    const res = await fetch("https://wdapi2.com.br/v3/saldo", {
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (!res.ok) return { ok: false };
+    const json = (await res.json()) as {
+      saldo_centavos?: number;
+      consultas_disponiveis?: number;
+      preco_consulta_centavos?: number;
+    };
+    return {
+      ok: true,
+      balanceBrl: Number(((json.saldo_centavos || 0) / 100).toFixed(2)),
+      queriesAvailable: json.consultas_disponiveis ?? 0,
+      pricePerQueryBrl: Number(((json.preco_consulta_centavos || 3) / 100).toFixed(2)),
+    };
+  } catch {
+    return { ok: false };
+  }
 }
 
 function deterministicHash(str: string): number {
@@ -42,57 +80,86 @@ export async function fetchBasicPlateFromBureau(
   const cleanPlate = plate.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const mercosul = toMercosulPlate(cleanPlate);
 
-  // 1) Tenta API Placas real se token configurado
-  const apiPlacasToken = process.env.APIPLACAS_TOKEN?.trim();
+  // 1) Tenta API Placas v3 real (https://wdapi2.com.br/v3/completa ou /v3/basico — R$ 0,03/placa!)
+  const apiPlacasToken = (process.env.API_PLACAS_TOKEN || process.env.APIPLACAS_TOKEN || "").trim();
   if (apiPlacasToken) {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 5000);
-      const res = await fetch(`https://wdapi2.com.br/consulta/${cleanPlate}/${apiPlacasToken}`, {
-        signal: controller.signal,
-      });
-      clearTimeout(timer);
-      if (res.ok) {
-        const json = (await res.json()) as Record<string, unknown>;
-        const fipeObj = (json.fipe as { dados?: Array<{ codigo_fipe?: string; texto_valor?: string }> })?.dados?.[0];
-        const parsedFipe = fipeObj?.texto_valor
-          ? Number.parseFloat(fipeObj.texto_valor.replace(/[^\d,]/g, "").replace(",", ".")) || 78000
-          : 78000;
-        const yearModel = Number(json.anoModelo || json.ano || 2021);
-        return {
-          provider: "API_PLACAS",
-          costBrl: 0.08,
-          isDemo: false,
-          latencyMs: Date.now() - start,
-          data: {
-            plate: cleanPlate,
-            plateMercosul: mercosul,
-            brand: String(json.MARCA || json.marca || hintModel?.brand || "Volkswagen"),
-            model: String(json.MODELO || json.modelo || hintModel?.model || "Polo"),
-            version: String(json.SUBMODELO || json.VERSAO || json.modelo || "1.0 Flex"),
-            yearFab: Number(json.ano || yearModel),
-            yearModel,
-            color: String(json.cor || "Prata"),
-            fuel: String(json.combustivel || "Flex"),
-            category: String(json.segmento || "Automóvel"),
-            city: String(json.municipio || "São Paulo"),
-            uf: String(json.uf || hintModel?.uf || "SP"),
-            vin: json.chassi ? String(json.chassi) : undefined,
-            fipeCode: fipeObj?.codigo_fipe,
-            fipeValueBrl: parsedFipe,
-            fipeHistory: buildFipeHistoryCurve(parsedFipe, -5.8),
-            originCountry: String(json.origem || "Nacional"),
-            source: "API_PLACAS_REAL",
+    const v3Endpoints = [
+      `https://wdapi2.com.br/v3/completa/${cleanPlate}`,
+      `https://wdapi2.com.br/v3/basico/${cleanPlate}`,
+    ];
+    for (const endpoint of v3Endpoints) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 7000);
+        const res = await fetch(endpoint, {
+          headers: {
+            Authorization: `Bearer ${apiPlacasToken}`,
+            Accept: "application/json",
           },
-        };
+          signal: controller.signal,
+        });
+        clearTimeout(timer);
+        if (res.ok) {
+          const raw = (await res.json()) as Record<string, unknown>;
+          const json =
+            raw.dados && typeof raw.dados === "object"
+              ? (raw.dados as Record<string, unknown>)
+              : raw;
+          const brand = String(json.marca || json.MARCA || "").trim();
+          const model = String(json.modelo || json.MODELO || "").trim();
+          if (brand || model) {
+            const fipeObj = (
+              json.fipe as { dados?: Array<{ codigo_fipe?: string; texto_valor?: string }> }
+            )?.dados?.[0];
+            const catalogMatch = BRAZIL_MODEL_CATALOG.find(
+              (c) =>
+                c.brand.toLowerCase() === brand.toLowerCase() &&
+                model.toLowerCase().includes(c.model.toLowerCase())
+            );
+            const parsedFipe = fipeObj?.texto_valor
+              ? Number.parseFloat(fipeObj.texto_valor.replace(/[^\d,]/g, "").replace(",", ".")) ||
+                catalogMatch?.avgFipeBrl ||
+                68000
+              : catalogMatch?.avgFipeBrl || 68000;
+            const yearFab = Number(json.anofabricacao || json.ano || json.anoFabricacao || 2021);
+            const yearModel = Number(json.anomodelo || json.anoModelo || json.ano || yearFab);
+            return {
+              provider: "API_PLACAS",
+              costBrl: 0.03,
+              isDemo: false,
+              latencyMs: Date.now() - start,
+              data: {
+                plate: cleanPlate,
+                plateMercosul: mercosul,
+                brand: brand || hintModel?.brand || "Veículo",
+                model: model || hintModel?.model || "Consultado",
+                version: String(json.submodelo || json.SUBMODELO || json.versao || json.VERSAO || model || ""),
+                yearFab: Number.isFinite(yearFab) ? yearFab : 2021,
+                yearModel: Number.isFinite(yearModel) ? yearModel : 2021,
+                color: String(json.cor || json.COR || "Não informada"),
+                fuel: String(json.combustivel || json.COMBUSTIVEL || "Flex"),
+                category: String(json.segmento || json.especie || catalogMatch?.category || "Automóvel"),
+                city: String(json.municipio || json.MUNICIPIO || "Brasil"),
+                uf: String(json.uf || json.UF || hintModel?.uf || "SP").toUpperCase().slice(0, 2),
+                vin: json.chassi ? String(json.chassi) : undefined,
+                engineNumber: json.motor ? String(json.motor) : undefined,
+                fipeCode: fipeObj?.codigo_fipe || catalogMatch?.fipeCode,
+                fipeValueBrl: parsedFipe,
+                fipeHistory: buildFipeHistoryCurve(parsedFipe, catalogMatch?.depreciation12mPct || -6.2),
+                originCountry: String(json.origem || json.procedencia || "Nacional"),
+                source: "API_PLACAS_V3_REAL",
+              },
+            };
+          }
+        }
+      } catch {
+        // Try next endpoint
       }
-    } catch {
-      // Fall through to next provider
     }
   }
 
   // 2) Tenta Simples API real se token configurado
-  const simplesToken = process.env.SIMPLESAPI_TOKEN?.trim();
+  const simplesToken = (process.env.SIMPLES_API_TOKEN || process.env.SIMPLESAPI_TOKEN || "").trim();
   if (simplesToken) {
     try {
       const controller = new AbortController();
@@ -274,7 +341,7 @@ export async function fetchMediumBureauData(
   }
 
   // 2) Conector real Direct Data modular
-  const directDataToken = process.env.DIRECTDATA_TOKEN?.trim();
+  const directDataToken = (process.env.DIRECT_DATA_TOKEN || process.env.DIRECTDATA_TOKEN || "").trim();
   if (directDataToken) {
     try {
       const controller = new AbortController();
@@ -424,7 +491,7 @@ export async function fetchShortBureauData(plate: string): Promise<BureauFetchOu
   const cleanPlate = plate.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const now = new Date().toISOString();
 
-  const directDataToken = process.env.DIRECTDATA_TOKEN?.trim();
+  const directDataToken = (process.env.DIRECT_DATA_TOKEN || process.env.DIRECTDATA_TOKEN || "").trim();
   if (directDataToken) {
     try {
       const controller = new AbortController();

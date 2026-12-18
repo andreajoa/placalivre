@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
+import { fetchApiPlacasLiveBalance } from "@/lib/providers/bureaus";
 import { store } from "@/lib/store";
 
 async function isAuthorizedCron(req: NextRequest): Promise<boolean> {
@@ -15,6 +16,13 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const liveApiPlacas = await fetchApiPlacasLiveBalance();
+  if (liveApiPlacas.ok && liveApiPlacas.balanceBrl !== undefined) {
+    await store.updateBureau("API_PLACAS", {
+      estimatedBalanceBrl: liveApiPlacas.balanceBrl,
+    });
+  }
+
   const bureaus = await store.listBureaus();
   const alerts: string[] = [];
 
@@ -25,5 +33,10 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({ ok: true, checked: bureaus.length, alerts });
+  return NextResponse.json({
+    ok: true,
+    checked: bureaus.length,
+    liveApiPlacas,
+    alerts,
+  });
 }
