@@ -287,7 +287,7 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
     chronicIssues: profile?.chronicIssues || [],
     partsBasket: profile?.partsBasket || [],
     openRecalls: profile?.recalls || [],
-    ownerReviews: profile?.seedOwnerReviews || [],
+    ownerReviews: profile?.sampleReviews || [],
     modelSlug: profile?.slug,
     locatorGuide:
       profile?.locatorGuide ||
