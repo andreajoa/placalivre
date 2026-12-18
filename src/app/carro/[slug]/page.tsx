@@ -260,10 +260,10 @@ export default async function CarroModeloSeoPage(context: {
             </div>
             {m.recalls.length > 0 ? (
               <div className="space-y-2">
-                {m.recalls.map((rc) => (
-                  <div key={rc.campaignCode} className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] p-3 text-xs">
+                {m.recalls.map((rc, idx) => (
+                  <div key={`${rc.year}-${idx}`} className="rounded-lg border border-[#FDE68A] bg-[#FFFBEB] p-3 text-xs">
                     <div className="font-bold text-[#92400E]">
-                      Recall {rc.campaignCode} ({rc.years}) — {rc.component}
+                      Recall {rc.year} (anos {rc.affectedYears}) — {rc.component}
                     </div>
                     <p className="mt-1 text-[#78350F]">{rc.risk}</p>
                   </div>
