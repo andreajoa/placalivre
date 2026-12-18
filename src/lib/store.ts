@@ -937,7 +937,27 @@ function readLocalDb(): LocalDbShape {
       if (!Array.isArray(parsed.affiliateCommissions)) parsed.affiliateCommissions = [];
       if (!Array.isArray(parsed.cartLeads)) parsed.cartLeads = [];
       if (!Array.isArray(parsed.partnerClicks)) parsed.partnerClicks = [];
-      if (!Array.isArray(parsed.verifiedSeals)) parsed.verifiedSeals = [];
+      if (!Array.isArray(parsed.verifiedSeals) || parsed.verifiedSeals.length === 0) {
+        const nowIso = new Date().toISOString();
+        parsed.verifiedSeals = [
+          {
+            code: "PLV-BRA2E19",
+            plate: "BRA2E19",
+            plateMercosul: "BRA2E19",
+            reportId: "demo-bra2e19",
+            dealerName: "Exemplo Loja Verificada PlacaLivre",
+            dealerWhatsapp: "",
+            dealerCity: "São Paulo · SP",
+            vehicleLabel: "Toyota Corolla XEi 2.0 2022",
+            signal: "VERDE",
+            score: 94,
+            fipeValueBrl: 132500,
+            scansCount: 1,
+            createdAt: nowIso,
+            expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+          },
+        ];
+      }
       cachedLocalDb = parsed;
       return cachedLocalDb;
     }
