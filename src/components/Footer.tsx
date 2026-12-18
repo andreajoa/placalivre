@@ -38,6 +38,7 @@ export function Footer() {
         <div>
           <h3 className="mb-3 text-sm font-semibold text-white">Guias de compra</h3>
           <ul className="space-y-2 text-sm text-[#9CA3AF]">
+            <li><Link href="/blog" className="hover:text-white">Blog PlacaLivre</Link></li>
             <li><Link href="/guias" className="hover:text-white">Todos os Guias & Modelos</Link></li>
             <li><Link href="/guias/como-saber-se-o-carro-e-de-leilao-pela-placa" className="hover:text-white">Como saber se é de Leilão</Link></li>
             <li><Link href="/guias/o-que-e-renajud-e-como-consultar-pela-placa" className="hover:text-white">O que é RENAJUD e Gravame</Link></li>
@@ -52,7 +53,7 @@ export function Footer() {
           <p className="text-xs leading-relaxed text-[#9CA3AF]">
             Não exibimos CPF, endereço ou dados pessoais de proprietários, em conformidade com a LGPD. Dados oficiais de FIPE, INMETRO e Recall são públicos; nenhuma consulta online substitui vistoria mecânica presencial.
           </p>
-          <a href="mailto:contato@placalivre.click" className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-emerald-400 hover:underline">
+          <a href="mailto:contato@placalivre.click?subject=Ajuda%20com%20o%20PlacaLivre" className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-emerald-400 hover:underline">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
               <rect x="2" y="4" width="20" height="16" rx="3" />
               <path d="m3 6 9 7 9-7" />
@@ -94,7 +95,7 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10 py-4 text-center text-xs text-[#6B7280]">
-        © {new Date().getFullYear()} PlacaLivre · Inteligência Veicular Brasileira
+        © {new Date().getFullYear()} PlacaLivre · Antes de comprar, PlacaLivre.
       </div>
     </footer>
   );

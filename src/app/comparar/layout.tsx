@@ -3,14 +3,14 @@ import type { Metadata } from "next";
 const base = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, "");
 
 export const metadata: Metadata = {
-  title: "Comparador de Carros Usados e Custo Real Mensal (TCO + IPVA 27 Estados)",
+  title: "Como comparar carros usados pela Tabela FIPE",
   description:
-    "Compare até 3 carros lado a lado com Tabela FIPE, IPVA exato do seu estado (27 UFs), consumo oficial INMETRO, seguro, cesta de peças e problemas crônicos.",
+    "Escolha o modelo, o ano e a versão para comparar o preço de referência de carros usados.",
   alternates: { canonical: `${base}/comparar` },
   openGraph: {
-    title: "Comparador de Carros e Calculadora TCO 27 UFs · PlacaLivre",
+    title: "Comparar carros pela FIPE · PlacaLivre",
     description:
-      "Descubra quanto cada carro realmente custa por mês no seu estado antes de comprar.",
+      "Compare os preços de referência antes de negociar.",
     type: "website",
     locale: "pt_BR",
   },

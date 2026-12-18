@@ -1,6 +1,6 @@
 import { BRAZIL_MODEL_CATALOG } from "@/data/brazil-models";
 import { SEO_GUIDES } from "@/data/seo-guides";
-import { store } from "@/lib/store";
+
 import { HomeClient } from "@/components/HomeClient";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +29,7 @@ const HOME_FAQS = [
 ];
 
 export default async function HomePage() {
-  const settings = await store.getSettings();
+
   const baseUrl = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, "");
 
   const homeLd = {
@@ -63,9 +63,9 @@ export default async function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(homeLd) }}
       />
       <HomeClient
-        featuredModels={BRAZIL_MODEL_CATALOG}
+        featuredModels={BRAZIL_MODEL_CATALOG.map(({brand,model,category,slug})=>({brand,model,category,slug}))}
         totalCatalogCount={BRAZIL_MODEL_CATALOG.length}
-        plans={settings.plans}
+
         topGuides={SEO_GUIDES.slice(0, 6).map((g) => ({
           slug: g.slug,
           title: g.title,

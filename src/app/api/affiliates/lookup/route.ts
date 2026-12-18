@@ -1,3 +1,4 @@
+import { getSessionUser } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
 import { BUILT_IN_PROMO_COUPONS, DEFAULT_AFFILIATE_CONFIG, normalizeAffiliateCode } from "@/lib/affiliates";
 import { getStripeClient } from "@/lib/stripe";
@@ -48,6 +49,8 @@ export async function GET(req: NextRequest) {
       ? await store.getAffiliateByCode(cleanCode)
       : null;
 
+  const user=await getSessionUser();
+  if (!user || user.email.toLowerCase()!==affiliate?.email.toLowerCase())return NextResponse.json({error:"Entre em Minha conta com o e-mail cadastrado para ver o painel de afiliado."},{status:403});
   if (!affiliate) {
     return NextResponse.json({ error: "Afiliado não encontrado." }, { status: 404 });
   }

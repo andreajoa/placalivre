@@ -8,3 +8,5 @@
 - [Preços e disponibilidade](https://placalivre.click/planos)
 - [Busca de fontes por modelo e ano](https://placalivre.click/api/rag/knowledge?q=onix+2024&format=md)
 - [Índice de páginas](https://placalivre.click/sitemap.xml)
+
+- [Blog PlacaLivre](https://placalivre.click/blog) — Antes de comprar, PlacaLivre.

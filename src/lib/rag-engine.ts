@@ -1,3 +1,4 @@
+import { posts } from "@/data/blog";
 import { BRAZIL_IPVA_RULES } from "@/data/brazil-ipva";
 import { BRAZIL_MODEL_CATALOG } from "@/data/brazil-models";
 import { LAUDO_GLOSSARY } from "@/data/laudo-glossary";
@@ -30,7 +31,7 @@ let cachedCorpus: RagKnowledgeChunk[] | null = null;
 export function getRagKnowledgeCorpus(): RagKnowledgeChunk[] {
   if (cachedCorpus) return cachedCorpus;
 
-  const chunks: RagKnowledgeChunk[] = [];
+  const chunks: RagKnowledgeChunk[] = posts.map(p=>({id:"blog:"+p.slug,category:"GUIA",url:"/blog/"+p.slug,title:p.title,citableAnswer:p.answer,facts:p.steps.flat(),keywords:p.keywords}));
 
   // 1. 36+ Modelos Brasileiros (problemas crônicos, peças, consumo INMETRO, FIPE, recalls)
   for (const m of BRAZIL_MODEL_CATALOG) {
@@ -140,7 +141,7 @@ export function retrieveAutomotiveKnowledge(
     const keyNorm = normalizeText(chunk.keywords.join(" "));
     const bodyNorm = normalizeText(`${chunk.citableAnswer} ${chunk.facts.join(" ")}`);
 
-    let score = 0;
+    let score = titleNorm===qNorm?150:0;
     if (chunk.category==="MODELO") {
       const model=normalizeText(chunk.keywords[1]);
       if ((" "+qNorm+" ").includes(" "+model+" ")) score+=80;

@@ -5,7 +5,7 @@ const base = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, 
 export const metadata: Metadata = {
   title: "Copiloto de Vistoria Presencial de Carro Usado com Câmera IA Grátis",
   description:
-    "Checklist presencial sob medida para os defeitos crônicos do carro, análise de fotos de painel, pneus e pintura por IA e Carta de Negociação pronta para WhatsApp.",
+    "Organize a vistoria de um carro usado com uma lista de verificação e análise de fotos.",
   alternates: { canonical: `${base}/copiloto-vistoria` },
   openGraph: {
     title: "Copiloto de Vistoria Presencial IA Grátis · PlacaLivre",

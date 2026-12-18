@@ -1,4 +1,6 @@
+import { getSessionUser } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
+import { store } from "@/lib/store";
 import { z } from "zod";
 import { createStripeConnectOnboardingForAffiliate, getBaseUrl } from "@/lib/stripe";
 
@@ -14,6 +16,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Afiliado inválido." }, { status: 400 });
     }
 
+    const user=await getSessionUser();
+    const affiliate=await store.getAffiliateById(parsed.data.affiliateId);
+    if(!user || !affiliate || affiliate.email.toLowerCase()!==user.email.toLowerCase())return NextResponse.json({error:"Entre com a conta vinculada ao cadastro."},{status:403});
     const baseUrl = getBaseUrl(req.url);
     const result = await createStripeConnectOnboardingForAffiliate(parsed.data.affiliateId, baseUrl);
     if (!result.ok) {

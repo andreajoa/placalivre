@@ -60,7 +60,7 @@ export function Ajuda(){
           <input ref={input} aria-label="Sua pergunta" maxLength={400} value={value} onChange={e=>setValue(e.target.value)} placeholder="Digite sua pergunta" className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 text-base"/>
           <button type="submit" aria-label="Enviar" disabled={!value.trim()||busy} className="rounded-lg bg-emerald-700 p-3 text-white disabled:bg-slate-400"><ArrowUp size={18} weight="bold"/></button>
         </form>
-        <p className="text-center text-xs text-slate-600">Atendimento por e-mail · <a href={"mailto:"+email} className="font-semibold text-emerald-800">{email}</a></p>
+        <p className="text-center text-xs text-slate-600">Atendimento por e-mail · <a href={"mailto:"+email+"?subject=Ajuda%20com%20o%20PlacaLivre"} className="font-semibold text-emerald-800">{email}</a></p>
       </div>
     </section>}
   </aside>
