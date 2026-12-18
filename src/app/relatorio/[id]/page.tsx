@@ -2,17 +2,23 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowsClockwise,
+  CarProfile,
   CheckCircle,
   Copy,
   Database,
+  FileText,
   GasPump,
   LockSimple,
+  MagnifyingGlass,
   Printer,
   ShareNetwork,
+  ShieldCheck,
   ShieldWarning,
+  Star,
+  UsersThree,
   WarningOctagon,
   Wrench,
 } from "@phosphor-icons/react";
@@ -38,6 +44,7 @@ export default function RelatorioPage() {
   const [loading, setLoading] = useState(true);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [itemSearch, setItemSearch] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -54,6 +61,166 @@ export default function RelatorioPage() {
     };
   }, [params.id]);
 
+  // Índice instantâneo para a barra "Pesquisar item na consulta"
+  const searchableItems = useMemo(() => {
+    if (!data) return [];
+    const r = data.payload;
+    const rows: Array<{ section: string; label: string; value: string; anchor: string }> = [
+      {
+        section: "Informações Gerais",
+        label: "Veículo, Ano, Cor e Cidade",
+        value: `${r.basic.brand} ${r.basic.model} ${r.basic.version} ${r.basic.yearFab}/${r.basic.yearModel} · ${r.basic.color} · ${r.basic.city}/${r.basic.uf}`,
+        anchor: "#bloco-gerais",
+      },
+      {
+        section: "Informações Gerais",
+        label: "Tabela FIPE Atual",
+        value: `R$ ${r.basic.fipeValueBrl.toLocaleString("pt-BR")} (Cód. ${r.basic.fipeCode || "N/D"} · variação 12m ${r.depreciation12mPct}%)`,
+        anchor: "#bloco-gerais",
+      },
+      {
+        section: "Informações Gerais",
+        label: `IPVA e Custo Mensal Real (${r.tco.ufName})`,
+        value: `R$ ${r.tco.totalMonthlyCashBrl.toLocaleString("pt-BR")}/mês · IPVA ${r.tco.ipvaRatePct}% (R$ ${r.tco.ipvaAnnualBrl.toLocaleString("pt-BR")}/ano)`,
+        anchor: "#bloco-gerais",
+      },
+      {
+        section: "Identificação",
+        label: "Chassi (VIN) e Localizador",
+        value: `${r.basic.vin || "Sob consulta"} · ${r.locatorGuide}`,
+        anchor: "#bloco-identificacao",
+      },
+      {
+        section: "Mercado e Avaliações",
+        label: "Liquidez de Revenda e Aceitação em Seguro",
+        value: `Liquidez ${r.liquidityScore}/100 · Seguro ${r.insuranceScore}/100`,
+        anchor: "#bloco-mercado",
+      },
+    ];
+
+    if (r.inmetro) {
+      rows.push({
+        section: "Condição Técnica",
+        label: `Consumo Oficial INMETRO (Nota ${r.inmetro.grade})`,
+        value: r.inmetro.electricRangeKm
+          ? `${r.inmetro.electricRangeKm} km autonomia`
+          : `${r.inmetro.cityGasKmL} km/l cidade · ${r.inmetro.highwayGasKmL} km/l estrada`,
+        anchor: "#bloco-tecnica",
+      });
+    }
+
+    if (r.short) {
+      rows.push(
+        {
+          section: "Situação Legal",
+          label: "Roubo e Furto",
+          value: `${r.short.theft.activeAlert ? "ALERTA ATIVO" : "Nada Consta"} — ${r.short.theft.plainNote}`,
+          anchor: "#bloco-legal",
+        },
+        {
+          section: "Situação Legal",
+          label: "Renajud (Bloqueios Judiciais)",
+          value: `${r.short.renajud.hasBlock ? `${r.short.renajud.blocksCount} bloqueio(s)` : "Livre na Justiça"} — ${r.short.renajud.plainNote}`,
+          anchor: "#bloco-legal",
+        },
+        {
+          section: "Situação Legal",
+          label: "Débitos, Multas e IPVA Estadual",
+          value: `R$ ${r.short.debts.totalDebtsBrl.toFixed(2).replace(".", ",")} — ${r.short.debts.plainNote}`,
+          anchor: "#bloco-legal",
+        },
+        {
+          section: "Situação Legal",
+          label: "Restrições Administrativas Detran",
+          value: r.short.adminRestrictions.hasRestriction
+            ? r.short.adminRestrictions.items.join(", ")
+            : "Sem restrições administrativas",
+          anchor: "#bloco-legal",
+        }
+      );
+    }
+
+    if (r.medium) {
+      rows.push(
+        {
+          section: "Situação Legal",
+          label: "Histórico de Leilão e Score",
+          value: `${r.medium.auction.hasAuction ? `Sim (${r.medium.auction.category || "Registrado"} · Score ${r.medium.auction.riskScore})` : "Sem passagem por leilão"} — ${r.medium.auction.plainNote}`,
+          anchor: "#bloco-legal",
+        },
+        {
+          section: "Situação Legal",
+          label: "Indício de Sinistro / Batida / Monta",
+          value: `${r.medium.sinistro.hasSinistro ? r.medium.sinistro.severity || "Registrado" : "Sem sinistro"} — ${r.medium.sinistro.plainNote}`,
+          anchor: "#bloco-legal",
+        },
+        {
+          section: "Situação Legal",
+          label: "Gravame / Financiamento (SNG/B3)",
+          value: `${r.medium.gravame.status} — ${r.medium.gravame.plainNote}`,
+          anchor: "#bloco-legal",
+        },
+        {
+          section: "Situação Legal",
+          label: "Histórico de Proprietários (PF/PJ e UFs)",
+          value: `${r.medium.owners.totalOwners} dono(s) · ${r.medium.owners.hasCompanyOwner ? "Já teve dono PJ/empresa" : "Apenas PF"} · UFs: ${r.medium.owners.statesHistory.join(", ")}`,
+          anchor: "#bloco-legal",
+        },
+        {
+          section: "Condição Técnica",
+          label: "Histórico de Quilometragem (KM)",
+          value:
+            r.medium.kmHistory.length > 0
+              ? `${r.medium.kmTamperingAlert ? "ALERTA DE KM VOLTADA · " : ""}${r.medium.kmHistory.map((k) => `${k.date}: ${k.km.toLocaleString("pt-BR")} km`).join(" → ")}`
+              : "Sem divergência registrada",
+          anchor: "#bloco-legal",
+        }
+      );
+    }
+
+    for (const c of r.chronicIssues) {
+      rows.push({
+        section: "Condição Técnica",
+        label: `Problema Crônico: ${c.title}`,
+        value: `${c.estimatedRepairBrl} — ${c.plainExplanation}`,
+        anchor: "#bloco-tecnica",
+      });
+    }
+
+    for (const rc of r.openRecalls) {
+      rows.push({
+        section: "Condição Técnica",
+        label: `Recall SENATRAN (${rc.year}) — ${rc.component}`,
+        value: `${rc.risk} (anos ${rc.affectedYears})`,
+        anchor: "#bloco-tecnica",
+      });
+    }
+
+    for (const p of r.partsBasket) {
+      rows.push({
+        section: "Condição Técnica",
+        label: `Peça: ${p.name}`,
+        value: `R$ ${p.avgPriceBrl.toLocaleString("pt-BR")} (${p.intervalNote})`,
+        anchor: "#bloco-tecnica",
+      });
+    }
+
+    return rows;
+  }, [data]);
+
+  const searchHits = useMemo(() => {
+    const q = itemSearch.trim().toLowerCase();
+    if (!q) return [];
+    return searchableItems
+      .filter(
+        (it) =>
+          it.label.toLowerCase().includes(q) ||
+          it.value.toLowerCase().includes(q) ||
+          it.section.toLowerCase().includes(q)
+      )
+      .slice(0, 8);
+  }, [itemSearch, searchableItems]);
+
   function copyText(key: string, text: string) {
     navigator.clipboard.writeText(text).catch(() => {});
     setCopiedKey(key);
@@ -63,7 +230,12 @@ export default function RelatorioPage() {
   async function handleRefreshDynamic() {
     if (!data) return;
     setRefreshing(true);
-    trackEvent({ eventType: "CLICK", label: "Atualizar Restrições Hoje", plate: data.plate, path: `/relatorio/${data.id}` });
+    trackEvent({
+      eventType: "CLICK",
+      label: "Atualizar Restrições Hoje",
+      plate: data.plate,
+      path: `/relatorio/${data.id}`,
+    });
     try {
       const res = await fetch("/api/vehicle/consult", {
         method: "POST",
@@ -103,7 +275,10 @@ export default function RelatorioPage() {
       <div className="mx-auto max-w-xl px-4 py-20 text-center">
         <h1 className="font-display text-2xl font-bold text-[#0D1117]">Relatório não encontrado</h1>
         <p className="mt-2 text-sm text-[#4B5563]">Faça uma nova consulta gratuita pela placa.</p>
-        <Link href="/consultar" className="mt-6 inline-block rounded-lg bg-[#059669] px-5 py-2.5 text-sm font-bold text-white">
+        <Link
+          href="/consultar"
+          className="mt-6 inline-block rounded-lg bg-[#059669] px-5 py-2.5 text-sm font-bold text-white"
+        >
           Consultar outra placa
         </Link>
       </div>
@@ -112,6 +287,24 @@ export default function RelatorioPage() {
 
   const r = data.payload;
   const maxFipe = Math.max(...r.basic.fipeHistory.map((h) => h.valueBrl), r.basic.fipeValueBrl);
+
+  const hasLegalIssues = Boolean(
+    r.short?.theft.activeAlert ||
+      r.short?.renajud.hasBlock ||
+      r.short?.adminRestrictions.hasRestriction ||
+      (r.short?.debts.totalDebtsBrl ?? 0) > 0 ||
+      r.medium?.auction.hasAuction ||
+      r.medium?.sinistro.hasSinistro ||
+      r.medium?.gravame.status === "ATIVO" ||
+      r.medium?.kmTamperingAlert
+  );
+
+  const hasTechnicalAlerts =
+    r.openRecalls.length > 0 ||
+    (r.medium?.recallsBureau?.some((rc) => rc.status === "PENDENTE") ?? false) ||
+    r.chronicIssues.some((c) => c.severity === "ALTO");
+
+  const ownerReviews = r.ownerReviews || [];
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
@@ -122,9 +315,9 @@ export default function RelatorioPage() {
             {r.plateMercosul}
           </span>
           <div>
-            <div className="font-display text-lg font-bold text-[#0D1117]">
+            <h1 className="font-display text-lg font-bold text-[#0D1117]">
               {r.basic.brand} {r.basic.model} {r.basic.yearModel}
-            </div>
+            </h1>
             <div className="text-xs text-[#6B7280]">
               {r.basic.version} · {r.basic.color} · {r.basic.city}/{r.basic.uf}
             </div>
@@ -185,6 +378,68 @@ export default function RelatorioPage() {
         fipeBrl={r.basic.fipeValueBrl}
       />
 
+      {/* BARRA "PESQUISAR ITEM NA CONSULTA" + ATALHOS DOS 5 BLOCOS */}
+      <div className="space-y-3 rounded-xl border border-[#E2E6EA] bg-white p-4 no-print">
+        <div className="relative">
+          <MagnifyingGlass
+            size={17}
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#6B7280]"
+          />
+          <input
+            type="text"
+            value={itemSearch}
+            onChange={(e) => setItemSearch(e.target.value)}
+            placeholder="Pesquisar item na consulta (ex.: leilão, sinistro, gravame, renajud, recall, km, chassi, IPVA, peça)..."
+            className="w-full rounded-lg border border-[#D1D5DB] bg-[#F6F7F8] py-2.5 pl-10 pr-4 text-sm text-[#0D1117] focus:border-[#059669] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        {itemSearch.trim() ? (
+          <div className="space-y-2 rounded-lg border border-[#E2E6EA] bg-[#FAFAFB] p-3">
+            {searchHits.length === 0 ? (
+              <p className="text-xs text-[#6B7280]">
+                Nenhum item encontrado para &ldquo;{itemSearch}&rdquo;.
+              </p>
+            ) : (
+              searchHits.map((hit, idx) => (
+                <a
+                  key={idx}
+                  href={hit.anchor}
+                  onClick={() => setItemSearch("")}
+                  className="block rounded-lg border border-[#E2E6EA] bg-white px-3 py-2 text-xs transition hover:border-[#059669]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[#0D1117]">{hit.label}</span>
+                    <span className="rounded bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold text-[#047857]">
+                      {hit.section}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[#4B5563]">{hit.value}</p>
+                </a>
+              ))
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-2 text-xs">
+            {[
+              { href: "#bloco-gerais", label: "1. Informações Gerais" },
+              { href: "#bloco-legal", label: "2. Situação Legal & Restrições" },
+              { href: "#bloco-tecnica", label: "3. Condição Técnica & Recalls" },
+              { href: "#bloco-mercado", label: "4. Opinião do Mercado & Donos" },
+              { href: "#bloco-identificacao", label: "5. Identificação & Negociação" },
+            ].map((nav) => (
+              <a
+                key={nav.href}
+                href={nav.href}
+                className="rounded-lg border border-[#E2E6EA] bg-[#F6F7F8] px-3 py-1.5 font-semibold text-[#374151] transition hover:border-[#059669] hover:text-[#047857]"
+              >
+                {nav.label}
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+
       {/* PRINCIPAIS ALERTAS + CAÇADOR DE FALSOS POSITIVOS */}
       {(r.verdict.topRisks.length > 0 || r.verdict.falsePositiveWarnings.length > 0) && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -227,346 +482,668 @@ export default function RelatorioPage() {
         </div>
       )}
 
-      {/* CAMADA BIRÔ OFICIAL (Leilão, Sinistro, Roubo, Renajud, Gravame, Multas, Proprietários, KM) */}
-      {r.medium || r.short ? (
-        <section className="space-y-4 rounded-xl border border-[#E2E6EA] bg-white p-6 print-card">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-xl font-bold text-[#0D1117]">
-              Dossiê Oficial Jurídico, Leilão, Sinistro & Débitos
-            </h2>
-            <span className="rounded-lg bg-[#ECFDF5] px-2.5 py-1 text-xs font-bold text-[#047857]">
-              {r.tier === "COMPLETE" ? "Dossiê Completo Blindado" : "Checagem Jurídica"}
-            </span>
-          </div>
+      {/* BLOCO 2: SITUAÇÃO LEGAL E RESTRIÇÕES (Leilão, Sinistro, Roubo, Renajud, Gravame, Multas, Proprietários, KM) */}
+      <div id="bloco-legal" className="scroll-mt-20">
+        {r.medium || r.short ? (
+          <section className="space-y-4 rounded-xl border border-[#E2E6EA] bg-white p-6 print-card">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <WarningOctagon size={20} weight="bold" className="text-[#059669]" />
+                <h2 className="font-display text-xl font-bold text-[#0D1117]">
+                  Situação Legal e Restrições (Leilão, Sinistro, Justiça, Débitos e Donos)
+                </h2>
+              </div>
+              <span
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
+                  hasLegalIssues
+                    ? "bg-[#FFFBEB] text-[#B45309]"
+                    : "bg-[#ECFDF5] text-[#047857]"
+                }`}
+              >
+                {hasLegalIssues ? (
+                  <>
+                    <ShieldWarning size={14} weight="fill" /> Pontos de atenção encontrados
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle size={14} weight="fill" /> Sem problemas: Nenhum risco identificado!
+                  </>
+                )}
+              </span>
+            </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {r.short && (
-              <>
-                <div className={`rounded-lg border p-4 ${r.short.theft.activeAlert ? "border-[#DC2626] bg-[#FEF2F2]" : "border-[#E2E6EA]"}`}>
-                  <div className="text-xs font-bold uppercase text-[#6B7280]">Roubo e Furto</div>
-                  <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
-                    {r.short.theft.activeAlert ? "ALERTA ATIVO" : "Nada Consta"}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {r.short && (
+                <>
+                  <div
+                    className={`rounded-lg border p-4 ${
+                      r.short.theft.activeAlert ? "border-[#DC2626] bg-[#FEF2F2]" : "border-[#E2E6EA]"
+                    }`}
+                  >
+                    <div className="text-xs font-bold uppercase text-[#6B7280]">Roubo e Furto</div>
+                    <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
+                      {r.short.theft.activeAlert ? "ALERTA ATIVO" : "Nada Consta"}
+                    </div>
+                    <p className="mt-1 text-xs text-[#4B5563]">{r.short.theft.plainNote}</p>
                   </div>
-                  <p className="mt-1 text-xs text-[#4B5563]">{r.short.theft.plainNote}</p>
-                </div>
 
-                <div className={`rounded-lg border p-4 ${r.short.renajud.hasBlock ? "border-[#DC2626] bg-[#FEF2F2]" : "border-[#E2E6EA]"}`}>
-                  <div className="text-xs font-bold uppercase text-[#6B7280]">Renajud (Justiça)</div>
-                  <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
-                    {r.short.renajud.hasBlock ? `${r.short.renajud.blocksCount} Bloqueio(s) Ativo(s)` : "Livre na Justiça"}
+                  <div
+                    className={`rounded-lg border p-4 ${
+                      r.short.renajud.hasBlock ? "border-[#DC2626] bg-[#FEF2F2]" : "border-[#E2E6EA]"
+                    }`}
+                  >
+                    <div className="text-xs font-bold uppercase text-[#6B7280]">Renajud (Justiça)</div>
+                    <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
+                      {r.short.renajud.hasBlock
+                        ? `${r.short.renajud.blocksCount} Bloqueio(s) Ativo(s)`
+                        : "Livre na Justiça"}
+                    </div>
+                    <p className="mt-1 text-xs text-[#4B5563]">{r.short.renajud.plainNote}</p>
                   </div>
-                  <p className="mt-1 text-xs text-[#4B5563]">{r.short.renajud.plainNote}</p>
-                </div>
 
-                <div className={`rounded-lg border p-4 ${r.short.debts.totalDebtsBrl > 0 ? "border-[#D97706] bg-[#FFFBEB]" : "border-[#E2E6EA]"}`}>
-                  <div className="text-xs font-bold uppercase text-[#6B7280]">Débitos, Multas & IPVA</div>
-                  <div className="mt-1 font-mono text-base font-bold text-[#0D1117]">
-                    R$ {r.short.debts.totalDebtsBrl.toFixed(2).replace(".", ",")}
+                  <div
+                    className={`rounded-lg border p-4 ${
+                      r.short.debts.totalDebtsBrl > 0
+                        ? "border-[#D97706] bg-[#FFFBEB]"
+                        : "border-[#E2E6EA]"
+                    }`}
+                  >
+                    <div className="text-xs font-bold uppercase text-[#6B7280]">
+                      Débitos, Multas & IPVA
+                    </div>
+                    <div className="mt-1 font-mono text-base font-bold text-[#0D1117]">
+                      R$ {r.short.debts.totalDebtsBrl.toFixed(2).replace(".", ",")}
+                    </div>
+                    <p className="mt-1 text-xs text-[#4B5563]">{r.short.debts.plainNote}</p>
                   </div>
-                  <p className="mt-1 text-xs text-[#4B5563]">{r.short.debts.plainNote}</p>
-                </div>
-              </>
-            )}
 
-            {r.medium && (
-              <>
-                <div className={`rounded-lg border p-4 ${r.medium.auction.hasAuction ? "border-[#D97706] bg-[#FFFBEB]" : "border-[#E2E6EA]"}`}>
-                  <div className="text-xs font-bold uppercase text-[#6B7280]">Histórico de Leilão</div>
-                  <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
-                    {r.medium.auction.hasAuction
-                      ? `Sim · ${r.medium.auction.category || "Registrado"} (Score ${r.medium.auction.riskScore})`
-                      : "Sem Passagem por Leilão"}
-                  </div>
-                  <p className="mt-1 text-xs text-[#4B5563]">{r.medium.auction.plainNote}</p>
-                  {r.medium.auction.auctioneer && (
-                    <p className="mt-1 font-mono text-[11px] text-[#6B7280]">
-                      {r.medium.auction.auctioneer} · {r.medium.auction.lotNumber} ({r.medium.auction.date})
+                  <div
+                    className={`rounded-lg border p-4 ${
+                      r.short.adminRestrictions.hasRestriction
+                        ? "border-[#D97706] bg-[#FFFBEB]"
+                        : "border-[#E2E6EA]"
+                    }`}
+                  >
+                    <div className="text-xs font-bold uppercase text-[#6B7280]">
+                      Restrições Administrativas
+                    </div>
+                    <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
+                      {r.short.adminRestrictions.hasRestriction ? "Consta Restrição" : "Nada Consta"}
+                    </div>
+                    <p className="mt-1 text-xs text-[#4B5563]">
+                      {r.short.adminRestrictions.plainNote}
                     </p>
+                  </div>
+                </>
+              )}
+
+              {r.medium && (
+                <>
+                  <div
+                    className={`rounded-lg border p-4 ${
+                      r.medium.auction.hasAuction
+                        ? "border-[#D97706] bg-[#FFFBEB]"
+                        : "border-[#E2E6EA]"
+                    }`}
+                  >
+                    <div className="text-xs font-bold uppercase text-[#6B7280]">
+                      Histórico de Leilão
+                    </div>
+                    <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
+                      {r.medium.auction.hasAuction
+                        ? `Sim · ${r.medium.auction.category || "Registrado"} (Score ${r.medium.auction.riskScore})`
+                        : "Sem Passagem por Leilão"}
+                    </div>
+                    <p className="mt-1 text-xs text-[#4B5563]">{r.medium.auction.plainNote}</p>
+                    {r.medium.auction.auctioneer && (
+                      <p className="mt-1 font-mono text-[11px] text-[#6B7280]">
+                        {r.medium.auction.auctioneer} · {r.medium.auction.lotNumber} (
+                        {r.medium.auction.date})
+                      </p>
+                    )}
+                  </div>
+
+                  <div
+                    className={`rounded-lg border p-4 ${
+                      r.medium.sinistro.hasSinistro
+                        ? "border-[#DC2626] bg-[#FEF2F2]"
+                        : "border-[#E2E6EA]"
+                    }`}
+                  >
+                    <div className="text-xs font-bold uppercase text-[#6B7280]">
+                      Indício de Sinistro / Batida
+                    </div>
+                    <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
+                      {r.medium.sinistro.hasSinistro
+                        ? r.medium.sinistro.severity || "Registrado"
+                        : "Sem Sinistro"}
+                    </div>
+                    <p className="mt-1 text-xs text-[#4B5563]">{r.medium.sinistro.plainNote}</p>
+                  </div>
+
+                  <div
+                    className={`rounded-lg border p-4 ${
+                      r.medium.gravame.status === "ATIVO"
+                        ? "border-[#D97706] bg-[#FFFBEB]"
+                        : "border-[#E2E6EA]"
+                    }`}
+                  >
+                    <div className="text-xs font-bold uppercase text-[#6B7280]">
+                      Gravame (Financiamento)
+                    </div>
+                    <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
+                      {r.medium.gravame.status}
+                    </div>
+                    <p className="mt-1 text-xs text-[#4B5563]">{r.medium.gravame.plainNote}</p>
+                  </div>
+
+                  <div className="rounded-lg border border-[#E2E6EA] p-4">
+                    <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-[#6B7280]">
+                      <UsersThree size={14} weight="bold" className="text-[#059669]" />
+                      Histórico de Proprietários (LGPD)
+                    </div>
+                    <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
+                      {r.medium.owners.totalOwners} proprietário(s) ·{" "}
+                      {r.medium.owners.hasCompanyOwner ? "Teve PJ/Empresa" : "Apenas PF"}
+                    </div>
+                    <p className="mt-1 text-xs text-[#4B5563]">
+                      Estados: {r.medium.owners.statesHistory.join(" → ")} ·{" "}
+                      {r.medium.owners.plainNote}
+                    </p>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Linha do Tempo de KM */}
+            {r.medium && r.medium.kmHistory.length > 0 && (
+              <div
+                className={`rounded-lg border p-4 ${
+                  r.medium.kmTamperingAlert
+                    ? "border-[#DC2626] bg-[#FEF2F2]"
+                    : "border-[#E2E6EA] bg-[#F6F7F8]"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase text-[#0D1117]">
+                    Linha do Tempo de Quilometragem (KM)
+                  </span>
+                  {r.medium.kmTamperingAlert && (
+                    <span className="rounded bg-[#DC2626] px-2 py-0.5 text-[11px] font-bold text-white">
+                      ALERTA DE KM VOLTADA
+                    </span>
                   )}
                 </div>
-
-                <div className={`rounded-lg border p-4 ${r.medium.sinistro.hasSinistro ? "border-[#DC2626] bg-[#FEF2F2]" : "border-[#E2E6EA]"}`}>
-                  <div className="text-xs font-bold uppercase text-[#6B7280]">Indício de Sinistro / Batida</div>
-                  <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
-                    {r.medium.sinistro.hasSinistro ? r.medium.sinistro.severity || "Registrado" : "Sem Sinistro"}
-                  </div>
-                  <p className="mt-1 text-xs text-[#4B5563]">{r.medium.sinistro.plainNote}</p>
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {r.medium.kmHistory.map((k, i) => (
+                    <div
+                      key={i}
+                      className="rounded border border-[#E2E6EA] bg-white px-3 py-2 text-xs"
+                    >
+                      <div className="font-mono font-bold text-[#0D1117]">
+                        {k.km.toLocaleString("pt-BR")} km
+                      </div>
+                      <div className="text-[#6B7280]">
+                        {k.date} · {k.source}
+                      </div>
+                    </div>
+                  ))}
                 </div>
-
-                <div className={`rounded-lg border p-4 ${r.medium.gravame.status === "ATIVO" ? "border-[#D97706] bg-[#FFFBEB]" : "border-[#E2E6EA]"}`}>
-                  <div className="text-xs font-bold uppercase text-[#6B7280]">Gravame (Financiamento)</div>
-                  <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
-                    {r.medium.gravame.status}
-                  </div>
-                  <p className="mt-1 text-xs text-[#4B5563]">{r.medium.gravame.plainNote}</p>
-                </div>
-              </>
+              </div>
             )}
-          </div>
-
-          {/* Linha do Tempo de KM */}
-          {r.medium && r.medium.kmHistory.length > 0 && (
-            <div className={`rounded-lg border p-4 ${r.medium.kmTamperingAlert ? "border-[#DC2626] bg-[#FEF2F2]" : "border-[#E2E6EA] bg-[#F6F7F8]"}`}>
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase text-[#0D1117]">
-                  Linha do Tempo de Quilometragem (KM)
-                </span>
-                {r.medium.kmTamperingAlert && (
-                  <span className="rounded bg-[#DC2626] px-2 py-0.5 text-[11px] font-bold text-white">
-                    ALERTA DE KM VOLTADA
-                  </span>
-                )}
-              </div>
-              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {r.medium.kmHistory.map((k, i) => (
-                  <div key={i} className="rounded bg-white px-3 py-2 text-xs border border-[#E2E6EA]">
-                    <div className="font-mono font-bold text-[#0D1117]">{k.km.toLocaleString("pt-BR")} km</div>
-                    <div className="text-[#6B7280]">{k.date} · {k.source}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </section>
-      ) : (
-        /* PAYWALL TRANSPARENTE PARA DESTRAVAR LEILÃO + SINISTRO + RENAJUD + MULTAS */
-        <section className="rounded-xl border-2 border-[#0D1117] bg-[#0D1117] p-6 text-white no-print">
-          <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
-            <div className="space-y-2 max-w-2xl">
-              <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#059669]/20 px-2.5 py-1 text-xs font-bold text-[#34D399]">
-                <LockSimple size={14} weight="bold" />
-                CAMADA OFICIAL DE BIRÔS (LEILÃO, SINISTRO, RENAJUD, GRAVAME E MULTAS)
-              </div>
-              <h2 className="font-display text-2xl font-bold">
-                Quer saber se a placa {r.plateMercosul} já foi de leilão, bateu ou está bloqueada?
-              </h2>
-              <p className="text-sm text-[#D1D5DB]">
-                Todo o Raio-X abaixo (FIPE, crônicos, peças, TCO, consumo e perguntas) já é 100% grátis. Para puxar os birôs oficiais de Leilão + Sinistro + Renajud + Multas, assine o Clube Caçador por <strong>R$ 49,90/mês</strong> (R$ 15 mais barato que a Olho no Carro!) ou faça avulso no Pix.
-              </p>
-            </div>
-            <div className="flex shrink-0 flex-col gap-2">
-              <Link
-                href={`/planos?destaque=SUB_CACADOR_MENSAL&placa=${r.plate}`}
-                className="rounded-lg bg-[#059669] px-5 py-3 text-center text-sm font-bold text-white hover:bg-[#047857]"
-              >
-                Destravar por R$ 49,90/mês
-              </Link>
-              <Link
-                href={`/planos?destaque=ESSENTIAL_1&placa=${r.plate}`}
-                className="rounded-lg border border-white/25 px-5 py-2.5 text-center text-xs font-semibold text-white hover:bg-white/10"
-              >
-                Só Jurídico (Roubo/Gravame/Renajud) · R$ 24,90
-              </Link>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* FIPE + CURVA 12 MESES + TCO MENSAL */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="rounded-xl border border-[#E2E6EA] bg-white p-6 lg:col-span-6 print-card">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold text-[#0D1117]">Tabela FIPE & Curva 12 Meses</h2>
-            <span className="font-mono text-xs text-[#6B7280]">Cód. {r.basic.fipeCode || "N/D"}</span>
-          </div>
-          <div className="mt-2 font-mono text-3xl font-extrabold text-[#059669]">
-            R$ {r.basic.fipeValueBrl.toLocaleString("pt-BR")}
-          </div>
-          <p className="text-xs text-[#6B7280]">
-            Variação estimada em 12 meses: {r.depreciation12mPct}% · Liquidez: {r.liquidityScore}/100 · Seguro: {r.insuranceScore}/100
-          </p>
-
-          <div className="mt-5 flex items-end gap-2 h-36 pt-4">
-            {r.basic.fipeHistory.map((pt, idx) => {
-              const heightPct = Math.max(25, Math.round((pt.valueBrl / maxFipe) * 100));
-              const isLast = idx === r.basic.fipeHistory.length - 1;
-              return (
-                <div key={pt.month} className="flex flex-1 flex-col items-center gap-1.5">
-                  <span className="font-mono text-[10px] text-[#4B5563]">
-                    {(pt.valueBrl / 1000).toFixed(1)}k
-                  </span>
-                  <div
-                    className={`w-full rounded-t-md ${isLast ? "bg-[#059669]" : "bg-[#CBD5E1]"}`}
-                    style={{ height: `${heightPct}%` }}
-                  />
-                  <span className="text-[10px] font-medium text-[#6B7280]">{pt.month}</span>
+          </section>
+        ) : (
+          /* PAYWALL TRANSPARENTE PARA DESTRAVAR LEILÃO + SINISTRO + RENAJUD + MULTAS */
+          <section className="rounded-xl border-2 border-[#0D1117] bg-[#0D1117] p-6 text-white no-print">
+            <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
+              <div className="max-w-2xl space-y-2">
+                <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#059669]/20 px-2.5 py-1 text-xs font-bold text-[#34D399]">
+                  <LockSimple size={14} weight="bold" />
+                  CAMADA OFICIAL DE BIRÔS (LEILÃO, SINISTRO, RENAJUD, GRAVAME E MULTAS)
                 </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-[#E2E6EA] bg-white p-6 lg:col-span-6 print-card">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold text-[#0D1117]">
-              Quanto custa manter por mês ({r.tco.ufName})
-            </h2>
-            <a
-              href={r.tco.detranUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="text-xs font-semibold text-[#059669] hover:underline"
-            >
-              Detran {r.tco.uf} ↗
-            </a>
-          </div>
-          <div className="mt-2 font-mono text-3xl font-extrabold text-[#0D1117]">
-            R$ {r.tco.totalMonthlyCashBrl.toLocaleString("pt-BR")}
-            <span className="text-sm font-normal text-[#6B7280]">/mês (1.000 km)</span>
-          </div>
-          <p className="text-xs text-[#6B7280]">{r.tco.ipvaExemptReason}</p>
-
-          <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
-            <div className="rounded-lg bg-[#F6F7F8] p-3">
-              <div className="text-[#6B7280]">IPVA {r.tco.uf} ({r.tco.ipvaRatePct}%)</div>
-              <div className="mt-0.5 font-mono text-sm font-bold">
-                R$ {r.tco.ipvaMonthlyBrl.toFixed(0)}/mês (R$ {r.tco.ipvaAnnualBrl.toLocaleString("pt-BR")}/ano)
+                <h2 className="font-display text-2xl font-bold">
+                  Quer saber se a placa {r.plateMercosul} já foi de leilão, bateu ou está bloqueada?
+                </h2>
+                <p className="text-sm text-[#D1D5DB]">
+                  Todo o Raio-X abaixo (FIPE, crônicos, peças, recalls, TCO, consumo e avaliações) já é 100% grátis. Para puxar os birôs oficiais de Leilão + Sinistro + Renajud + Multas, assine o Clube Caçador por <strong>R$ 49,90/mês</strong>, pegue um Combo sem assinatura ou faça só Leilão (R$ 29,90) / Gravame (R$ 12,90).
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-col gap-2">
+                <Link
+                  href={`/planos?destaque=SUB_CACADOR_MENSAL&placa=${r.plate}`}
+                  className="rounded-lg bg-[#059669] px-5 py-3 text-center text-sm font-bold text-white hover:bg-[#047857]"
+                >
+                  Destravar por R$ 49,90/mês
+                </Link>
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    href={`/planos?destaque=AUCTION_1&placa=${r.plate}`}
+                    className="rounded-lg border border-white/25 px-3 py-2 text-center text-[11px] font-semibold text-white hover:bg-white/10"
+                  >
+                    Só Leilão · R$ 29,90
+                  </Link>
+                  <Link
+                    href={`/planos?destaque=GRAVAME_1&placa=${r.plate}`}
+                    className="rounded-lg border border-white/25 px-3 py-2 text-center text-[11px] font-semibold text-white hover:bg-white/10"
+                  >
+                    Só Gravame · R$ 12,90
+                  </Link>
+                </div>
               </div>
             </div>
-            <div className="rounded-lg bg-[#F6F7F8] p-3">
-              <div className="text-[#6B7280]">Combustível / Energia</div>
-              <div className="mt-0.5 font-mono text-sm font-bold">R$ {r.tco.fuelMonthlyBrl.toFixed(0)}/mês</div>
-            </div>
-            <div className="rounded-lg bg-[#F6F7F8] p-3">
-              <div className="text-[#6B7280]">Seguro estimado</div>
-              <div className="mt-0.5 font-mono text-sm font-bold">R$ {r.tco.insuranceMonthlyBrl.toFixed(0)}/mês</div>
-            </div>
-            <div className="rounded-lg bg-[#F6F7F8] p-3">
-              <div className="text-[#6B7280]">Manutenção preventiva</div>
-              <div className="mt-0.5 font-mono text-sm font-bold">R$ {r.tco.maintenanceMonthlyBrl.toFixed(0)}/mês</div>
-            </div>
-          </div>
-        </div>
+          </section>
+        )}
       </div>
 
-      {/* PROBLEMAS CRÔNICOS + CESTA DE PEÇAS + INMETRO + CHASSI */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="space-y-4 rounded-xl border border-[#E2E6EA] bg-white p-6 lg:col-span-7 print-card">
+      {/* BLOCO 1: INFORMAÇÕES GERAIS (FIPE + CURVA 12M + TCO MENSAL + FICHA TÉCNICA) */}
+      <section id="bloco-gerais" className="scroll-mt-20 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Wrench size={20} weight="bold" className="text-[#059669]" />
-            <h2 className="font-display text-lg font-bold text-[#0D1117]">
-              Pontos Crônicos Conhecidos do {r.basic.model}
+            <CarProfile size={20} weight="bold" className="text-[#059669]" />
+            <h2 className="font-display text-xl font-bold text-[#0D1117]">
+              Informações Gerais do Veículo, FIPE e Custo Mensal
             </h2>
           </div>
-          {r.chronicIssues.length === 0 ? (
-            <p className="text-sm text-[#4B5563]">
-              Nenhum problema crônico grave catalogado para este modelo — siga a revisão preventiva normal.
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#047857]">
+            <CheckCircle size={13} weight="fill" /> Dados FIPE e IPVA atualizados
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="rounded-xl border border-[#E2E6EA] bg-white p-6 lg:col-span-6 print-card">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-lg font-bold text-[#0D1117]">
+                Tabela FIPE & Curva 12 Meses
+              </h3>
+              <span className="font-mono text-xs text-[#6B7280]">
+                Cód. {r.basic.fipeCode || "N/D"}
+              </span>
+            </div>
+            <div className="mt-2 font-mono text-3xl font-extrabold text-[#059669]">
+              R$ {r.basic.fipeValueBrl.toLocaleString("pt-BR")}
+            </div>
+            <p className="text-xs text-[#6B7280]">
+              Variação estimada em 12 meses: {r.depreciation12mPct}% · Liquidez:{" "}
+              {r.liquidityScore}/100 · Seguro: {r.insuranceScore}/100
             </p>
-          ) : (
-            <div className="space-y-3">
-              {r.chronicIssues.map((c, i) => (
-                <div key={i} className="rounded-lg border border-[#E2E6EA] p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-sm font-bold text-[#0D1117]">{c.title}</span>
-                    <span className="rounded bg-[#F3F4F6] px-2 py-0.5 font-mono text-[11px] font-semibold">
-                      {c.estimatedRepairBrl}
+
+            <div className="mt-5 flex h-36 items-end gap-2 pt-4">
+              {r.basic.fipeHistory.map((pt, idx) => {
+                const heightPct = Math.max(25, Math.round((pt.valueBrl / maxFipe) * 100));
+                const isLast = idx === r.basic.fipeHistory.length - 1;
+                return (
+                  <div key={pt.month} className="flex flex-1 flex-col items-center gap-1.5">
+                    <span className="font-mono text-[10px] text-[#4B5563]">
+                      {(pt.valueBrl / 1000).toFixed(1)}k
+                    </span>
+                    <div
+                      className={`w-full rounded-t-md ${isLast ? "bg-[#059669]" : "bg-[#CBD5E1]"}`}
+                      style={{ height: `${heightPct}%` }}
+                    />
+                    <span className="text-[10px] font-medium text-[#6B7280]">{pt.month}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#E2E6EA] bg-white p-6 lg:col-span-6 print-card">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-lg font-bold text-[#0D1117]">
+                Quanto custa manter por mês ({r.tco.ufName})
+              </h3>
+              <Link
+                href="/crlv-debitos"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#059669] hover:underline"
+              >
+                <FileText size={13} weight="bold" /> CRLV & Débitos {r.tco.uf}
+              </Link>
+            </div>
+            <div className="mt-2 font-mono text-3xl font-extrabold text-[#0D1117]">
+              R$ {r.tco.totalMonthlyCashBrl.toLocaleString("pt-BR")}
+              <span className="text-sm font-normal text-[#6B7280]">/mês (1.000 km)</span>
+            </div>
+            <p className="text-xs text-[#6B7280]">{r.tco.ipvaExemptReason}</p>
+
+            <div className="mt-4 grid grid-cols-2 gap-2.5 text-xs">
+              <div className="rounded-lg bg-[#F6F7F8] p-3">
+                <div className="text-[#6B7280]">
+                  IPVA {r.tco.uf} ({r.tco.ipvaRatePct}%)
+                </div>
+                <div className="mt-0.5 font-mono text-sm font-bold">
+                  R$ {r.tco.ipvaMonthlyBrl.toFixed(0)}/mês (R${" "}
+                  {r.tco.ipvaAnnualBrl.toLocaleString("pt-BR")}/ano)
+                </div>
+              </div>
+              <div className="rounded-lg bg-[#F6F7F8] p-3">
+                <div className="text-[#6B7280]">Combustível / Energia</div>
+                <div className="mt-0.5 font-mono text-sm font-bold">
+                  R$ {r.tco.fuelMonthlyBrl.toFixed(0)}/mês
+                </div>
+              </div>
+              <div className="rounded-lg bg-[#F6F7F8] p-3">
+                <div className="text-[#6B7280]">Seguro estimado</div>
+                <div className="mt-0.5 font-mono text-sm font-bold">
+                  R$ {r.tco.insuranceMonthlyBrl.toFixed(0)}/mês
+                </div>
+              </div>
+              <div className="rounded-lg bg-[#F6F7F8] p-3">
+                <div className="text-[#6B7280]">Manutenção preventiva</div>
+                <div className="mt-0.5 font-mono text-sm font-bold">
+                  R$ {r.tco.maintenanceMonthlyBrl.toFixed(0)}/mês
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* BLOCO 3: CONDIÇÃO TÉCNICA, RECALLS SENATRAN, CRÔNICOS E PEÇAS */}
+      <section id="bloco-tecnica" className="scroll-mt-20 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ShieldCheck size={20} weight="bold" className="text-[#059669]" />
+            <h2 className="font-display text-xl font-bold text-[#0D1117]">
+              Condição Técnica, Recalls SENATRAN, Crônicos e Peças
+            </h2>
+          </div>
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-bold ${
+              hasTechnicalAlerts
+                ? "bg-[#FFFBEB] text-[#B45309]"
+                : "bg-[#ECFDF5] text-[#047857]"
+            }`}
+          >
+            {hasTechnicalAlerts ? (
+              <>
+                <ShieldWarning size={13} weight="fill" /> Checar pontos preventivos na vistoria
+              </>
+            ) : (
+              <>
+                <CheckCircle size={13} weight="fill" /> Sem alertas crônicos graves
+              </>
+            )}
+          </span>
+        </div>
+
+        {/* Recalls SENATRAN + Birô */}
+        {(r.openRecalls.length > 0 || (r.medium?.recallsBureau?.length ?? 0) > 0) && (
+          <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-5 print-card">
+            <h3 className="font-display text-base font-bold text-[#92400E]">
+              Campanhas de Recall Conhecidas (SENATRAN) — Reparo Gratuito na Concessionária
+            </h3>
+            <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+              {r.openRecalls.map((rc, idx) => (
+                <div key={idx} className="rounded-lg border border-[#FDE68A] bg-white p-3 text-xs">
+                  <div className="font-bold text-[#0D1117]">
+                    Recall {rc.year} (anos {rc.affectedYears}) — {rc.component}
+                  </div>
+                  <p className="mt-1 text-[#4B5563]">{rc.risk}</p>
+                </div>
+              ))}
+              {r.medium?.recallsBureau?.map((rb, idx) => (
+                <div key={`b-${idx}`} className="rounded-lg border border-[#FDE68A] bg-white p-3 text-xs">
+                  <div className="flex items-center justify-between gap-2 font-bold text-[#0D1117]">
+                    <span>
+                      {rb.code} — {rb.component}
+                    </span>
+                    <span
+                      className={`rounded px-1.5 py-0.5 text-[10px] ${
+                        rb.status === "PENDENTE"
+                          ? "bg-[#FEE2E2] text-[#991B1B]"
+                          : "bg-[#ECFDF5] text-[#047857]"
+                      }`}
+                    >
+                      {rb.status}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-xs text-[#4B5563]">{c.plainExplanation}</p>
-                  <p className="mt-1.5 text-xs font-semibold text-[#047857]">
-                    Como testar na hora: <span className="font-normal text-[#374151]">{c.howToCheck}</span>
-                  </p>
+                  <p className="mt-1 text-[#6B7280]">Data da campanha: {rb.date}</p>
                 </div>
               ))}
             </div>
-          )}
-        </div>
-
-        <div className="space-y-5 rounded-xl border border-[#E2E6EA] bg-white p-6 lg:col-span-5 print-card">
-          <div>
-            <div className="flex items-center gap-2">
-              <GasPump size={18} weight="bold" className="text-[#059669]" />
-              <h2 className="font-display text-lg font-bold text-[#0D1117]">Ficha, Consumo & Chassi</h2>
-            </div>
-            <dl className="mt-3 space-y-2 text-xs">
-              <div className="flex justify-between border-b border-[#F3F4F6] pb-1.5">
-                <dt className="text-[#6B7280]">Chassi (VIN)</dt>
-                <dd className="font-mono font-bold text-[#0D1117]">{r.basic.vin || "Disponível no Dossiê"}</dd>
-              </div>
-              {r.vinDecoded?.valid && (
-                <div className="flex justify-between border-b border-[#F3F4F6] pb-1.5">
-                  <dt className="text-[#6B7280]">Fábrica / Origem</dt>
-                  <dd className="font-semibold text-[#0D1117]">{r.vinDecoded.manufacturer}</dd>
-                </div>
-              )}
-              {r.inmetro && (
-                <div className="flex justify-between border-b border-[#F3F4F6] pb-1.5">
-                  <dt className="text-[#6B7280]">Consumo INMETRO (Nota {r.inmetro.grade})</dt>
-                  <dd className="font-mono font-bold text-[#059669]">
-                    {r.inmetro.electricRangeKm
-                      ? `${r.inmetro.electricRangeKm} km autonomia`
-                      : `${r.inmetro.cityGasKmL} cid / ${r.inmetro.highwayGasKmL} est`}
-                  </dd>
-                </div>
-              )}
-              <div className="pt-1">
-                <dt className="font-semibold text-[#0D1117]">Onde conferir o chassi e motor:</dt>
-                <dd className="mt-0.5 text-[#4B5563]">{r.locatorGuide}</dd>
-              </div>
-            </dl>
           </div>
+        )}
 
-          {r.partsBasket.length > 0 && (
-            <div className="border-t border-[#E2E6EA] pt-4">
-              <h3 className="mb-2.5 text-sm font-bold text-[#0D1117]">Cesta de Peças Principais</h3>
-              <div className="space-y-1.5 text-xs">
-                {r.partsBasket.slice(0, 5).map((p, idx) => (
-                  <div key={idx} className="flex justify-between">
-                    <span className="text-[#4B5563]">{p.name}</span>
-                    <span className="font-mono font-bold text-[#0D1117]">R$ {p.avgPriceBrl.toLocaleString("pt-BR")}</span>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="space-y-4 rounded-xl border border-[#E2E6EA] bg-white p-6 lg:col-span-7 print-card">
+            <div className="flex items-center gap-2">
+              <Wrench size={18} weight="bold" className="text-[#059669]" />
+              <h3 className="font-display text-lg font-bold text-[#0D1117]">
+                Pontos Crônicos Conhecidos do {r.basic.model}
+              </h3>
+            </div>
+            {r.chronicIssues.length === 0 ? (
+              <p className="text-sm text-[#4B5563]">
+                Nenhum problema crônico grave catalogado para este modelo — siga a revisão preventiva normal.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {r.chronicIssues.map((c, i) => (
+                  <div key={i} className="rounded-lg border border-[#E2E6EA] p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-[#0D1117]">{c.title}</span>
+                      <span className="rounded bg-[#F3F4F6] px-2 py-0.5 font-mono text-[11px] font-semibold">
+                        {c.estimatedRepairBrl}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-xs text-[#4B5563]">{c.plainExplanation}</p>
+                    <p className="mt-1.5 text-xs font-semibold text-[#047857]">
+                      Como testar na hora:{" "}
+                      <span className="font-normal text-[#374151]">{c.howToCheck}</span>
+                    </p>
                   </div>
                 ))}
               </div>
+            )}
+          </div>
+
+          <div className="space-y-5 rounded-xl border border-[#E2E6EA] bg-white p-6 lg:col-span-5 print-card">
+            <div>
+              <div className="flex items-center gap-2">
+                <GasPump size={18} weight="bold" className="text-[#059669]" />
+                <h3 className="font-display text-lg font-bold text-[#0D1117]">
+                  Consumo INMETRO & Ficha Técnica
+                </h3>
+              </div>
+              <dl className="mt-3 space-y-2 text-xs">
+                {r.specs && (
+                  <>
+                    <div className="flex justify-between border-b border-[#F3F4F6] pb-1.5">
+                      <dt className="text-[#6B7280]">Motor / Potência</dt>
+                      <dd className="font-semibold text-[#0D1117]">
+                        {r.specs.engine} ({r.specs.powerHp})
+                      </dd>
+                    </div>
+                    <div className="flex justify-between border-b border-[#F3F4F6] pb-1.5">
+                      <dt className="text-[#6B7280]">Câmbio</dt>
+                      <dd className="font-semibold text-[#0D1117]">{r.specs.transmission}</dd>
+                    </div>
+                  </>
+                )}
+                {r.inmetro && (
+                  <div className="flex justify-between border-b border-[#F3F4F6] pb-1.5">
+                    <dt className="text-[#6B7280]">Consumo INMETRO (Nota {r.inmetro.grade})</dt>
+                    <dd className="font-mono font-bold text-[#059669]">
+                      {r.inmetro.electricRangeKm
+                        ? `${r.inmetro.electricRangeKm} km autonomia`
+                        : `${r.inmetro.cityGasKmL} cid / ${r.inmetro.highwayGasKmL} est`}
+                    </dd>
+                  </div>
+                )}
+              </dl>
             </div>
-          )}
-        </div>
-      </div>
 
-      {/* PERGUNTAS AO VENDEDOR + CARTA DE NEGOCIAÇÃO WHATSAPP */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 print-card">
-        <div className="rounded-xl border border-[#E2E6EA] bg-white p-6 lg:col-span-6">
-          <h2 className="font-display text-lg font-bold text-[#0D1117]">
-            Perguntas prontas para mandar ao vendedor
-          </h2>
-          <ul className="mt-3 space-y-2.5 text-sm text-[#374151]">
-            {r.verdict.questionsForSeller.map((q, idx) => (
-              <li key={idx} className="flex items-start gap-2.5">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#ECFDF5] font-mono text-xs font-bold text-[#047857]">
-                  {idx + 1}
-                </span>
-                <span>{q}</span>
-              </li>
-            ))}
-          </ul>
+            {r.partsBasket.length > 0 && (
+              <div className="border-t border-[#E2E6EA] pt-4">
+                <h4 className="mb-2.5 text-sm font-bold text-[#0D1117]">
+                  Cesta Real de Peças Principais
+                </h4>
+                <div className="space-y-1.5 text-xs">
+                  {r.partsBasket.slice(0, 6).map((p, idx) => (
+                    <div key={idx} className="flex justify-between gap-2">
+                      <span className="text-[#4B5563]">{p.name}</span>
+                      <span className="shrink-0 font-mono font-bold text-[#0D1117]">
+                        R$ {p.avgPriceBrl.toLocaleString("pt-BR")}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
+      </section>
 
-        <div className="flex flex-col justify-between rounded-xl border border-[#E2E6EA] bg-white p-6 lg:col-span-6">
-          <div>
-            <h2 className="font-display text-lg font-bold text-[#0D1117]">
-              Mensagem pronta de negociação (WhatsApp)
+      {/* BLOCO 4: OPINIÃO DO MERCADO E AVALIAÇÕES REAIS DE DONOS */}
+      <section
+        id="bloco-mercado"
+        className="scroll-mt-20 space-y-4 rounded-xl border border-[#E2E6EA] bg-white p-6 print-card"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Star size={20} weight="fill" className="text-[#D97706]" />
+            <h2 className="font-display text-xl font-bold text-[#0D1117]">
+              Opinião do Mercado & Avaliações de Donos
             </h2>
-            <div className="mt-3 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] p-4 text-sm leading-relaxed text-[#065F46]">
-              {r.verdict.negotiationScript}
-            </div>
           </div>
-          <div className="mt-4 flex flex-wrap gap-2 no-print">
-            <button
-              type="button"
-              onClick={() => copyText("script", r.verdict.negotiationScript)}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#059669] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#047857]"
-            >
-              <Copy size={15} weight="bold" />
-              {copiedKey === "script" ? "Mensagem copiada!" : "Copiar mensagem de negociação"}
-            </button>
-            <Link
-              href={`/copiloto-vistoria?placa=${r.plate}`}
-              className="inline-flex items-center gap-2 rounded-lg border border-[#0D1117] px-4 py-2.5 text-xs font-bold text-[#0D1117] hover:bg-[#0D1117] hover:text-white"
-            >
-              Ir para Vistoria Presencial
-            </Link>
+          <span className="rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#047857]">
+            Liquidez {r.liquidityScore}/100 · Seguro {r.insuranceScore}/100
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="rounded-lg bg-[#F6F7F8] p-4">
+            <div className="text-xs text-[#6B7280]">Velocidade de Revenda (Liquidez)</div>
+            <div className="mt-1 font-mono text-2xl font-extrabold text-[#059669]">
+              {r.liquidityScore}/100
+            </div>
+            <p className="mt-1 text-xs text-[#4B5563]">
+              {r.liquidityScore >= 85
+                ? "Alta procura — vende rápido quando bem cuidado."
+                : "Liquidez moderada — negocie preço abaixo da tabela."}
+            </p>
+          </div>
+          <div className="rounded-lg bg-[#F6F7F8] p-4">
+            <div className="text-xs text-[#6B7280]">Aceitação nas Seguradoras</div>
+            <div className="mt-1 font-mono text-2xl font-extrabold text-[#0D1117]">
+              {r.insuranceScore}/100
+            </div>
+            <p className="mt-1 text-xs text-[#4B5563]">
+              {r.medium?.auction.hasAuction || r.medium?.sinistro.hasSinistro
+                ? "Atenção: passagem por leilão/sinistro exige cotação prévia."
+                : "Boa aceitação padrão na maioria das seguradoras."}
+            </p>
+          </div>
+          <div className="rounded-lg bg-[#F6F7F8] p-4">
+            <div className="text-xs text-[#6B7280]">Desvalorização Média (12 meses)</div>
+            <div className="mt-1 font-mono text-2xl font-extrabold text-[#0D1117]">
+              {r.depreciation12mPct}%
+            </div>
+            <p className="mt-1 text-xs text-[#4B5563]">
+              Baseada na curva histórica recente da Tabela FIPE.
+            </p>
           </div>
         </div>
-      </div>
+
+        {ownerReviews.length > 0 && (
+          <div className="grid grid-cols-1 gap-4 pt-2 md:grid-cols-2">
+            {ownerReviews.map((rev, idx) => (
+              <div key={idx} className="rounded-lg border border-[#E2E6EA] p-4 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-[#0D1117]">
+                    {rev.authorName} · {r.basic.model} {rev.year} ({rev.kmDriven.toLocaleString("pt-BR")} km)
+                  </span>
+                  <span className="rounded bg-[#FFFBEB] px-2 py-0.5 font-mono font-bold text-[#B45309]">
+                    ★ {rev.rating.toFixed(1)}
+                  </span>
+                </div>
+                <p className="mt-2 text-[#065F46]">
+                  <strong>Pontos positivos:</strong> {rev.pros}
+                </p>
+                <p className="mt-1 text-[#92400E]">
+                  <strong>Pontos de atenção:</strong> {rev.cons}
+                </p>
+                <div className="mt-2 font-mono text-[11px] text-[#6B7280]">
+                  Gasto médio reportado: R$ {rev.maintenanceCostMonthly}/mês em manutenção
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* BLOCO 5: FERRAMENTAS DE IDENTIFICAÇÃO + PERGUNTAS + CARTA DE NEGOCIAÇÃO */}
+      <section id="bloco-identificacao" className="scroll-mt-20 space-y-5">
+        <div className="rounded-xl border border-[#E2E6EA] bg-white p-6 print-card">
+          <h2 className="font-display text-xl font-bold text-[#0D1117]">
+            Ferramentas de Identificação (Chassi VIN & Localizador de Gravações)
+          </h2>
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3 text-xs">
+            <div className="rounded-lg bg-[#F6F7F8] p-4">
+              <div className="text-[#6B7280]">Chassi (VIN)</div>
+              <div className="mt-1 font-mono text-sm font-bold text-[#0D1117]">
+                {r.basic.vin || "Disponível no Dossiê BIN/Completo"}
+              </div>
+              {r.vinDecoded?.valid && (
+                <div className="mt-1 text-[#047857]">
+                  {r.vinDecoded.manufacturer} ({r.vinDecoded.country})
+                </div>
+              )}
+            </div>
+            <div className="rounded-lg bg-[#F6F7F8] p-4 md:col-span-2">
+              <div className="font-bold text-[#0D1117]">
+                Onde conferir o número do chassi e motor presencialmente:
+              </div>
+              <p className="mt-1 leading-relaxed text-[#4B5563]">{r.locatorGuide}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 print-card">
+          <div className="rounded-xl border border-[#E2E6EA] bg-white p-6 lg:col-span-6">
+            <h3 className="font-display text-lg font-bold text-[#0D1117]">
+              Perguntas prontas para mandar ao vendedor
+            </h3>
+            <ul className="mt-3 space-y-2.5 text-sm text-[#374151]">
+              {r.verdict.questionsForSeller.map((q, idx) => (
+                <li key={idx} className="flex items-start gap-2.5">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#ECFDF5] font-mono text-xs font-bold text-[#047857]">
+                    {idx + 1}
+                  </span>
+                  <span>{q}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="flex flex-col justify-between rounded-xl border border-[#E2E6EA] bg-white p-6 lg:col-span-6">
+            <div>
+              <h3 className="font-display text-lg font-bold text-[#0D1117]">
+                Mensagem pronta de negociação (WhatsApp)
+              </h3>
+              <div className="mt-3 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] p-4 text-sm leading-relaxed text-[#065F46]">
+                {r.verdict.negotiationScript}
+              </div>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2 no-print">
+              <button
+                type="button"
+                onClick={() => copyText("script", r.verdict.negotiationScript)}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#059669] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#047857]"
+              >
+                <Copy size={15} weight="bold" />
+                {copiedKey === "script" ? "Mensagem copiada!" : "Copiar mensagem de negociação"}
+              </button>
+              <Link
+                href={`/copiloto-vistoria?placa=${r.plate}`}
+                className="inline-flex items-center gap-2 rounded-lg border border-[#0D1117] px-4 py-2.5 text-xs font-bold text-[#0D1117] hover:bg-[#0D1117] hover:text-white"
+              >
+                Ir para Vistoria Presencial
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

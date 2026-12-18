@@ -7,7 +7,17 @@ import { store } from "@/lib/store";
 
 const consultSchema = z.object({
   plate: z.string().min(6).max(10),
-  tier: z.enum(["FREE_XRAY", "ESSENTIAL", "COMPLETE", "REFRESH_DYNAMIC"]).default("FREE_XRAY"),
+  tier: z
+    .enum([
+      "FREE_XRAY",
+      "BIN_ONLY",
+      "GRAVAME_ONLY",
+      "AUCTION_ONLY",
+      "ESSENTIAL",
+      "COMPLETE",
+      "REFRESH_DYNAMIC",
+    ])
+    .default("FREE_XRAY"),
   askingPriceBrl: z.number().positive().optional(),
   askingKm: z.number().nonnegative().optional(),
   ufOverride: z.string().length(2).optional(),
@@ -65,7 +75,11 @@ export async function POST(req: NextRequest) {
           await store.updateUser(user.id, { completeCredits: user.completeCredits - 1 });
           authorized = true;
         } else if (
-          (parsed.data.tier === "ESSENTIAL" || parsed.data.tier === "REFRESH_DYNAMIC") &&
+          (parsed.data.tier === "ESSENTIAL" ||
+            parsed.data.tier === "BIN_ONLY" ||
+            parsed.data.tier === "GRAVAME_ONLY" ||
+            parsed.data.tier === "AUCTION_ONLY" ||
+            parsed.data.tier === "REFRESH_DYNAMIC") &&
           (user.essentialCredits > 0 || user.completeCredits > 0)
         ) {
           if (user.essentialCredits > 0) {
@@ -78,11 +92,21 @@ export async function POST(req: NextRequest) {
       }
 
       if (!authorized) {
+        const recommendedProduct =
+          parsed.data.tier === "BIN_ONLY"
+            ? "BIN_1"
+            : parsed.data.tier === "GRAVAME_ONLY"
+              ? "GRAVAME_1"
+              : parsed.data.tier === "AUCTION_ONLY"
+                ? "AUCTION_1"
+                : parsed.data.tier === "ESSENTIAL"
+                  ? "ESSENTIAL_1"
+                  : "SUB_CACADOR_MENSAL";
         return NextResponse.json(
           {
-            error: "Esta camada consulta bases oficiais pagas (Leilão, Sinistro, Renajud e Gravame). Assine o Clube Caçador (R$ 49,90/mês) ou faça avulso com Pix.",
+            error: "Esta camada consulta bases oficiais pagas (Leilão, Sinistro, Renajud e Gravame). Assine o Clube Caçador (R$ 49,90/mês), pegue um Combo que nunca expira ou escolha a consulta avulsa no Pix.",
             requiresPayment: true,
-            recommendedProduct: parsed.data.tier === "ESSENTIAL" ? "ESSENTIAL_1" : "SUB_CACADOR_MENSAL",
+            recommendedProduct,
           },
           { status: 402 }
         );

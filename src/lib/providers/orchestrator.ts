@@ -113,8 +113,12 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
 
   const needsPaidShort =
     input.tier === "ESSENTIAL" || input.tier === "COMPLETE" || input.tier === "REFRESH_DYNAMIC";
-  const needsPaidMedium = input.tier === "ESSENTIAL" || input.tier === "COMPLETE";
-  const needsAuctionAndSinistro = input.tier === "COMPLETE";
+  const needsPaidMedium =
+    input.tier === "GRAVAME_ONLY" ||
+    input.tier === "AUCTION_ONLY" ||
+    input.tier === "ESSENTIAL" ||
+    input.tier === "COMPLETE";
+  const needsAuctionAndSinistro = input.tier === "AUCTION_ONLY" || input.tier === "COMPLETE";
 
   if (needsPaidMedium) {
     const canReuseMedium =
@@ -283,6 +287,8 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
     chronicIssues: profile?.chronicIssues || [],
     partsBasket: profile?.partsBasket || [],
     openRecalls: profile?.recalls || [],
+    ownerReviews: profile?.seedOwnerReviews || [],
+    modelSlug: profile?.slug,
     locatorGuide:
       profile?.locatorGuide ||
       "Chassi: assoalho sob o banco dianteiro direito ou painel corta-fogo no cofre do motor. Confira também etiquetas na coluna B e gravação nos vidros.",

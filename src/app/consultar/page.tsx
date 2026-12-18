@@ -58,7 +58,9 @@ function ConsultarInner() {
   const [uf, setUf] = useState("SP");
   const [askingPrice, setAskingPrice] = useState("");
   const [askingKm, setAskingKm] = useState("");
-  const [tier, setTier] = useState<"FREE_XRAY" | "ESSENTIAL" | "COMPLETE">("FREE_XRAY");
+  const [tier, setTier] = useState<
+    "FREE_XRAY" | "BIN_ONLY" | "GRAVAME_ONLY" | "AUCTION_ONLY" | "ESSENTIAL" | "COMPLETE"
+  >("FREE_XRAY");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [needsPaymentCode, setNeedsPaymentCode] = useState<string | null>(null);
@@ -79,7 +81,13 @@ function ConsultarInner() {
 
   async function runConsultation(
     targetPlate: string,
-    targetTier: "FREE_XRAY" | "ESSENTIAL" | "COMPLETE" = tier,
+    targetTier:
+      | "FREE_XRAY"
+      | "BIN_ONLY"
+      | "GRAVAME_ONLY"
+      | "AUCTION_ONLY"
+      | "ESSENTIAL"
+      | "COMPLETE" = tier,
     orderIdOverride?: string
   ) {
     setLoading(true);
@@ -251,9 +259,15 @@ function ConsultarInner() {
             submitLabel={
               tier === "FREE_XRAY"
                 ? "Puxar Raio-X Grátis"
-                : tier === "ESSENTIAL"
-                  ? "Gerar Checagem Jurídica"
-                  : "Gerar Dossiê Completo"
+                : tier === "BIN_ONLY"
+                  ? "Consultar BIN Oficial (R$ 9,90)"
+                  : tier === "GRAVAME_ONLY"
+                    ? "Consultar Gravame (R$ 12,90)"
+                    : tier === "AUCTION_ONLY"
+                      ? "Consultar Leilão + Dados (R$ 29,90)"
+                      : tier === "ESSENTIAL"
+                        ? "Gerar Checagem Jurídica (R$ 24,90)"
+                        : "Gerar Dossiê Completo"
             }
           />
 
@@ -264,12 +278,25 @@ function ConsultarInner() {
               </label>
               <select
                 value={tier}
-                onChange={(e) => setTier(e.target.value as "FREE_XRAY" | "ESSENTIAL" | "COMPLETE")}
+                onChange={(e) =>
+                  setTier(
+                    e.target.value as
+                      | "FREE_XRAY"
+                      | "BIN_ONLY"
+                      | "GRAVAME_ONLY"
+                      | "AUCTION_ONLY"
+                      | "ESSENTIAL"
+                      | "COMPLETE"
+                  )
+                }
                 className="w-full rounded-lg border border-[#D1D5DB] bg-white px-3 py-2.5 text-sm font-medium text-[#0D1117]"
               >
                 <option value="FREE_XRAY">Raio-X Inteligente — R$ 0,00 (Grátis)</option>
-                <option value="ESSENTIAL">Checagem Jurídica (Usa crédito / R$ 24,90)</option>
-                <option value="COMPLETE">Dossiê Completo Blindado (Assinatura / R$ 54,90)</option>
+                <option value="BIN_ONLY">Dados Cadastrais Oficiais BIN (R$ 9,90)</option>
+                <option value="GRAVAME_ONLY">Só Gravame / Financiamento (R$ 12,90)</option>
+                <option value="ESSENTIAL">Checagem Jurídica Completa (R$ 24,90)</option>
+                <option value="AUCTION_ONLY">Leilão + Dados do Veículo (R$ 29,90)</option>
+                <option value="COMPLETE">Dossiê Completo Blindado (Clube R$ 49,90 / Avulso R$ 54,90)</option>
               </select>
             </div>
             <div>

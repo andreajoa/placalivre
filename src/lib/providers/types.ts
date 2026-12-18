@@ -4,12 +4,20 @@ import type {
   ModelSpec,
   PartPriceItem,
   RecallCampaign,
+  SeedOwnerReview,
 } from "@/data/brazil-models";
 import type { TcoBreakdown } from "@/lib/ipva-tco";
 import type { DecodedVin } from "@/lib/vin-decoder";
 
 export type RiskSignal = "VERDE" | "AMARELO" | "VERMELHO";
-export type ReportTier = "FREE_XRAY" | "ESSENTIAL" | "COMPLETE" | "REFRESH_DYNAMIC";
+export type ReportTier =
+  | "FREE_XRAY"
+  | "BIN_ONLY"
+  | "GRAVAME_ONLY"
+  | "AUCTION_ONLY"
+  | "ESSENTIAL"
+  | "COMPLETE"
+  | "REFRESH_DYNAMIC";
 
 export interface FipeHistoryPoint {
   month: string;
@@ -163,6 +171,8 @@ export interface FullVehicleReportPayload {
   chronicIssues: ChronicIssue[];
   partsBasket: PartPriceItem[];
   openRecalls: RecallCampaign[];
+  ownerReviews?: SeedOwnerReview[];
+  modelSlug?: string;
   locatorGuide: string;
   insuranceScore: number;
   liquidityScore: number;

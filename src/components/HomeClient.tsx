@@ -8,6 +8,7 @@ import {
   Camera,
   CheckCircle,
   FileMagnifyingGlass,
+  FileText,
   GasPump,
   LinkSimple,
   MagnifyingGlass,
@@ -17,6 +18,7 @@ import {
   WarningOctagon,
   Wrench,
 } from "@phosphor-icons/react";
+import { InteractiveReportPreview } from "./InteractiveReportPreview";
 import { MercosulPlateInput } from "./MercosulPlateInput";
 import type { BrazilianVehicleProfile } from "@/data/brazil-models";
 import type { ProductPlanSpec } from "@/data/plans-pricing";
@@ -96,6 +98,8 @@ export function HomeClient({
 
   const categories = ["Todos", "Hatch", "Sedan", "SUV", "Picape", "Elétrico/Híbrido", "Moto"];
   const subscriptionPlans = plans.filter((p) => p.billingType === "SUBSCRIPTION");
+  const comboPlans = plans.filter((p) => p.group === "COMBO");
+  const singlePlans = plans.filter((p) => p.group === "SINGLE");
 
   return (
     <div className="space-y-20 pb-20">
@@ -147,6 +151,13 @@ export function HomeClient({
               >
                 <Camera size={15} weight="bold" className="text-[#059669]" />
                 Vistoria presencial com câmera IA
+              </Link>
+              <Link
+                href="/crlv-debitos"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E6EA] bg-[#F6F7F8] px-3.5 py-2 text-xs font-semibold text-[#0D1117] transition hover:border-[#059669]"
+              >
+                <FileText size={15} weight="bold" className="text-[#059669]" />
+                Débitos & CRLV Digital grátis
               </Link>
             </div>
           </div>
@@ -336,6 +347,154 @@ export function HomeClient({
           </div>
         </div>
       </section>
+
+      {/* MODELO INTERATIVO DE CONSULTA COMPLETA (5 BLOCOS + BUSCA INTERNA) */}
+      <InteractiveReportPreview />
+
+      {/* COMBOS SEM ASSINATURA (NUNCA EXPIRAM) + OUTRAS CONSULTAS ESPECÍFICAS */}
+      {comboPlans.length > 0 && (
+        <section className="mx-auto max-w-7xl space-y-12 px-4 sm:px-6">
+          <div>
+            <div className="mb-6 flex flex-col justify-between gap-3 md:flex-row md:items-end">
+              <div className="max-w-2xl">
+                <span className="inline-block rounded bg-[#ECFDF5] px-2.5 py-0.5 font-mono text-xs font-bold text-[#047857]">
+                  PAGAMENTO ÚNICO · SEM ASSINATURA · CRÉDITOS NUNCA EXPIRAM
+                </span>
+                <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#0D1117]">
+                  Comparando carros para comprar? Combos completos abaixo da Olho no Carro
+                </h2>
+              </div>
+              <Link
+                href="/planos"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-[#059669] hover:underline"
+              >
+                Ver todos os pacotes e assinaturas <ArrowRight size={16} weight="bold" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+              {[
+                comboPlans.find((c) => c.code === "COMBO_2"),
+                comboPlans.find((c) => c.code === "COMBO_3"),
+                comboPlans.find((c) => c.code === "COMPLETE_1"),
+              ]
+                .filter((p): p is ProductPlanSpec => Boolean(p))
+                .map((plan) => {
+                  const perQuery =
+                    plan.includedCompleteQueries > 1
+                      ? plan.priceBrl / plan.includedCompleteQueries
+                      : plan.priceBrl;
+                  return (
+                    <div
+                      key={plan.code}
+                      className={`flex flex-col justify-between rounded-xl border p-6 ${
+                        plan.highlighted
+                          ? "border-2 border-[#059669] bg-white shadow-sm"
+                          : "border-[#E2E6EA] bg-white"
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-display text-xl font-bold text-[#0D1117]">
+                            {plan.name}
+                          </span>
+                          {plan.badge && (
+                            <span
+                              className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${
+                                plan.highlighted
+                                  ? "bg-[#ECFDF5] text-[#047857]"
+                                  : "bg-[#F3F4F6] text-[#374151]"
+                              }`}
+                            >
+                              {plan.badge.split("·")[0].trim()}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-2 text-xs text-[#4B5563]">{plan.tagline}</p>
+                        <div className="mt-4 flex items-baseline gap-1.5">
+                          <span className="font-mono text-3xl font-extrabold text-[#059669]">
+                            R$ {perQuery.toFixed(2).replace(".", ",")}
+                          </span>
+                          <span className="text-xs text-[#6B7280]">/consulta</span>
+                        </div>
+                        {plan.includedCompleteQueries > 1 && (
+                          <div className="mt-0.5 font-mono text-xs font-bold text-[#0D1117]">
+                            Pacote: R$ {plan.priceBrl.toFixed(2).replace(".", ",")} (sem assinatura)
+                          </div>
+                        )}
+                        <div className="mt-1 text-xs font-medium text-[#047857]">
+                          {plan.competitorLabel}
+                        </div>
+                      </div>
+
+                      <Link
+                        href={`/planos?destaque=${plan.code}`}
+                        className={`mt-5 inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold transition ${
+                          plan.highlighted
+                            ? "bg-[#059669] text-white hover:bg-[#047857]"
+                            : "border-2 border-[#0D1117] bg-white text-[#0D1117] hover:bg-[#0D1117] hover:text-white"
+                        }`}
+                      >
+                        Comprar {plan.includedCompleteQueries} consulta
+                        {plan.includedCompleteQueries > 1 ? "s" : ""}{" "}
+                        <ArrowRight size={15} weight="bold" />
+                      </Link>
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+
+          {/* Consultas específicas baratinhas + Débitos e CRLV Digital Grátis */}
+          <div>
+            <h3 className="mb-4 font-display text-2xl font-bold text-[#0D1117]">
+              Outras consultas específicas (e CRLV Digital grátis)
+            </h3>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              {singlePlans.map((plan) => (
+                <Link
+                  key={plan.code}
+                  href={`/planos?destaque=${plan.code}`}
+                  className="flex flex-col justify-between rounded-xl border border-[#E2E6EA] bg-white p-4 transition hover:border-[#059669]"
+                >
+                  <div>
+                    <div className="font-display text-sm font-bold text-[#0D1117]">{plan.name}</div>
+                    <div className="mt-2 font-mono text-2xl font-extrabold text-[#059669]">
+                      R$ {plan.priceBrl.toFixed(2).replace(".", ",")}
+                    </div>
+                    <div className="mt-1 text-[11px] font-medium text-[#6B7280]">
+                      {plan.competitorLabel}
+                    </div>
+                  </div>
+                  <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#0D1117]">
+                    Consultar <ArrowRight size={13} weight="bold" />
+                  </span>
+                </Link>
+              ))}
+
+              <Link
+                href="/crlv-debitos"
+                className="flex flex-col justify-between rounded-xl border-2 border-[#059669] bg-[#ECFDF5] p-4 transition hover:bg-[#D1FAE5]"
+              >
+                <div>
+                  <span className="rounded bg-[#059669] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                    GRÁTIS · 27 UFs
+                  </span>
+                  <div className="mt-2 font-display text-sm font-bold text-[#064E3B]">
+                    Débitos & Emissão do CRLV Digital
+                  </div>
+                  <p className="mt-1 text-[11px] text-[#065F46]">
+                    Detran, SEFAZ, SNE (-40% multas) e PDF do CRLV-e grátis.
+                  </p>
+                </div>
+                <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#047857]">
+                  Consultar grátis <ArrowRight size={13} weight="bold" />
+                </span>
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* BASE ROBUSTA DIA 1: EXPLORE OS MODELOS MAIS PROCURADOS DO BRASIL */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6">

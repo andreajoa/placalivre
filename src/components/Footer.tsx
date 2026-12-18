@@ -30,6 +30,7 @@ export function Footer() {
             <li><Link href="/tradutor-laudo" className="hover:text-white">Tradutor de Laudos PDF</Link></li>
             <li><Link href="/copiloto-vistoria" className="hover:text-white">Copiloto de Vistoria IA</Link></li>
             <li><Link href="/comparar" className="hover:text-white">Comparador & TCO 27 Estados</Link></li>
+            <li><Link href="/crlv-debitos" className="hover:text-white">Débitos & CRLV Digital (27 UFs)</Link></li>
           </ul>
         </div>
 

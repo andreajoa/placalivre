@@ -1,20 +1,30 @@
 "use client";
 
+import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, CheckCircle, ShieldCheck, SpinnerGap } from "@phosphor-icons/react";
+import {
+  ArrowRight,
+  CheckCircle,
+  FileText,
+  ShieldCheck,
+  SpinnerGap,
+  Stack,
+} from "@phosphor-icons/react";
 import { DEFAULT_PLANS, type ProductPlanSpec } from "@/data/plans-pricing";
 import { getOrCreateVisitorId, getStoredUtm, trackEvent } from "@/lib/client-analytics";
 
 function PlanosInner() {
   const params = useSearchParams();
   const plateParam = params.get("placa") || "";
+  const highlightParam = params.get("destaque") || "";
   const [loadingCode, setLoadingCode] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const subscriptions = DEFAULT_PLANS.filter((p) => p.billingType === "SUBSCRIPTION");
-  const oneTimes = DEFAULT_PLANS.filter((p) => p.billingType === "ONE_TIME");
+  const combos = DEFAULT_PLANS.filter((p) => p.group === "COMBO");
+  const singles = DEFAULT_PLANS.filter((p) => p.group === "SINGLE");
 
   async function startCheckout(plan: ProductPlanSpec) {
     setLoadingCode(plan.code);
@@ -54,13 +64,13 @@ function PlanosInner() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-12 px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-7xl space-y-14 px-4 py-10 sm:px-6">
       <div className="max-w-3xl">
         <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#0D1117] sm:text-4xl">
-          Assinaturas mais baratas que 1 consulta avulsa da concorrência
+          Escolha como consultar: Assinatura, Combo sem assinatura ou Consulta específica
         </h1>
         <p className="mt-2 text-base text-[#4B5563]">
-          O Raio-X Inteligente (FIPE, crônicos, TCO, Tradutor de Laudo e Copiloto IA) é sempre grátis. Para puxar os birôs oficiais de Leilão, Sinistro, Renajud, Gravame e Multas, escolha uma assinatura com benefícios mensais ou pague avulso no Pix.
+          O Raio-X Inteligente (FIPE, crônicos, TCO, Tradutor de Laudo, CRLV Digital e Copiloto IA) é sempre grátis. Para puxar os birôs oficiais de Leilão, Sinistro, Renajud, Gravame e Multas, escolha o formato mais barato para você — sempre abaixo da Olho no Carro.
         </p>
         {plateParam && (
           <div className="mt-3 inline-flex items-center gap-2 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2 text-xs font-bold text-[#065F46]">
@@ -89,17 +99,213 @@ function PlanosInner() {
         </div>
       )}
 
-      {/* ASSINATURAS RECORRENTES */}
+      {/* 1. COMBOS SEM ASSINATURA (NUNCA EXPIRAM — BATE COMBO 2 E COMBO 3 DA OLHO NO CARRO) */}
       <section className="space-y-4">
-        <h2 className="font-display text-2xl font-bold text-[#0D1117]">
-          Assinaturas com Benefícios Mensais (Stripe · Cancele em 1 clique)
-        </h2>
+        <div>
+          <span className="inline-flex items-center gap-1.5 rounded bg-[#ECFDF5] px-2.5 py-0.5 text-xs font-bold text-[#047857]">
+            <Stack size={14} weight="bold" />
+            PAGAMENTO ÚNICO · SEM ASSINATURA · CRÉDITOS NUNCA EXPIRAM
+          </span>
+          <h2 className="mt-2 font-display text-2xl font-bold text-[#0D1117]">
+            Comparando carros para comprar? Combos completos sem assinatura
+          </h2>
+          <p className="mt-1 text-sm text-[#4B5563]">
+            Quanto mais carros na comparação, menor o preço por consulta — pague uma vez no Pix ou Cartão e use quando precisar.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          {[combos.find((c) => c.code === "COMBO_2"), combos.find((c) => c.code === "COMBO_3"), combos.find((c) => c.code === "COMPLETE_1")]
+            .filter((p): p is ProductPlanSpec => Boolean(p))
+            .map((plan) => {
+              const isHighlighted = plan.highlighted || highlightParam === plan.code;
+              const perQuery = plan.includedCompleteQueries > 1
+                ? plan.priceBrl / plan.includedCompleteQueries
+                : plan.priceBrl;
+              return (
+                <div
+                  key={plan.code}
+                  className={`flex flex-col justify-between rounded-xl border p-6 ${
+                    isHighlighted
+                      ? "border-2 border-[#059669] bg-white shadow-sm"
+                      : "border-[#E2E6EA] bg-white"
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-display text-xl font-bold text-[#0D1117]">{plan.name}</h3>
+                      {plan.badge && (
+                        <span
+                          className={`rounded-lg px-2.5 py-1 text-[11px] font-bold ${
+                            isHighlighted ? "bg-[#ECFDF5] text-[#047857]" : "bg-[#F3F4F6] text-[#374151]"
+                          }`}
+                        >
+                          {plan.badge.split("·")[0].trim()}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-2 text-xs text-[#4B5563]">{plan.tagline}</p>
+
+                    <div className="mt-5 flex items-baseline gap-1.5">
+                      <span className="font-mono text-4xl font-extrabold text-[#059669]">
+                        R$ {perQuery.toFixed(2).replace(".", ",")}
+                      </span>
+                      <span className="text-sm text-[#6B7280]">/consulta</span>
+                    </div>
+                    {plan.includedCompleteQueries > 1 && (
+                      <div className="mt-1 font-mono text-xs font-bold text-[#0D1117]">
+                        Total do pacote: R$ {plan.priceBrl.toFixed(2).replace(".", ",")} (sem renovação)
+                      </div>
+                    )}
+                    <div className="mt-1 text-xs font-medium text-[#047857]">{plan.competitorLabel}</div>
+
+                    <ul className="mt-5 space-y-2 text-sm text-[#374151]">
+                      {plan.features.map((feat) => (
+                        <li key={feat} className="flex items-start gap-2">
+                          <CheckCircle size={16} weight="fill" className="mt-0.5 shrink-0 text-[#059669]" />
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={loadingCode === plan.code}
+                    onClick={() => startCheckout(plan)}
+                    className={`mt-6 inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-bold transition ${
+                      isHighlighted
+                        ? "bg-[#059669] text-white hover:bg-[#047857]"
+                        : "border-2 border-[#0D1117] bg-white text-[#0D1117] hover:bg-[#0D1117] hover:text-white"
+                    } disabled:opacity-50`}
+                  >
+                    {loadingCode === plan.code ? (
+                      <SpinnerGap size={18} className="animate-spin" />
+                    ) : (
+                      <ArrowRight size={18} weight="bold" />
+                    )}
+                    Comprar {plan.includedCompleteQueries} consulta{plan.includedCompleteQueries > 1 ? "s" : ""} (Pix / Cartão)
+                  </button>
+                </div>
+              );
+            })}
+        </div>
+      </section>
+
+      {/* 2. OUTRAS CONSULTAS ESPECÍFICAS + CRLV DIGITAL GRÁTIS */}
+      <section className="space-y-4">
+        <div>
+          <h2 className="font-display text-2xl font-bold text-[#0D1117]">
+            Consultas específicas avulsas & Emissão do CRLV Digital Grátis
+          </h2>
+          <p className="mt-1 text-sm text-[#4B5563]">
+            Precisa checar só leilão, só gravame, só jurídico ou emitir seu CRLV-e? Pague apenas o que precisa.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {singles.map((plan) => (
+            <div
+              key={plan.code}
+              className={`flex flex-col justify-between rounded-xl border bg-white p-5 ${
+                highlightParam === plan.code ? "border-2 border-[#059669]" : "border-[#E2E6EA]"
+              }`}
+            >
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="font-display text-lg font-bold text-[#0D1117]">{plan.name}</h3>
+                  <span className="shrink-0 font-mono text-2xl font-extrabold text-[#059669]">
+                    R$ {plan.priceBrl.toFixed(2).replace(".", ",")}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs font-medium text-[#047857]">{plan.competitorLabel}</p>
+                <p className="mt-2 text-xs leading-relaxed text-[#4B5563]">{plan.tagline}</p>
+
+                <ul className="mt-4 space-y-1.5 text-xs text-[#374151]">
+                  {plan.features.map((feat) => (
+                    <li key={feat} className="flex items-start gap-2">
+                      <CheckCircle size={15} weight="fill" className="mt-0.5 shrink-0 text-[#059669]" />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                disabled={loadingCode === plan.code}
+                onClick={() => startCheckout(plan)}
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg border-2 border-[#0D1117] bg-white px-4 py-2.5 text-xs font-bold text-[#0D1117] transition hover:bg-[#0D1117] hover:text-white disabled:opacity-50"
+              >
+                {loadingCode === plan.code ? (
+                  <SpinnerGap size={15} className="animate-spin" />
+                ) : (
+                  <ArrowRight size={15} weight="bold" />
+                )}
+                Comprar Consulta (Pix / Cartão)
+              </button>
+            </div>
+          ))}
+
+          {/* Card dedicado: Débitos do Veículo e Emissão do CRLV Digital (GRÁTIS) */}
+          <div className="flex flex-col justify-between rounded-xl border-2 border-[#059669] bg-[#ECFDF5] p-5">
+            <div>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="rounded bg-[#059669] px-2 py-0.5 text-[10px] font-bold uppercase text-white">
+                    NOVO · 100% GRÁTIS
+                  </span>
+                  <h3 className="mt-2 font-display text-lg font-bold text-[#064E3B]">
+                    Débitos do Veículo e Emissão do CRLV Digital
+                  </h3>
+                </div>
+                <FileText size={26} weight="bold" className="shrink-0 text-[#059669]" />
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-[#065F46]">
+                Consulte IPVA, multas e licenciamento direto nos 27 Detrans e SEFAZ estaduais e emita seu CRLV-e digital oficial pela Carteira Digital (CDT) sem pagar despachante.
+              </p>
+              <ul className="mt-4 space-y-1.5 text-xs text-[#065F46]">
+                <li className="flex items-start gap-2">
+                  <CheckCircle size={15} weight="fill" className="mt-0.5 shrink-0 text-[#059669]" />
+                  <span>Links diretos e oficiais para os 27 estados (Detran + SEFAZ)</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle size={15} weight="fill" className="mt-0.5 shrink-0 text-[#059669]" />
+                  <span>Passo a passo de 2 minutos para baixar o PDF do CRLV-e</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle size={15} weight="fill" className="mt-0.5 shrink-0 text-[#059669]" />
+                  <span>Atalho oficial SNE para até 40% de desconto em multas</span>
+                </li>
+              </ul>
+            </div>
+
+            <Link
+              href="/crlv-debitos"
+              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#059669] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#047857]"
+            >
+              Consultar Grátis agora <ArrowRight size={15} weight="bold" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. ASSINATURAS RECORRENTES COM BENEFÍCIOS */}
+      <section className="space-y-4">
+        <div>
+          <h2 className="font-display text-2xl font-bold text-[#0D1117]">
+            Assinaturas com Benefícios Mensais (Stripe · Cancele em 1 clique)
+          </h2>
+          <p className="mt-1 text-sm text-[#4B5563]">
+            Ideal para quem está caçando carro, ajuda família/amigos ou é lojista/revendedor — pague menos por consulta e monitore suas placas.
+          </p>
+        </div>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           {subscriptions.map((plan) => (
             <div
               key={plan.code}
               className={`flex flex-col justify-between rounded-xl border p-6 ${
-                plan.highlighted
+                plan.highlighted || highlightParam === plan.code
                   ? "border-2 border-[#059669] bg-white shadow-sm"
                   : "border-[#E2E6EA] bg-white"
               }`}
@@ -155,45 +361,6 @@ function PlanosInner() {
                   <ShieldCheck size={18} weight="bold" />
                 )}
                 Assinar {plan.name}
-              </button>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* AVULSO PIX / CARTÃO */}
-      <section className="space-y-4">
-        <h2 className="font-display text-2xl font-bold text-[#0D1117]">
-          Prefere consulta avulsa sem assinatura? (Pix instantâneo ou Cartão)
-        </h2>
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {oneTimes.map((plan) => (
-            <div key={plan.code} className="flex flex-col justify-between rounded-xl border border-[#E2E6EA] bg-white p-6">
-              <div>
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display text-xl font-bold text-[#0D1117]">{plan.name}</h3>
-                  <span className="font-mono text-2xl font-extrabold text-[#059669]">
-                    R$ {plan.priceBrl.toFixed(2).replace(".", ",")}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-[#6B7280]">{plan.competitorLabel}</p>
-                <ul className="mt-4 space-y-2 text-sm text-[#374151]">
-                  {plan.features.map((feat) => (
-                    <li key={feat} className="flex items-start gap-2">
-                      <CheckCircle size={16} weight="fill" className="mt-0.5 shrink-0 text-[#059669]" />
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <button
-                type="button"
-                disabled={loadingCode === plan.code}
-                onClick={() => startCheckout(plan)}
-                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg border-2 border-[#0D1117] bg-white px-4 py-2.5 text-sm font-bold text-[#0D1117] hover:bg-[#0D1117] hover:text-white"
-              >
-                {loadingCode === plan.code ? <SpinnerGap size={16} className="animate-spin" /> : <ArrowRight size={16} weight="bold" />}
-                Pagar avulso via Stripe (Pix / Cartão)
               </button>
             </div>
           ))}

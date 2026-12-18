@@ -70,7 +70,7 @@ describe("PlacaLivre Core Engines", () => {
 
   it("enforces positive worst-case profit margin on EVERY paid plan and beats Olho no Carro", () => {
     const paidPlans = DEFAULT_PLANS.filter((p) => p.priceBrl > 0);
-    expect(paidPlans.length).toBeGreaterThanOrEqual(5);
+    expect(paidPlans.length).toBeGreaterThanOrEqual(10);
 
     for (const plan of paidPlans) {
       const cardFee = calculateStripeFee(plan.priceBrl, "card");
