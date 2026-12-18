@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 export function Footer() {
@@ -18,7 +19,7 @@ export function Footer() {
             </span>
           </div>
           <p className="text-sm leading-relaxed text-[#9CA3AF]">
-            Consulta veicular completa e gratuita no Raio-X inteligente, em português claro — feita para proteger quem compra carro usado no Brasil.
+            Consulte a placa e compare o preço do veículo usado com a Tabela FIPE.
           </p>
         </div>
 
@@ -29,20 +30,20 @@ export function Footer() {
             <li><Link href="/consultar?aba=anuncio" className="hover:text-white">Analisar Link OLX / Webmotors</Link></li>
             <li><Link href="/tradutor-laudo" className="hover:text-white">Tradutor de Laudos PDF</Link></li>
             <li><Link href="/copiloto-vistoria" className="hover:text-white">Copiloto de Vistoria IA</Link></li>
-            <li><Link href="/comparar" className="hover:text-white">Comparador & TCO 27 Estados</Link></li>
+            <li><Link href="/comparar" className="hover:text-white">Comparar veículos</Link></li>
             <li><Link href="/crlv-debitos" className="hover:text-white">Débitos & CRLV Digital (27 UFs)</Link></li>
           </ul>
         </div>
 
         <div>
-          <h3 className="mb-3 text-sm font-semibold text-white">Guias & Bases SEO/GEO</h3>
+          <h3 className="mb-3 text-sm font-semibold text-white">Guias de compra</h3>
           <ul className="space-y-2 text-sm text-[#9CA3AF]">
             <li><Link href="/guias" className="hover:text-white">Todos os Guias & Modelos</Link></li>
             <li><Link href="/guias/como-saber-se-o-carro-e-de-leilao-pela-placa" className="hover:text-white">Como saber se é de Leilão</Link></li>
             <li><Link href="/guias/o-que-e-renajud-e-como-consultar-pela-placa" className="hover:text-white">O que é RENAJUD e Gravame</Link></li>
             <li><Link href="/guias/olho-no-carro-alternativa-comparativo" className="hover:text-white">Como comparar consultas</Link></li>
             <li><Link href="/ipva/sp" className="hover:text-white">Tabela IPVA nos 27 Estados</Link></li>
-            <li><Link href="/placa/LEI4F88" className="hover:text-white">Exemplo Real: Leilão Financeiro</Link></li>
+            <li><Link href="/placa/LEI4F88" className="hover:text-white">Exemplo fictício de leilão</Link></li>
           </ul>
         </div>
 
@@ -51,6 +52,16 @@ export function Footer() {
           <p className="text-xs leading-relaxed text-[#9CA3AF]">
             Não exibimos CPF, endereço ou dados pessoais de proprietários, em conformidade com a LGPD. Dados oficiais de FIPE, INMETRO e Recall são públicos; nenhuma consulta online substitui vistoria mecânica presencial.
           </p>
+          <a
+            href="https://www.reclameaqui.com.br/busca/?q=PlacaLivre"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Buscar PlacaLivre no Reclame AQUI (abre em nova aba)"
+            className="mt-4 inline-flex items-center gap-2 rounded-md bg-white px-3 py-2 text-xs font-medium text-[#374151] hover:bg-[#F3F4F6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-400"
+          >
+            Buscar no
+            <Image src="/reclame-aqui.png" alt="Reclame AQUI" width={105} height={18} unoptimized />
+          </a>
           <div className="mt-4 flex flex-wrap gap-3 text-xs">
             <Link href="/planos" className="text-[#10B981] hover:underline">Planos</Link>
             <Link href="/afiliados" className="text-[#10B981] hover:underline">Afiliados (20%)</Link>
