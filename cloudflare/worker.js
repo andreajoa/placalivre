@@ -183,7 +183,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    if (["placalivre.nexaclouds.online", "www.placalivre.click"].includes(url.hostname)
+    if ((["placalivre.nexaclouds.online", "www.placalivre.click"].includes(url.hostname) || url.protocol === "http:")
         && !url.pathname.startsWith("/_internal/") && !url.pathname.startsWith("/api/")) {
       url.hostname = "placalivre.click";
       url.protocol = "https:";
