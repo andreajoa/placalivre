@@ -1,0 +1,30 @@
+{
+  "name": "placalivre",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "containers": [
+    {
+      "class_name": "PlacaLivreContainer",
+      "image": "docker.io/library/node:22.12.0-bookworm",
+      "instance_type": "basic",
+      "max_instances": 4
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "PLACALIVRE",
+        "class_name": "PlacaLivreContainer"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["PlacaLivreContainer"]
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}

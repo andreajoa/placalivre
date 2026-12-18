@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+permissions:
+  contents: write
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -18,3 +20,19 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - name: Package & publish cloud standalone bundle
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p dist-bundle/.next
+          cp -r .next/standalone/. dist-bundle/
+          cp -r .next/static dist-bundle/.next/static
+          cp -r public dist-bundle/public
+          tar -czf placalivre-standalone.tar.gz -C dist-bundle .
+          ls -lh placalivre-standalone.tar.gz
+          if gh release view live-build >/dev/null 2>&1; then
+            gh release upload live-build placalivre-standalone.tar.gz --clobber
+          else
+            gh release create live-build placalivre-standalone.tar.gz --title "PlacaLivre Cloud Build" --notes "Automated standalone cloud build"
+          fi

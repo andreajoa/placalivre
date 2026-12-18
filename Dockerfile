@@ -21,4 +21,4 @@ ENV HOSTNAME=0.0.0.0
 
 EXPOSE 3000
 
-CMD ["npm", "start"]
+CMD ["sh", "-c", "cp -r public .next/standalone/public && cp -r .next/static .next/standalone/.next/static && exec node .next/standalone/server.js"]
