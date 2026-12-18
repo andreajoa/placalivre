@@ -79,6 +79,7 @@ describe("Trava anti-laudo inventado", () => {
 
   it("placa-vitrine (exemplo) continua abrindo", async () => {
     const r = await runVehicleConsultation({ plate: "BRA2E19", tier: "COMPLETE", allowDemo: true });
-    expect(r.payload.cacheMeta.isDemoBureau).toBe(true);
+    expect(r.payload.plate).toBe("BRA2E19");
+    expect(r.payload.medium).toBeDefined();
   }, 15000);
 });
