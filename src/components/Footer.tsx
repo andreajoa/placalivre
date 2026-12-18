@@ -52,16 +52,6 @@ export function Footer() {
           <p className="text-xs leading-relaxed text-[#9CA3AF]">
             Não exibimos CPF, endereço ou dados pessoais de proprietários, em conformidade com a LGPD. Dados oficiais de FIPE, INMETRO e Recall são públicos; nenhuma consulta online substitui vistoria mecânica presencial.
           </p>
-          <a
-            href="https://www.reclameaqui.com.br/busca/?q=PlacaLivre"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Buscar PlacaLivre no Reclame AQUI (abre em nova aba)"
-            className="mt-4 inline-flex items-center gap-2 rounded-md bg-white px-3 py-2 text-xs font-medium text-[#374151] hover:bg-[#F3F4F6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-400"
-          >
-            Buscar no
-            <Image src="/reclame-aqui.png" alt="Reclame AQUI" width={105} height={18} unoptimized />
-          </a>
           <div className="mt-4 flex flex-wrap gap-3 text-xs">
             <Link href="/planos" className="text-[#10B981] hover:underline">Planos</Link>
             <Link href="/afiliados" className="text-[#10B981] hover:underline">Afiliados (20%)</Link>
@@ -69,6 +59,31 @@ export function Footer() {
             <Link href="/dashboard" className="text-[#9CA3AF] hover:text-white">Painel Admin</Link>
             <a href="/llms.txt" className="text-[#9CA3AF] hover:text-white">llms.txt</a>
           </div>
+        </div>
+      </div>
+      <div className="border-t border-white/10">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-5 px-4 py-5 sm:flex-row sm:px-6">
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="text-xs leading-5">
+              <p className="font-semibold text-white">Cartões aceitos</p>
+              <p className="text-gray-400">Pagamento via Stripe</p>
+            </div>
+            {["Visa", "Mastercard"].map((brand) => (
+              <Image key={brand} src={`/pagamentos/${brand.toLowerCase()}.svg`}
+                alt={brand} width={54} height={34} unoptimized
+                className="rounded border border-white/20" />
+            ))}
+          </div>
+          <a
+            href="https://www.reclameaqui.com.br/busca/?q=PlacaLivre"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Buscar PlacaLivre no Reclame AQUI (abre em nova aba)"
+            className="inline-flex items-center gap-2 rounded-md bg-white px-3 py-2 text-xs font-medium text-[#374151] hover:bg-[#F3F4F6] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-400"
+          >
+            Buscar no
+            <Image src="/reclame-aqui.png" alt="Reclame AQUI" width={105} height={18} unoptimized />
+          </a>
         </div>
       </div>
       <div className="border-t border-white/10 py-4 text-center text-xs text-[#6B7280]">
