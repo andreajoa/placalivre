@@ -63,6 +63,7 @@ interface DashboardOverview {
     freeVisitors: number;
     payingVisitors: number;
     totalRegisteredUsers: number;
+    registeredOnlyFreeCount?: number;
     activeSubscribers: number;
     mrrBrl: number;
     grossRevenueBrl: number;
@@ -111,6 +112,21 @@ interface DashboardOverview {
     total: number;
   };
   verifiedSeals: StoredVerifiedSeal[];
+  registeredUsers?: Array<{
+    id: string;
+    name: string;
+    email: string;
+    planTier: string;
+    subscriptionStatus: string;
+    hasPaid: boolean;
+    totalSpentBrl: number;
+    ordersCount: number;
+    lastProduct: string | null;
+    credits: number;
+    city: string;
+    source: string;
+    createdAt: string;
+  }>;
 }
 
 type DashTab = "visao" | "visitantes" | "lucro" | "afiliados" | "leads_parceiros" | "cache_biros";
@@ -121,6 +137,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<DashTab>("visao");
   const [visitorFilter, setVisitorFilter] = useState<"ALL" | "FREE" | "PAID">("ALL");
+  const [userFilter, setUserFilter] = useState<"ALL" | "ONLY_REGISTERED" | "PAID">("ALL");
 
   // Login inline para Admin
   const [email, setEmail] = useState("admin@placalivre.nexaclouds.online");
@@ -382,7 +399,11 @@ export default function DashboardPage() {
                 {data.kpis.totalVisitors}
               </div>
               <div className="mt-1 text-xs text-[#4B5563]">
-                {data.kpis.freeVisitors} Free · <strong className="text-[#059669]">{data.kpis.payingVisitors} Pagantes</strong>
+                {data.kpis.freeVisitors} Free ·{" "}
+                <strong className="text-[#D97706]">
+                  {data.kpis.registeredOnlyFreeCount ?? 0} Só Cadastrados
+                </strong>{" "}
+                · <strong className="text-[#059669]">{data.kpis.payingVisitors} Pagantes</strong>
               </div>
             </div>
 
@@ -528,6 +549,111 @@ export default function DashboardPage() {
                 ))}
               </div>
             </div>
+          </div>
+
+          {/* Tabela Exclusiva: QUEM SÓ SE CADASTROU (NÃO PAGOU) vs QUEM PAGOU / ASSINOU */}
+          <div className="rounded-xl border border-[#E2E6EA] bg-white p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-[#0D1117]">
+                  Contas Cadastradas — Quem Só Se Cadastrou vs Quem Pagou ({data.registeredUsers?.length || 0})
+                </h2>
+                <p className="text-xs text-[#4B5563]">
+                  Veja quem criou conta grátis e ainda não assinou (oportunidade quente de conversão!) vs quem já pagou ou assinou.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: "ALL", label: `Todos (${data.registeredUsers?.length || 0})` },
+                  {
+                    id: "ONLY_REGISTERED",
+                    label: `Só Se Cadastrou · Não Pagou (${(data.registeredUsers || []).filter((u) => !u.hasPaid).length})`,
+                  },
+                  {
+                    id: "PAID",
+                    label: `Pagantes / Assinantes (${(data.registeredUsers || []).filter((u) => u.hasPaid).length})`,
+                  },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() =>
+                      setUserFilter(f.id as "ALL" | "ONLY_REGISTERED" | "PAID")
+                    }
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
+                      userFilter === f.id
+                        ? "bg-[#059669] text-white"
+                        : "border border-[#E2E6EA] bg-white text-[#374151]"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {(data.registeredUsers?.length || 0) === 0 ? (
+              <p className="mt-4 text-xs text-[#6B7280]">
+                Nenhuma conta de usuário cadastrada ainda. Assim que alguém criar conta em /minha-conta ou assinar, aparece aqui separado entre &ldquo;Só Cadastrou&rdquo; e &ldquo;Pagou&rdquo;.
+              </p>
+            ) : (
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[#E2E6EA] text-[#6B7280]">
+                    <tr>
+                      <th className="py-2 pr-3">Nome / E-mail</th>
+                      <th className="py-2 pr-3">Status</th>
+                      <th className="py-2 pr-3">Cidade / Origem</th>
+                      <th className="py-2 pr-3">Plano / Último Produto</th>
+                      <th className="py-2 pr-3">Total Pago</th>
+                      <th className="py-2">Cadastro</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F3F4F6]">
+                    {(data.registeredUsers || [])
+                      .filter((u) => {
+                        if (userFilter === "ONLY_REGISTERED") return !u.hasPaid;
+                        if (userFilter === "PAID") return u.hasPaid;
+                        return true;
+                      })
+                      .map((u) => (
+                        <tr key={u.id}>
+                          <td className="py-2.5 pr-3">
+                            <div className="font-bold text-[#0D1117]">{u.name}</div>
+                            <div className="font-mono text-[11px] text-[#6B7280]">{u.email}</div>
+                          </td>
+                          <td className="py-2.5 pr-3">
+                            {u.hasPaid ? (
+                              <span className="rounded bg-[#ECFDF5] px-2 py-0.5 font-mono text-[10px] font-bold text-[#047857]">
+                                PAGANTE ({u.ordersCount}×)
+                              </span>
+                            ) : (
+                              <span className="rounded bg-[#FFFBEB] px-2 py-0.5 font-mono text-[10px] font-bold text-[#B45309]">
+                                SÓ CADASTROU (FREE)
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-2.5 pr-3">
+                            {u.city} · <span className="text-[#6B7280]">{u.source}</span>
+                          </td>
+                          <td className="py-2.5 pr-3">
+                            <span className="font-semibold text-[#0D1117]">{u.planTier}</span>
+                            {u.lastProduct && (
+                              <div className="text-[11px] text-[#6B7280]">{u.lastProduct}</div>
+                            )}
+                          </td>
+                          <td className="py-2.5 pr-3 font-mono font-bold text-[#059669]">
+                            R$ {u.totalSpentBrl.toFixed(2)}
+                          </td>
+                          <td className="py-2.5 font-mono text-[#6B7280]">
+                            {new Date(u.createdAt).toLocaleString("pt-BR")}
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
 
           {/* Tabela Completa: Quem Entrou (Free vs Pagante + O que Pagou) */}

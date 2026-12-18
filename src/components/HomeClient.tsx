@@ -14,12 +14,13 @@ import {
   MagnifyingGlass,
   Scales,
   ShieldCheck,
-  ShieldWarning,
   WarningOctagon,
   Wrench,
 } from "@phosphor-icons/react";
 import { InteractiveReportPreview } from "./InteractiveReportPreview";
 import { MercosulPlateInput } from "./MercosulPlateInput";
+import { MotionGraphicsShowcase } from "./MotionGraphicsShowcase";
+import { Vehicle3DScanner } from "./Vehicle3DScanner";
 import type { BrazilianVehicleProfile } from "@/data/brazil-models";
 import type { ProductPlanSpec } from "@/data/plans-pricing";
 import { trackEvent } from "@/lib/client-analytics";
@@ -109,10 +110,10 @@ export function HomeClient({
           <div className="space-y-5 lg:col-span-7">
             <div className="hook-red-box rounded-xl border-2 border-[#DC2626] bg-[#FEF2F2] px-4 py-3.5 sm:px-5 sm:py-4">
               <div className="hook-red-blink font-display text-2xl font-black uppercase leading-tight tracking-tight sm:text-3xl lg:text-[34px]">
-                Vai comprar carro? Pesquise a placa aqui e saiba tudo dele!
+                Vai comprar carro ou moto? Pesquise a placa aqui e saiba tudo dele!
               </div>
               <p className="mt-1.5 text-xs font-semibold text-[#991B1B] sm:text-sm">
-                Resultado grátis na hora (FIPE, crônicos, consumo e IPVA) + alertas de Leilão, Sinistro, Renajud e Multas antes de dar qualquer sinal.
+                Resultado grátis na hora (FIPE, crônicos, consumo e IPVA) + alertas de Leilão, Sinistro, Renajud, KM voltada e Multas antes de dar qualquer sinal.
               </p>
             </div>
 
@@ -171,57 +172,15 @@ export function HomeClient({
             </div>
           </div>
 
-          {/* PAINEL LIVE DE COMPARAÇÃO: Jargão técnico vs Linguagem PlacaLivre */}
+          {/* SCANNER 3D INTERATIVO EM TEMPO REAL (CARRO 3D & MOTO 3D + RAIO-X LASER) */}
           <div className="lg:col-span-5">
-            <div className="overflow-hidden rounded-xl border border-[#D1D5DB] bg-[#0D1117] p-5 text-white shadow-sm">
-              <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
-                <div>
-                  <span className="font-mono text-xs text-[#9CA3AF]">EXEMPLO REAL · VEREDITO SEMÁFORO</span>
-                  <div className="mt-0.5 font-display text-lg font-bold">
-                    Jeep Renegade 2019 · <span className="font-mono text-[#FBBF24]">LEI4F88</span>
-                  </div>
-                </div>
-                <span className="rounded-lg bg-[#D97706] px-2.5 py-1 font-mono text-xs font-bold text-white">
-                  54/100
-                </span>
-              </div>
-
-              <div className="mt-4 space-y-3 text-sm">
-                <div className="rounded-lg border border-white/10 bg-white/5 p-3">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#FBBF24]">
-                    <ShieldWarning size={16} weight="fill" />
-                    O QUE A CONCORRÊNCIA ESCREVE:
-                  </div>
-                  <p className="mt-1 font-mono text-xs text-[#9CA3AF]">
-                    &ldquo;RESTR. ALIEN. FIDUC. ATIVA / COMITENTE BCO / OFERTA HASTA PUBLICA&rdquo;
-                  </p>
-                </div>
-
-                <div className="rounded-lg border border-[#059669]/50 bg-[#059669]/15 p-3.5">
-                  <div className="flex items-center gap-2 text-xs font-bold text-[#34D399]">
-                    <CheckCircle size={16} weight="fill" />
-                    COMO O PLACALIVRE EXPLICA PRA VOCÊ:
-                  </div>
-                  <p className="mt-1.5 text-sm leading-relaxed text-white">
-                    Leilão de banco (não foi batida), mas desvaloriza <strong>15% na revenda</strong>. Ainda há financiamento ativo no BV e R$ 892 em multas.{" "}
-                    <span className="text-[#34D399]">Preço justo: R$ 69.500 (FIPE R$ 82.900).</span>
-                  </p>
-                </div>
-
-                <div className="flex items-center justify-between pt-1 text-xs text-[#9CA3AF]">
-                  <span>+ Alerta crônico do trocador de calor 1.8 AT6</span>
-                  <Link
-                    href="/placa/LEI4F88"
-                    className="inline-flex items-center gap-1 font-semibold text-[#34D399] hover:underline"
-                  >
-                    Abrir exemplo <ArrowRight size={14} weight="bold" />
-                  </Link>
-                </div>
-              </div>
-            </div>
+            <Vehicle3DScanner />
           </div>
         </div>
       </section>
+
+      {/* MOTION GRAPHICS 3D: ODÔMETROS CINÉTICOS + PLACA MERCOSUL 3D (CARRO/MOTO) + PILHA ISOMÉTRICA 3D */}
+      <MotionGraphicsShowcase />
 
       {/* FERRAMENTAS EXCLUSIVAS 100% GRÁTIS (QUE NENHUMA CONCORRENTE TEM) */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6">

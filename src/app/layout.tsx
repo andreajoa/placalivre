@@ -3,6 +3,7 @@ import { JetBrains_Mono, Plus_Jakarta_Sans, Space_Grotesk } from "next/font/goog
 import { AnalyticsProvider } from "@/components/AnalyticsProvider";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
+import { TopConversionTicker } from "@/components/TopConversionTicker";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -116,6 +117,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgAndSiteLd) }}
         />
         <AnalyticsProvider>
+          <TopConversionTicker />
           <Navbar />
           <main className="flex-1">{children}</main>
           <Footer />
