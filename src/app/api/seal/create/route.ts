@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Dados inválidos para gerar o selo." }, { status: 400 });
     }
 
-    const report = await store.getReportById(parsed.data.reportId);
+    const report = await store.getReport(parsed.data.reportId);
     if (!report) {
       return NextResponse.json({ error: "Relatório não encontrado." }, { status: 404 });
     }
