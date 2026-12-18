@@ -8,6 +8,12 @@
       "zone_name": "nexaclouds.online"
     }
   ],
+  "kv_namespaces": [
+    {
+      "binding": "STATE_KV",
+      "id": "5da7b7aac83c4206b93b9377526b0b74"
+    }
+  ],
   "containers": [
     {
       "class_name": "PlacaLivreContainer",

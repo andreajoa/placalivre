@@ -121,7 +121,7 @@ export async function createStripeCheckoutForProduct(input: {
           ],
         }
       : {
-          ...(pmcPix ? { payment_method_configuration: pmcPix } : { payment_method_types: ["card", "pix"] }),
+          ...(pmcPix ? { payment_method_configuration: pmcPix } : {}),
           line_items: [
             {
               quantity: 1,
@@ -156,6 +156,7 @@ export async function fulfillPaidOrder(input: {
   stripePaymentIntentId?: string;
   stripeSubscriptionId?: string;
   stripeCustomerId?: string;
+  customerEmail?: string;
   paymentMethod?: "pix" | "card";
 }) {
   // Idempotência: nunca processa o mesmo evento Stripe 2x
@@ -192,9 +193,15 @@ export async function fulfillPaidOrder(input: {
     netProfitBrl: netProfit,
   });
 
-  // Credita o usuário e ativa assinatura se for recorrente
-  if (order.userId && plan) {
-    const user = await store.getUserById(order.userId);
+  // Credita o usuário e ativa assinatura se for recorrente (inclusive por e-mail se comprou sem logar)
+  let targetUser = order.userId ? await store.getUserById(order.userId) : null;
+  const effectiveEmail = (input.customerEmail || order.customerEmail || "").trim().toLowerCase();
+  if (!targetUser && effectiveEmail) {
+    targetUser = await store.findUserByEmail(effectiveEmail);
+  }
+
+  if (targetUser && plan) {
+    const user = targetUser;
     if (user) {
       const nextEnds =
         plan.billingType === "SUBSCRIPTION"

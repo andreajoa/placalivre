@@ -11,16 +11,61 @@ const BOOT_SCRIPT = [
   "  tar -xzf /tmp/app.tar.gz -C /app",
   "  rm -f /tmp/app.tar.gz",
   "fi",
+  'if [ -n "$STATE_SYNC_URL" ] && [ -n "$INTERNAL_STATE_SECRET" ]; then',
+  '  curl -fsS -H "x-internal-secret: $INTERNAL_STATE_SECRET" "$STATE_SYNC_URL" -o /app/.placalivre-local-db.json || rm -f /app/.placalivre-local-db.json',
+  "fi",
   "cd /app",
   "exec node server.js",
 ].join("\n");
 
 const IDLE_MS = 15 * 60 * 1000;
+const KV_STATE_KEY = "placalivre-db-v1";
+
+const PASSTHROUGH_ENV_KEYS = [
+  "DATABASE_URL",
+  "JWT_SECRET",
+  "ADMIN_EMAIL",
+  "ADMIN_PASSWORD",
+  "CRON_SECRET",
+  "STRIPE_SECRET_KEY",
+  "STRIPE_PUBLISHABLE_KEY",
+  "STRIPE_WEBHOOK_SECRET",
+  "STRIPE_PMC_PIX",
+  "CLOUDFLARE_ACCOUNT_ID",
+  "CLOUDFLARE_API_TOKEN",
+  "CLOUDFLARE_TEXT_MODEL",
+  "CLOUDFLARE_VISION_MODEL",
+  "GROQ_API_KEY",
+  "GEMINI_API_KEY",
+  "API_PLACAS_TOKEN",
+  "SIMPLES_API_TOKEN",
+  "DIRECT_DATA_TOKEN",
+  "ANYCAR_API_KEY",
+  "CHECKTUDO_TOKEN",
+  "INTERNAL_STATE_SECRET",
+];
 
 export class PlacaLivreContainer extends DurableObject {
   ready = false;
   startingPromise = null;
   lastActivity = Date.now();
+
+  buildContainerEnv(publicOrigin) {
+    const envObj = {
+      NODE_ENV: "production",
+      PORT: "3000",
+      HOSTNAME: "0.0.0.0",
+      APP_URL: publicOrigin,
+      STATE_SYNC_URL: `${publicOrigin}/_internal/state`,
+    };
+    for (const key of PASSTHROUGH_ENV_KEYS) {
+      const val = this.env?.[key];
+      if (typeof val === "string" && val.length > 0) {
+        envObj[key] = val;
+      }
+    }
+    return envObj;
+  }
 
   async ensureStarted(publicOrigin) {
     this.lastActivity = Date.now();
@@ -42,12 +87,7 @@ export class PlacaLivreContainer extends DurableObject {
           this.ctx.container.start({
             enableInternet: true,
             entrypoint: ["sh", "-c", BOOT_SCRIPT],
-            env: {
-              NODE_ENV: "production",
-              PORT: "3000",
-              HOSTNAME: "0.0.0.0",
-              APP_URL: publicOrigin,
-            },
+            env: this.buildContainerEnv(publicOrigin),
           });
         }
 
@@ -135,6 +175,33 @@ export class PlacaLivreContainer extends DurableObject {
 
 export default {
   async fetch(request, env) {
+    const url = new URL(request.url);
+
+    // Persistência permanente na Cloudflare KV (usuarios, pedidos Stripe, cache de placas e /dashboard)
+    if (url.pathname === "/_internal/state") {
+      const provided = request.headers.get("x-internal-secret");
+      if (!env.INTERNAL_STATE_SECRET || provided !== env.INTERNAL_STATE_SECRET) {
+        return new Response("Not found", { status: 404 });
+      }
+      if (request.method === "GET") {
+        const stored = await env.STATE_KV.get(KV_STATE_KEY);
+        if (!stored) return new Response("Empty", { status: 404 });
+        return new Response(stored, {
+          status: 200,
+          headers: { "content-type": "application/json; charset=utf-8" },
+        });
+      }
+      if (request.method === "PUT") {
+        const body = await request.text();
+        if (body && body.startsWith("{")) {
+          await env.STATE_KV.put(KV_STATE_KEY, body);
+          return new Response("OK", { status: 200 });
+        }
+        return new Response("Invalid JSON", { status: 400 });
+      }
+      return new Response("Method not allowed", { status: 405 });
+    }
+
     const headers = new Headers(request.headers);
     if (request.cf) {
       if (request.cf.city) headers.set("cf-ipcity", String(request.cf.city));
@@ -143,7 +210,7 @@ export default {
     }
 
     const forwarded = new Request(request, { headers });
-    const id = env.PLACALIVRE.idFromName("placalivre-prod-v3");
+    const id = env.PLACALIVRE.idFromName("placalivre-prod-v4");
     const stub = env.PLACALIVRE.get(id);
     return stub.fetch(forwarded);
   },

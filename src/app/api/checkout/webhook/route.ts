@@ -25,7 +25,10 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    if (event.type === "checkout.session.completed") {
+    if (
+      event.type === "checkout.session.completed" ||
+      event.type === "checkout.session.async_payment_succeeded"
+    ) {
       const session = event.data.object as Stripe.Checkout.Session;
       if (session.payment_status === "paid") {
         const paymentMethod = session.payment_method_types?.includes("pix") ? "pix" : "card";
@@ -38,6 +41,7 @@ export async function POST(req: NextRequest) {
           stripeSubscriptionId:
             typeof session.subscription === "string" ? session.subscription : undefined,
           stripeCustomerId: typeof session.customer === "string" ? session.customer : undefined,
+          customerEmail: session.customer_details?.email || session.customer_email || undefined,
           paymentMethod,
         });
       }

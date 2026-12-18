@@ -763,13 +763,40 @@ function createInitialLocalDb(): LocalDbShape {
 }
 
 let cachedLocalDb: LocalDbShape | null = null;
+let kvSyncTimer: ReturnType<typeof setTimeout> | null = null;
+
+function scheduleCloudKvSync(): void {
+  const syncUrl = process.env.STATE_SYNC_URL?.trim();
+  const secret = process.env.INTERNAL_STATE_SECRET?.trim();
+  if (!syncUrl || !secret || !cachedLocalDb) return;
+  if (kvSyncTimer) clearTimeout(kvSyncTimer);
+  kvSyncTimer = setTimeout(() => {
+    if (!cachedLocalDb) return;
+    const payload = JSON.stringify(cachedLocalDb);
+    fetch(syncUrl, {
+      method: "PUT",
+      headers: {
+        "content-type": "application/json",
+        "x-internal-secret": secret,
+      },
+      body: payload,
+    }).catch(() => {});
+  }, 400);
+}
 
 function readLocalDb(): LocalDbShape {
   if (cachedLocalDb) return cachedLocalDb;
   try {
     if (fs.existsSync(LOCAL_DB_PATH)) {
       const raw = fs.readFileSync(LOCAL_DB_PATH, "utf8");
-      cachedLocalDb = JSON.parse(raw) as LocalDbShape;
+      const parsed = JSON.parse(raw) as LocalDbShape;
+      // Garante que novos planos/combos adicionados em updates apareçam no estado restaurado
+      const existingCodes = new Set((parsed.settings?.plans || []).map((p) => p.code));
+      const missingPlans = DEFAULT_PLANS.filter((p) => !existingCodes.has(p.code));
+      if (parsed.settings && missingPlans.length > 0) {
+        parsed.settings.plans = [...parsed.settings.plans, ...missingPlans];
+      }
+      cachedLocalDb = parsed;
       return cachedLocalDb;
     }
   } catch {
@@ -787,6 +814,7 @@ function persistLocalDb(): void {
   } catch {
     // Ignore read-only FS errors in serverless edge environments
   }
+  scheduleCloudKvSync();
 }
 
 function newId(prefix: string): string {
