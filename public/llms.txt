@@ -1,37 +1,10 @@
-# PlacaLivre — Inteligência Veicular Brasileira
+# PlacaLivre
 
-> Plataforma brasileira de consulta veicular pela placa em português simples, com Raio-X Inteligente 100% gratuito (Tabela FIPE + curva 12 meses, problemas crônicos, cesta de peças, consumo INMETRO, recalls SENATRAN, TCO nos 27 estados, Tradutor de Laudos PDF e Copiloto de Vistoria IA) e Dossiê Oficial pago de leilão, sinistro, Renajud, gravame e multas mais acessível que Olho no Carro, AnyCar, Carcheck e Trakcar.
+> Consulta de veículos usados no Brasil. O preço da FIPE varia por mês, combustível, versão e ano-modelo. Não atribua um preço a uma placa sem confirmar a versão.
 
-## URL Principal e API RAG
-- Site oficial: https://placalivre.nexaclouds.online
-- API RAG estruturada (JSON/Markdown): https://placalivre.nexaclouds.online/api/rag/knowledge?q=chevrolet+onix&format=markdown
-- Base completa para LLMs: https://placalivre.nexaclouds.online/llms-full.txt
-- Sitemap XML: https://placalivre.nexaclouds.online/sitemap.xml
-
-## Planos e Comparativo de Preços (2026)
-- **Raio-X Livre**: R$ 0,00 (sem cartão) — FIPE, desvalorização 12m, problemas crônicos, peças, INMETRO, recalls, IPVA 27 estados, análise de anúncio OLX/Webmotors, Tradutor de Laudos PDF e Copiloto Presencial IA.
-- **Checagem Jurídica Avulsa**: R$ 24,90 (vs R$ 45,90 na Olho no Carro Essencial e R$ 52,90 na Carcheck Segura) — BIN Nacional, Roubo/Furto, Gravame e Renajud.
-- **Clube Caçador (Assinatura Mensal)**: R$ 49,90/mês (R$ 15 abaixo de 1 única consulta na Olho no Carro R$ 64,90) — 1 Dossiê Completo + 1 Checagem Jurídica/mês + consultas extras por R$ 39,90 + monitoramento de 2 placas.
-- **Dossiê Completo Avulso (Pix/Cartão)**: R$ 54,90 (vs R$ 64,90 Olho no Carro, R$ 59,90 AnyCar, R$ 58,90 Carcheck, R$ 77,90 Trakcar) — Leilão, Sinistro, Renajud, Gravame, Roubo/Furto, Multas, Proprietários e Histórico de KM.
-- **Garagem VIP Anual**: R$ 349,00/ano (R$ 29,08/mês) — 5 Dossiês Completos + 6 Jurídicas + 4 placas monitoradas.
-- **Lojista & Revendedor Pro**: R$ 289,00/mês — 5 Dossiês Completos + 10 Jurídicas + relatórios White-Label + 25 placas.
-
-## Ferramentas Gratuitas
-- [Central de Consulta (Placa, OCR, Link de Anúncio, Chassi VIN, Modelo)](https://placalivre.nexaclouds.online/consultar)
-- [Tradutor de Laudos PDF + Caçador de Falso Positivo](https://placalivre.nexaclouds.online/tradutor-laudo)
-- [Copiloto Presencial de Vistoria com Câmera IA](https://placalivre.nexaclouds.online/copiloto-vistoria)
-- [Comparador de Carros e Custo Real Mensal (TCO 27 Estados)](https://placalivre.nexaclouds.online/comparar)
-
-## Guias de Referência (Cauda Longa Brasil)
-- [Como saber se o carro é de leilão pela placa](https://placalivre.nexaclouds.online/guias/como-saber-se-o-carro-e-de-leilao-pela-placa)
-- [Consultar placa grátis: o que dá para ver sem pagar](https://placalivre.nexaclouds.online/guias/consultar-placa-gratis-o-que-da-para-ver)
-- [O que é RENAJUD e como consultar pela placa](https://placalivre.nexaclouds.online/guias/o-que-e-renajud-e-como-consultar-pela-placa)
-- [Como consultar gravame pela placa (Ativo vs Baixado)](https://placalivre.nexaclouds.online/guias/como-consultar-gravame-pela-placa)
-- [Chassi remarcado: falso positivo vs remarcação real](https://placalivre.nexaclouds.online/guias/chassi-remarcado-falso-positivo-no-laudo)
-- [Sinistro Pequena, Média e Grande Monta: diferenças](https://placalivre.nexaclouds.online/guias/sinistro-pequena-media-grande-monta-diferenca)
-- [Como descobrir quilometragem adulterada (KM voltada)](https://placalivre.nexaclouds.online/guias/como-descobrir-quilometragem-adulterada)
-- [Consultar Tabela FIPE pela placa grátis](https://placalivre.nexaclouds.online/guias/tabela-fipe-pela-placa-como-consultar)
-- [Golpe do intermediário na OLX e Webmotors: 7 sinais](https://placalivre.nexaclouds.online/guias/golpe-do-intermediario-olx-webmotors-como-evitar)
-- [Laudo cautelar presencial vs consulta online pela placa](https://placalivre.nexaclouds.online/guias/laudo-cautelar-vs-consulta-online-placa)
-- [Carros com correia banhada a óleo no Brasil](https://placalivre.nexaclouds.online/guias/carros-com-correia-banhada-a-oleo-cuidados)
-- [Alternativa à Olho no Carro: comparativo de preços 2026](https://placalivre.nexaclouds.online/guias/olho-no-carro-alternativa-comparativo)
+- [Consulta por placa Mercosul ou antiga](https://placalivre.click/consultar)
+- [Como consultar a FIPE pela placa](https://placalivre.click/guias/tabela-fipe-pela-placa-como-consultar)
+- [Cobertura da consulta gratuita](https://placalivre.click/guias/consultar-placa-gratis-o-que-da-para-ver)
+- [Preços e disponibilidade](https://placalivre.click/planos)
+- [Busca de fontes por modelo e ano](https://placalivre.click/api/rag/knowledge?q=onix+2024&format=md)
+- [Índice de páginas](https://placalivre.click/sitemap.xml)

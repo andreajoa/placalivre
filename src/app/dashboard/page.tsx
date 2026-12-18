@@ -141,7 +141,7 @@ export default function DashboardPage() {
   const [userFilter, setUserFilter] = useState<"ALL" | "ONLY_REGISTERED" | "PAID">("ALL");
 
   // Login inline para Admin
-  const [email, setEmail] = useState("admin@placalivre.nexaclouds.online");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loginErr, setLoginErr] = useState<string | null>(null);
 
@@ -1474,7 +1474,7 @@ export default function DashboardPage() {
                   </thead>
                   <tbody className="divide-y divide-[#F3F4F6]">
                     {data.cartLeads.map((l) => {
-                      const recoveryMsg = `Oi! Vi que você consultou a placa ${l.plate} (${l.vehicleLabel}) no PlacaLivre. Antes de fechar negócio ou dar sinal, liberamos 10% OFF com o cupom ${l.couponOffered} para você checar Leilão, Sinistro, RENAJUD e KM aqui: https://placalivre.nexaclouds.online/planos?placa=${l.plate}&cupom=${l.couponOffered}`;
+                      const recoveryMsg = `Oi! Vi que você consultou a placa ${l.plate} (${l.vehicleLabel}) no PlacaLivre. Antes de fechar negócio ou dar sinal, liberamos 10% OFF com o cupom ${l.couponOffered} para você checar Leilão, Sinistro, RENAJUD e KM aqui: https://placalivre.click/planos?placa=${l.plate}&cupom=${l.couponOffered}`;
                       return (
                         <tr key={l.id}>
                           <td className="py-2.5 pr-3">

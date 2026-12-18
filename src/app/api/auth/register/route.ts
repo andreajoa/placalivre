@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { generateReferralCode, hashPassword, isAdminEmail, setSessionCookie } from "@/lib/auth";
+import { generateReferralCode, hashPassword, setSessionCookie } from "@/lib/auth";
 import { store } from "@/lib/store";
 
 const registerSchema = z.object({
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     }
 
     const passwordHash = await hashPassword(parsed.data.password);
-    const role = isAdminEmail(parsed.data.email) ? "ADMIN" : "USER";
+    const role = "USER";
     const user = await store.createUser({
       name: parsed.data.name.trim(),
       email: parsed.data.email.trim().toLowerCase(),

@@ -24,30 +24,15 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
-const appUrl = process.env.APP_URL || "https://placalivre.nexaclouds.online";
+const appUrl = process.env.APP_URL || "https://placalivre.click";
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   title: {
-    default: "PlacaLivre — Consultar Placa Grátis, Tabela FIPE, Leilão, Sinistro e Raio-X",
+    default: "Consultar placa de veículo grátis e Tabela FIPE | PlacaLivre",
     template: "%s · PlacaLivre",
   },
-  description:
-    "Consulte placas grátis no Brasil com linguagem simples: Tabela FIPE, problemas crônicos, consumo INMETRO, recalls, TCO nos 27 estados, tradutor de laudos, copiloto de vistoria IA e dossiê oficial de leilão, sinistro, gravame e Renajud.",
-  keywords: [
-    "consultar placa",
-    "puxar placa",
-    "consultar placa gratis",
-    "consulta veicular",
-    "como saber se o carro e de leilao pela placa",
-    "consultar leilao pela placa",
-    "tabela fipe pela placa",
-    "consultar sinistro pela placa",
-    "consultar gravame pela placa",
-    "consultar renajud pela placa",
-    "problemas cronicos carros usados",
-    "tradutor de laudo cautelar",
-  ],
+  description: "Consulte a placa de um carro usado e confira a Tabela FIPE por modelo, ano e versão. Compare o preço do anúncio com o histórico mensal.",
   alternates: {
     canonical: appUrl,
   },
@@ -62,9 +47,8 @@ export const metadata: Metadata = {
   },
   manifest: "/manifest.json",
   openGraph: {
-    title: "PlacaLivre — Consultar Placa Grátis e Semáforo Inteligente do Carro",
-    description:
-      "Descubra se o carro usado vale a compra em português claro: FIPE, crônicos, leilão, sinistro, multas, tradutor de laudos e vistoria presencial com IA.",
+    title: "Consultar placa grátis e preço na Tabela FIPE | PlacaLivre",
+    description: "Confira dados do carro usado, compare versões e consulte o preço de referência por ano-modelo.",
     type: "website",
     locale: "pt_BR",
   },
@@ -87,7 +71,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         name: "PlacaLivre",
         url: siteUrl,
         description:
-          "Plataforma brasileira de consulta veicular pela placa em português claro: Raio-X grátis com FIPE, problemas crônicos, TCO nos 27 estados, tradutor de laudos e dossiê de leilão, sinistro, Renajud e gravame.",
+          "Consulta de veículos usados por placa e pesquisa da Tabela FIPE por marca, modelo, versão e ano.",
       },
       {
         "@type": "WebSite",

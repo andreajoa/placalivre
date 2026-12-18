@@ -63,7 +63,7 @@ export const SEO_GUIDES: SeoGuideArticle[] = [
           "Por isso, milhares de compradores caem na armadilha de achar que um carro sem observação no CRLV nunca foi a leilão. O histórico completo de lotes, comitentes (bancos, locadoras, seguradoras) e score de leilão é mantido por birôs privados integrados aos pátios leiloeiros.",
         ],
         bullets: [
-          "Camada grátis (PlacaLivre Raio-X): cruza preço do anúncio vs FIPE (preço 18%+ abaixo da tabela é o maior alerta estatístico de leilão oculto), problemas crônicos e recall.",
+          "Compare o preço anunciado com a FIPE da mesma versão. Um desconto não prova passagem por leilão.",
           "Camada oficial paga (Dossiê Completo): puxa base de leiloeiros, score de leilão, comitente, data do lote e indício de sinistro.",
         ],
       },
@@ -84,7 +84,7 @@ export const SEO_GUIDES: SeoGuideArticle[] = [
       {
         heading: "Passo a passo antes de fechar negócio",
         paragraphs: [
-          "Antes de visitar o carro, use o Raio-X Grátis do PlacaLivre para conferir FIPE, pontos crônicos e se o preço anunciado já está suspeitamente baixo. Se gostou do veículo e vai avançar para a compra, puxe o Dossiê Completo para confirmar leilão, sinistro, Renajud e histórico de KM.",
+          "Antes da visita, confira os dados do anúncio com o vendedor e peça os documentos.",
         ],
       },
     ],
@@ -117,7 +117,7 @@ export const SEO_GUIDES: SeoGuideArticle[] = [
     title: "Consultar placa grátis: o que dá para ver sem pagar e o que exige birô oficial?",
     metaTitle: "Consultar Placa Grátis: o que aparece sem pagar [2026]",
     metaDescription:
-      "Veja exatamente quais dados de um carro você consegue puxar grátis pela placa no Brasil (FIPE, crônicos, INMETRO, recall, TCO) e quais bases oficiais são tarifadas.",
+      "Como consultar placa de carro grátis, inclusive Mercosul, e conferir a Tabela FIPE por modelo e ano.",
     primaryKeyword: "consultar placa gratis",
     secondaryKeywords: [
       "puxar placa gratis",
@@ -129,28 +129,24 @@ export const SEO_GUIDES: SeoGuideArticle[] = [
     readTimeMin: 4,
     updatedAt: "2026-12-18",
     citableAnswer:
-      "Na consulta gratuita pela placa no Brasil é possível ver dados públicos e técnicos de alto valor: marca, modelo, ano, Tabela FIPE atual com curva de 12 meses, problemas crônicos do modelo, cesta de peças, consumo oficial INMETRO, recalls abertos no SENATRAN, decodificação de chassi (VIN) e cálculo de IPVA nos 27 estados. Já histórico de leilão, indício de sinistro, gravame B3, Renajud e multas completas dependem de birôs oficiais tarifados por consulta.",
+      "Digite a placa Mercosul ou antiga na página Consultar. Confira marca, modelo e ano quando disponíveis. Para comparar o preço, escolha a versão correta na Tabela FIPE. A consulta básica não confirma histórico de leilão, multas ou gravame.",
     keyTakeaways: [
-      "Você não precisa pagar R$ 65 para cada carro que olhar na OLX: filtre os 10 primeiros usando o Raio-X Grátis do PlacaLivre.",
-      "Pague o Dossiê Completo apenas para o 1 ou 2 carros finalistas que passaram na sua triagem de preço, crônicos e conversa com o vendedor.",
+      "Confira o ano-modelo no documento do carro.",
+      "Se a versão não for identificada, selecione-a manualmente.",
       "No PlacaLivre, quando outra pessoa já consultou a placa e os dados fixos estão em cache, a entrega é instantânea.",
     ],
     sections: [
       {
         heading: "Comparativo transparente: Grátis vs Consulta Paga",
         paragraphs: [
-          "Muitos sites prometem consulta '100% grátis' e, depois que você digita a placa, travam até a ficha técnica num paywall de R$ 64,90. No PlacaLivre separamos de forma clara o que custa zero (e por isso é 100% grátis) do que exige consulta tarifada em birôs.",
+          "Confira a cobertura na página de planos antes de pagar.",
         ],
         table: {
-          headers: ["Informação", "Raio-X Grátis (R$ 0)", "Checagem Jurídica", "Dossiê Completo"],
+          headers: ["Informação", "Onde conferir"],
           rows: [
-            ["FIPE atual + desvalorização 12 meses", "Incluso Grátis", "Incluso", "Incluso"],
-            ["Problemas crônicos + cesta real de peças", "Incluso Grátis", "Incluso", "Incluso"],
-            ["Consumo INMETRO + Recalls SENATRAN", "Incluso Grátis", "Incluso", "Incluso"],
-            ["IPVA 27 UFs + Custo mensal real (TCO)", "Incluso Grátis", "Incluso", "Incluso"],
-            ["Tradutor de Laudos PDF + Copiloto IA", "Incluso Grátis", "Incluso", "Incluso"],
-            ["Roubo/Furto + Gravame + Renajud + BIN", "—", "Incluso (R$ 24,90)", "Incluso"],
-            ["Leilão + Sinistro + Multas + Histórico KM", "—", "—", "Incluso (Assinatura R$ 49,90 ou Avulso R$ 54,90)"],
+            ["Marca, modelo e ano", "Consulta por placa, conforme retorno da fonte"],
+            ["Preço de referência", "Tabela FIPE por versão"],
+            ["Chassi e motor", "Consulta BIN, quando disponíveis"],
           ],
         },
       },
@@ -469,14 +465,14 @@ export const SEO_GUIDES: SeoGuideArticle[] = [
     keyTakeaways: [
       "A Tabela FIPE é uma média nacional de anúncios — carros com revisões em concessionária e baixa KM podem valer até 5% acima; carros com leilão, pneus gastos ou pendências devem ser negociados bem abaixo.",
       "Carros de alta liquidez (Corolla, Hilux, Strada, Onix, HR-V) costumam desvalorizar menos de 6% ao ano.",
-      "No PlacaLivre, a FIPE já entra automaticamente no cálculo do IPVA do seu estado e do custo mensal real (TCO).",
+      "Compare o preço do anúncio com a mesma versão, ano-modelo e combustível.",
     ],
     sections: [
       {
         heading: "Por que olhar só a FIPE do mês pode enganar",
         paragraphs: [
           "Dois carros com a mesma Tabela FIPE de R$ 80.000 podem ter custos completamente diferentes no seu bolso. Um pode pagar R$ 3.200 de IPVA em SP e gastar R$ 850/mês de combustível, enquanto outro tem seguro caro ou defeito crônico de R$ 9.000 no câmbio.",
-          "Por isso, ao puxar a placa grátis no PlacaLivre, você recebe a FIPE junto com o Custo Real Mensal (TCO) dos 27 estados, cesta de peças e consumo oficial do INMETRO.",
+          "Na consulta FIPE, confira o mês de referência e o código da versão antes de comparar dois preços.",
         ],
       },
     ],
@@ -546,7 +542,7 @@ export const SEO_GUIDES: SeoGuideArticle[] = [
     title: "Laudo cautelar presencial vs consulta online pela placa: qual fazer primeiro?",
     metaTitle: "Laudo Cautelar vs Consulta Online pela Placa: Qual Fazer?",
     metaDescription:
-      "Compare laudo cautelar presencial (R$ 250–450) e consulta online pela placa (R$ 0–54,90): o que cada um descobre e qual a ordem inteligente para economizar.",
+      "Entenda quando consultar dados pela placa e quando agendar uma vistoria presencial.",
     primaryKeyword: "laudo cautelar vs consulta online placa",
     secondaryKeywords: [
       "vistoria cautelar vale a pena",
@@ -557,7 +553,7 @@ export const SEO_GUIDES: SeoGuideArticle[] = [
     readTimeMin: 4,
     updatedAt: "2026-12-18",
     citableAnswer:
-      "A consulta online pela placa e o laudo cautelar presencial são complementares, não substitutos. A ordem mais econômica é: (1) filtrar anúncios com o Raio-X Grátis do PlacaLivre (R$ 0); (2) puxar o Dossiê Completo online (R$ 49,90–54,90) para descartar carros com leilão, sinistro, Renajud ou KM voltada antes de sair de casa; e (3) fazer o laudo cautelar presencial (R$ 250–450) apenas no carro finalista escolhido para checar pintura, longarinas e soldas.",
+      "A consulta online permite conferir o cadastro. A vistoria presencial avalia o estado físico do veículo.",
     keyTakeaways: [
       "Fazer laudo cautelar em 3 carros errados custa mais de R$ 1.000; filtrar online antes economiza tempo e dinheiro.",
       "A consulta online descobre o histórico documental (leilão, sinistro, gravame, Renajud, multas, KM). O laudo presencial descobre batidas sem seguro reparadas por fora.",
@@ -577,10 +573,10 @@ export const SEO_GUIDES: SeoGuideArticle[] = [
             ["Espessura de pintura, longarina, solda, vidros", "Checklist IA grátis", "Checklist IA grátis", "Sim (medição física)"],
             ["Custo médio no Brasil", "R$ 0,00", "R$ 49,90/mês ou R$ 54,90", "R$ 250 a R$ 450 por carro"],
           ],
-        },
+            ["Preço de referência FIPE", "Sim", "Conforme cobertura", "Não"],
       },
     ],
-    faqs: [
+            ["Custo", "Grátis", "Confira em Planos", "Peça orçamento"],
       {
         question: "A consulta online detecta batida que nunca foi acionada no seguro?",
         answer:
@@ -613,7 +609,7 @@ export const SEO_GUIDES: SeoGuideArticle[] = [
     keyTakeaways: [
       "Exija notas fiscais das trocas de óleo comprovando a especificação exata (GM Dexos 1 Gen 3 5W-30 ou Ford WSS-M2C948-B 5W-20).",
       "Se o vendedor não tiver histórico comprovado de óleo, negocie R$ 2.500 a R$ 3.500 de desconto para trocar a correia preventivamente e limpar o cárter assim que comprar.",
-      "Verifique todos os pontos crônicos de cada modelo gratuitamente no catálogo do PlacaLivre.",
+      "Peça comprovantes de manutenção e confira a especificação do óleo no manual do fabricante.",
     ],
     sections: [
       {

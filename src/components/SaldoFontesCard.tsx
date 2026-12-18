@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowClockwise, Warning, Wallet } from "@phosphor-icons/react";
 
+import type { resumo } from "@/lib/margens";
 interface Fontes {
+  periodos: ReturnType<typeof resumo>;
   verificadoEm: string;
   apiPlacas: {
     ligada: boolean;
@@ -34,6 +36,13 @@ const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", curren
 
 /** Saldo ao vivo da API Placas + custo e lucro de cada produto. Atualiza a cada 2 minutos. */
 export function SaldoFontesCard() {
+  const [placa, setPlaca] = useState("");
+  const [tier, setTier] = useState("FREE_XRAY");
+  const [busy, setBusy] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const [pix,setPix]=useState(0);
+  const [cartao,setCartao]=useState(0);
+  const [gratis,setGratis]=useState(0);
   const [d, setD] = useState<Fontes | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
@@ -59,6 +68,8 @@ export function SaldoFontesCard() {
     return () => clearInterval(t);
   }, [carregar]);
 
+  const bin=d?.produtos.find(p=>p.code==="BIN_1");
+  const receita=(pix+cartao)*(bin?.precoBrl??0);
   const a = d?.apiPlacas;
   const cor =
     a?.nivel === "critico" || a?.nivel === "desconhecido"
@@ -82,6 +93,38 @@ export function SaldoFontesCard() {
         </button>
       </div>
 
+      {d && <>
+        <form className="flex flex-wrap items-end gap-3" onSubmit={async e=>{
+          e.preventDefault(); if(busy)return;
+          setBusy(true); setAviso("");
+          try{
+            const res=await fetch("/api/vehicle/consult",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plate:placa,tier})});
+            const json=await res.json();
+            if(!res.ok || !json.id) throw new Error(json.error || "Consulta indisponível");
+            window.location.assign("/relatorio/"+encodeURIComponent(json.id));
+          }catch(err){setAviso((err as Error).message)}finally{setBusy(false)}
+        }}>
+          <label>Placa<input className="block rounded border p-2 uppercase" required placeholder="ABC1D23" value={placa} onChange={e=>setPlaca(e.target.value.toUpperCase())}/></label>
+          <label>Consulta do administrador<select className="block rounded border p-2" value={tier} onChange={e=>setTier(e.target.value)}>
+            <option value="FREE_XRAY">Consulta por placa</option>
+            {Object.entries({BIN_1:"BIN_ONLY",ESSENTIAL_1:"ESSENTIAL",COMPLETE_1:"COMPLETE",GRAVAME_1:"GRAVAME_ONLY",AUCTION_1:"AUCTION_ONLY"}).map(([code,t])=>{
+              const p=d.produtos.find(x=>x.code===code);
+              return <option key={code} disabled={!p?.vendido} value={t}>{p?.nome || code}{!p?.vendido && " · indisponível"}</option>
+            })}
+          </select></label>
+          <button disabled={busy} className="rounded bg-emerald-700 px-4 py-2 text-white">{busy?"Consultando…":"Consultar sem pagar"}</button>
+          <p className="w-full text-xs">Sem débito de créditos pessoais. A fonte pode consumir saldo da empresa.</p>
+          {aviso && <p role="alert">{aviso}</p>}
+        </form>
+        <div className="grid gap-3 md:grid-cols-2">{d.periodos.map((p,i)=><section className="rounded-xl border p-4" key={p.periodo}>
+          <h3 className="font-bold">{i?"Ano":"Mês"} até hoje · {p.periodo}</h3>
+          <p>{p.vendas} vendas · Receita {brl(p.receita)}</p>
+          <p>{p.consultas} consultas · {p.gratis} grátis · {p.internas} internas</p>
+          <p>Fontes {brl(p.custo)} · Taxas e comissões {brl(p.taxas)}</p>
+          <strong>Margem de contribuição {brl(p.margem)}</strong>
+        </section>)}</div>
+        <p className="text-xs">Pedidos pagos pela data do pedido e custos registrados nos laudos, sem demonstrações. Não inclui impostos, infraestrutura, IA ou chamadas sem laudo. Confira o extrato da fonte para conciliar.</p>
+      </>}
       {erro && <p className="text-sm text-[#991B1B]">{erro}</p>}
 
       {a && (
@@ -148,7 +191,7 @@ export function SaldoFontesCard() {
             <tbody>
               {d.produtos.map((p) => (
                 <tr key={p.code} className="border-b border-[#F3F4F6]">
-                  <td className="py-2 pr-3 font-semibold text-[#0D1117]">{p.nome}</td>
+                  <td className="py-2 pr-3 font-semibold text-[#0D1117]">{p.nome} · {p.precoBrl ? "Paga" : "Grátis"}</td>
                   <td className="py-2 pr-3 font-mono">
                     {brl(p.precoBrl)}
                     {p.intervalo === "month" ? "/mês" : p.intervalo === "year" ? "/ano" : ""}
@@ -162,7 +205,7 @@ export function SaldoFontesCard() {
                   </td>
                   <td className="py-2">
                     {p.vendido ? (
-                      <span className="rounded bg-[#ECFDF5] px-2 py-0.5 font-bold text-[#047857]">À venda</span>
+                      <span className="rounded bg-[#ECFDF5] px-2 py-0.5 font-bold text-[#047857]">{p.precoBrl ? "À venda" : "Grátis"}</span>
                     ) : (
                       <span className="rounded bg-[#F3F4F6] px-2 py-0.5 font-semibold text-[#6B7280]" title={p.faltando.join(", ")}>
                         Indisponível
@@ -171,8 +214,16 @@ export function SaldoFontesCard() {
                   </td>
                 </tr>
               ))}
+              <tr><td>FIPE por modelo e ano · Grátis</td><td>R$ 0,00</td><td>R$ 0,00</td><td>—</td><td>R$ 0,00</td><td>Grátis</td></tr>
+              {["Comparador","Decodificação de chassi","Tradutor de laudo","Copiloto de vistoria","Leitura de anúncio e foto"].map(n=><tr key={n}><td>{n} · Grátis</td><td>R$ 0,00</td><td>Não medido</td><td>—</td><td>—</td><td>Grátis</td></tr>)}
             </tbody>
           </table>
+          <p className="mt-3 text-xs">Valores por consulta sem cache. Traço indica custo ou margem sem confirmação. Pix e cartão são estimativas.</p>
+          {bin?.vendido && bin.lucroPixBrl!==null && bin.lucroCartaoBrl!==null && <section className="mt-4 space-y-2 rounded-lg bg-slate-50 p-4">
+            <h3 className="font-bold">Projeção por volume mensal de consultas BIN</h3>
+            <div className="flex flex-wrap gap-3">{[["Vendas Pix",pix,setPix],["Vendas cartão",cartao,setCartao],["Placas grátis e internas",gratis,setGratis]].map(([label,num,set])=><label key={String(label)}>{String(label)}<input type="number" min="0" value={Number(num)} className="block w-32 rounded border p-2" onChange={e=>(set as typeof setPix)(Math.max(0,Math.floor(Number(e.target.value))))}/></label>)}</div>
+            {[1,12].map(m=><p key={m}>{m===1?"Mês":"Ano (12 meses iguais)"} · Receita {brl(m*receita)} · Margem {brl(m*(pix*bin.lucroPixBrl!+cartao*bin.lucroCartaoBrl!-gratis*d.custoConsultaGratisBrl))}</p>)}
+          </section>}
         </div>
       )}
     </div>

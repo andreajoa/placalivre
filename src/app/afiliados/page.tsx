@@ -179,7 +179,7 @@ function AfiliadosInner() {
   }
 
   const origin =
-    typeof window !== "undefined" ? window.location.origin : "https://placalivre.nexaclouds.online";
+    typeof window !== "undefined" ? window.location.origin : "https://placalivre.click";
   const shareUrl = portal ? `${origin}/?ref=${portal.affiliate.code}` : "";
   const whatsappText = portal
     ? `Antes de comprar carro usado, puxa a placa grátis no PlacaLivre e usa meu cupom *${portal.affiliate.code}* pra ganhar *${portal.affiliate.buyerDiscountPct}% OFF* no dossiê completo de Leilão, Sinistro e RENAJUD: ${shareUrl}`

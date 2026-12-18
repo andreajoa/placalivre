@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-const base = (process.env.APP_URL || "https://placalivre.nexaclouds.online").replace(/\/$/, "");
+const base = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, "");
 
 export const metadata: Metadata = {
   title: "Comparador de Carros Usados e Custo Real Mensal (TCO + IPVA 27 Estados)",

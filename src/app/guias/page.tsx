@@ -6,7 +6,7 @@ import { BRAZIL_MODEL_CATALOG } from "@/data/brazil-models";
 import { SEO_GUIDES } from "@/data/seo-guides";
 import { QuickPlateCta } from "@/components/QuickPlateCta";
 
-const baseUrl = (process.env.APP_URL || "https://placalivre.nexaclouds.online").replace(/\/$/, "");
+const baseUrl = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, "");
 
 export const metadata: Metadata = {
   title: "Guias de Consulta de Placa, Leilão, Sinistro, Renajud, FIPE e IPVA [2026]",

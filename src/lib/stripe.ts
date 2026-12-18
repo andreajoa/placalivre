@@ -25,7 +25,7 @@ export function getBaseUrl(requestUrl?: string): string {
       // Ignore
     }
   }
-  return "https://placalivre.nexaclouds.online";
+  return "https://placalivre.click";
 }
 
 export const ORDER_BUMP_EXTRA_QUERY_BRL = 34.9;

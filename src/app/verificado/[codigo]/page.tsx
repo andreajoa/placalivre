@@ -35,7 +35,7 @@ export default async function SeloVerificadoPage(context: {
   if (!seal) notFound();
 
   await store.incrementSealScan(seal.code);
-  const baseUrl = (process.env.APP_URL || "https://placalivre.nexaclouds.online").replace(/\/$/, "");
+  const baseUrl = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, "");
   const publicUrl = `${baseUrl}/verificado/${seal.code}`;
   const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(publicUrl)}`;
 

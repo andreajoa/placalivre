@@ -4,7 +4,7 @@ import { ModeloOficialPage } from "@/components/ModeloOficialPage";
 import { BRAZIL_MODEL_CATALOG, findVehicleProfileBySlug } from "@/data/brazil-models";
 import { store } from "@/lib/store";
 
-const baseUrl = (process.env.APP_URL || "https://placalivre.nexaclouds.online").replace(/\/$/, "");
+const baseUrl = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, "");
 
 export function generateStaticParams() {
   return BRAZIL_MODEL_CATALOG.map((m) => ({ slug: m.slug }));

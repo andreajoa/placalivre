@@ -40,6 +40,9 @@ export async function POST(req: NextRequest) {
     }
 
     const user = await getSessionUser();
+    if (user?.role === "ADMIN") {
+      return NextResponse.json({ error: "Acesso gratuito de administrador. Consulte a placa em /dashboard." }, { status: 403 });
+    }
     const geo = extractGeoAndClient(req);
 
     // Loga início de checkout no funil de conversão do /dashboard

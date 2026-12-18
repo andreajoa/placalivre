@@ -6,7 +6,7 @@ import { BRAZIL_MODEL_CATALOG } from "@/data/brazil-models";
 import { findSeoGuideBySlug, SEO_GUIDES } from "@/data/seo-guides";
 import { QuickPlateCta } from "@/components/QuickPlateCta";
 
-const baseUrl = (process.env.APP_URL || "https://placalivre.nexaclouds.online").replace(/\/$/, "");
+const baseUrl = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, "");
 
 export function generateStaticParams() {
   return SEO_GUIDES.map((g) => ({ slug: g.slug }));

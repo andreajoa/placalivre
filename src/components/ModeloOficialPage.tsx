@@ -28,6 +28,10 @@ export function ModeloOficialPage({
       answer: `Escolha a versão e o ano no quadro acima: o preço vem direto da Tabela FIPE oficial do mês, com o código de autenticação da FIPE e o histórico real dos últimos 12 meses.`,
     },
     {
+      question: `Como comparar o preço anunciado do ${nome} com a FIPE?`,
+      answer: "Confira o ano-modelo no CRLV e selecione a versão e o combustível. Subtraia o valor FIPE do preço pedido. Divida a diferença pelo valor FIPE e multiplique por 100 para saber o percentual acima ou abaixo da referência.",
+    },
+    {
       question: `Como saber se um ${nome} usado tem leilão, sinistro ou financiamento?`,
       answer:
         "Essas informações estão em bases oficiais (Detran, B3/SNG, Renajud, seguradoras). Peça ao vendedor o documento (CRLV), confira o chassi gravado no carro e consulte a placa no Detran do seu estado antes de pagar.",
@@ -36,6 +40,10 @@ export function ModeloOficialPage({
 
   return (
     <div className="mx-auto max-w-5xl space-y-8 px-4 py-10 sm:px-6">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({
+        "@context":"https://schema.org","@type":"BreadcrumbList",
+        itemListElement:[["Início","/"],[m.brand+" "+m.model,"/carro/"+m.slug],...(year?[[String(year),"/carro/"+m.slug+"/"+year]]:[])].map(([name,path],i)=>({"@type":"ListItem",position:i+1,name,item:"https://placalivre.click"+path}))
+      })}}/>
       <nav className="text-xs text-[#6B7280]">
         <Link href="/" className="hover:underline">
           Início

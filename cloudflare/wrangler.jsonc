@@ -3,6 +3,8 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "routes": [
+    { "pattern": "placalivre.click", "custom_domain": true },
+    { "pattern": "www.placalivre.click", "custom_domain": true },
     {
       "pattern": "placalivre.nexaclouds.online/*",
       "zone_name": "nexaclouds.online"

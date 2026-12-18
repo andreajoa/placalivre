@@ -14,7 +14,7 @@ const HOME_FAQS = [
   {
     question: "Como saber se o carro é de leilão, sinistro ou tem Renajud pela placa?",
     answer:
-      "Esses dados vêm de birôs oficiais privados (leiloeiros, seguradoras, SNG/B3 e CNJ). No PlacaLivre você destrava a Checagem Jurídica por R$ 24,90, o Clube Caçador por R$ 49,90/mês (1 Dossiê Completo + 1 Jurídica + 2 placas monitoradas) ou o Dossiê Completo avulso por R$ 54,90 no Pix. Uma consulta paga só é vendida quando a base oficial dela está ligada; se não estiver, nada é cobrado.",
+      "A consulta cadastral não comprova ausência de leilão, sinistro ou restrição judicial. Confira a cobertura em Planos e procure os canais oficiais do Detran do estado do veículo.",
   },
   {
     question: "O PlacaLivre inventa ou estima algum dado?",
@@ -24,13 +24,13 @@ const HOME_FAQS = [
   {
     question: "O PlacaLivre mostra CPF, telefone ou endereço do dono do carro?",
     answer:
-      "Não. Em conformidade total com a LGPD, não exibimos dados pessoais de proprietários — mostramos apenas quantidade de donos, histórico PF/PJ e alertas técnicos/documentais do veículo.",
+      "Não. A busca por placa mostra informações do veículo e preserva os dados pessoais do proprietário.",
   },
 ];
 
 export default async function HomePage() {
   const settings = await store.getSettings();
-  const baseUrl = (process.env.APP_URL || "https://placalivre.nexaclouds.online").replace(/\/$/, "");
+  const baseUrl = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, "");
 
   const homeLd = {
     "@context": "https://schema.org",
@@ -43,9 +43,6 @@ export default async function HomePage() {
         url: baseUrl,
         offers: [
           { "@type": "Offer", name: "Raio-X Livre", price: "0.00", priceCurrency: "BRL" },
-          { "@type": "Offer", name: "Checagem Jurídica Avulsa", price: "24.90", priceCurrency: "BRL" },
-          { "@type": "Offer", name: "Clube Caçador Mensal", price: "49.90", priceCurrency: "BRL" },
-          { "@type": "Offer", name: "Dossiê Completo Avulso", price: "54.90", priceCurrency: "BRL" },
         ],
       },
       {

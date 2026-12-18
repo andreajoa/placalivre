@@ -1,7 +1,7 @@
 import { BRAZIL_IPVA_RULES } from "@/data/brazil-ipva";
 import { BRAZIL_MODEL_CATALOG } from "@/data/brazil-models";
 import { LAUDO_GLOSSARY } from "@/data/laudo-glossary";
-import { DEFAULT_PLANS } from "@/data/plans-pricing";
+import { expandModelYears } from "@/lib/seo-years";
 import { SEO_GUIDES } from "@/data/seo-guides";
 
 export interface RagKnowledgeChunk {
@@ -102,11 +102,8 @@ export function getRagKnowledgeCorpus(): RagKnowledgeChunk[] {
     title: "Planos e Preços PlacaLivre",
     url: "/planos",
     citableAnswer:
-      "O PlacaLivre oferece grátis a Tabela FIPE oficial (preço do mês + histórico de 12 meses), o Decodificador de Chassi e o Tradutor de Laudos. Para camadas oficiais pagas (Leilão, Sinistro, Renajud, Gravame, Multas), oferece Checagem Jurídica avulsa por R$ 24,90, Clube Caçador por R$ 49,90/mês (1 Completo + 1 Jurídica + 2 placas monitoradas), Dossiê Completo avulso por R$ 54,90, Garagem VIP Anual por R$ 349,00 e Lojista Pro por R$ 289,00/mês.",
-    facts: DEFAULT_PLANS.map(
-      (p) =>
-        `${p.name}: R$ ${p.priceBrl.toFixed(2).replace(".", ",")}${p.interval === "month" ? "/mês" : p.interval === "year" ? "/ano" : ""} — ${p.tagline}`
-    ),
+      "A consulta básica de placa e a FIPE são gratuitas. Confira os preços e a disponibilidade antes de contratar uma consulta em /planos.",
+    facts: ["Uma consulta cadastral não comprova ausência de leilões ou restrições.", "Os serviços marcados como Em breve estão indisponíveis."],
     keywords: [
       "preco",
       "planos",
@@ -134,7 +131,8 @@ export function retrieveAutomotiveKnowledge(
     return filtered.slice(0, limit);
   }
 
-  const tokens = qNorm.split(" ").filter((t) => t.length >= 2);
+  const tokens = qNorm.split(" ").filter((t) => t.length >= 2 && !["de","da","do","na","no","qual","uma","como","para"].includes(t));
+  const year = tokens.find(t => /^20[0-9]{2}$/.test(t));
   const scored: Array<{ chunk: RagKnowledgeChunk; score: number }> = [];
 
   for (const chunk of filtered) {
@@ -143,18 +141,30 @@ export function retrieveAutomotiveKnowledge(
     const bodyNorm = normalizeText(`${chunk.citableAnswer} ${chunk.facts.join(" ")}`);
 
     let score = 0;
+    if (chunk.category==="MODELO") {
+      const model=normalizeText(chunk.keywords[1]);
+      if ((" "+qNorm+" ").includes(" "+model+" ")) score+=80;
+      else if (model.split(" ").some(t=>tokens.includes(t))) score+=20;
+      else if (!tokens.includes(normalizeText(chunk.keywords[0])) && tokens.some(t=>!["fipe","tabela","preco","valor","carro","ano"].includes(t))) continue;
+    }
     if (titleNorm.includes(qNorm) || keyNorm.includes(qNorm)) {
       score += 35;
     }
 
     for (const tok of tokens) {
-      if (titleNorm.includes(tok)) score += 10;
-      if (keyNorm.includes(tok)) score += 8;
-      if (bodyNorm.includes(tok)) score += 3;
+      if ((" "+titleNorm+" ").includes(" "+tok+" ")) score += 10;
+      if ((" "+keyNorm+" ").includes(" "+tok+" ")) score += 8;
+      if ((" "+bodyNorm+" ").includes(" "+tok+" ")) score += 3;
     }
 
     if (score > 0) {
-      scored.push({ chunk, score });
+      if (year && chunk.category==="MODELO") {
+        const model=BRAZIL_MODEL_CATALOG.find(m=>chunk.url==="/carro/"+m.slug);
+        if (!model || !expandModelYears(model.yearsRange).includes(Number(year))) continue;
+        const nome=model.brand+" "+model.model+" "+year;
+        scored.push({score,chunk:{...chunk,id:chunk.id+":"+year,url:chunk.url+"/"+year,title:"Tabela FIPE "+nome,
+          citableAnswer:"Para consultar o preço do "+nome+", selecione a versão e o combustível. Confira o mês de referência e o histórico na página do modelo."}});
+      } else scored.push({ chunk, score });
     }
   }
 
