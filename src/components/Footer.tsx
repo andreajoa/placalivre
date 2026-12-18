@@ -21,6 +21,7 @@ export function Footer() {
           <p className="text-sm leading-relaxed text-[#9CA3AF]">
             Consulte a placa e compare o preço do veículo usado com a Tabela FIPE.
           </p>
+          <a className="inline-block text-sm font-semibold text-emerald-300 hover:underline" href="https://preferencias.placalivre.click/inscrever">Receber dicas para revendas →</a>
         </div>
 
         <div>
