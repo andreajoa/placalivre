@@ -174,12 +174,12 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
       await store.logBureauCall({
         plate,
         module: needsAuctionAndSinistro ? "AUCTION_SINISTRO_GRAVAME" : "GRAVAME",
-        provider: res.provider,
+        provider: res?.provider ?? "INDISPONIVEL",
         cacheHit: false,
-        costBrl: res.costBrl,
+        costBrl: res?.costBrl ?? 0,
         savedBrl: 0,
-        latencyMs: res.latencyMs,
-        success: true,
+        latencyMs: res?.latencyMs ?? 0,
+        success: Boolean(res),
       });
     }
   }
@@ -220,12 +220,12 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
       await store.logBureauCall({
         plate,
         module: "THEFT_RENAJUD_DEBTS",
-        provider: res.provider,
+        provider: res?.provider ?? "INDISPONIVEL",
         cacheHit: false,
-        costBrl: res.costBrl,
+        costBrl: res?.costBrl ?? 0,
         savedBrl: 0,
-        latencyMs: res.latencyMs,
-        success: true,
+        latencyMs: res?.latencyMs ?? 0,
+        success: Boolean(res),
       });
     }
   }
