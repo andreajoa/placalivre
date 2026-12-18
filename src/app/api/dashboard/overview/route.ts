@@ -8,44 +8,7 @@ import { BUREAU_UNIT_COSTS } from "@/data/plans-pricing";
 export async function GET() {
   const user = await getSessionUser();
   if (!user || user.role !== "ADMIN") {
-    const registeredUsers = users
-    .filter((u) => u.role !== "ADMIN")
-    .map((u) => {
-      const userOrders = paidOrders.filter(
-        (o) =>
-          o.userId === u.id ||
-          (o.customerEmail && o.customerEmail.toLowerCase() === u.email.toLowerCase())
-      );
-      const totalSpentBrl = Number(
-        userOrders.reduce((acc, o) => acc + o.amountBrl, 0).toFixed(2)
-      );
-      const hasPaid =
-        totalSpentBrl > 0 || (u.planTier !== "FREE" && u.subscriptionStatus === "ACTIVE");
-      const matchedSession = sessions.find(
-        (s) =>
-          s.userId === u.id ||
-          (s.userEmail && s.userEmail.toLowerCase() === u.email.toLowerCase())
-      );
-      return {
-        id: u.id,
-        name: u.name,
-        email: u.email,
-        planTier: u.planTier,
-        subscriptionStatus: u.subscriptionStatus,
-        hasPaid,
-        totalSpentBrl,
-        ordersCount: userOrders.length,
-        lastProduct: userOrders[0]?.productName || null,
-        credits: u.completeCredits + u.essentialCredits,
-        city: matchedSession?.city || "--",
-        source: matchedSession?.utmSource || matchedSession?.referrer || "Direto",
-        createdAt: u.createdAt,
-      };
-    });
-
-  const registeredOnlyFreeCount = registeredUsers.filter((u) => !u.hasPaid).length;
-
-  return NextResponse.json({ error: "Acesso restrito ao administrador." }, { status: 403 });
+    return NextResponse.json({ error: "Acesso restrito ao administrador." }, { status: 403 });
   }
 
   const [
