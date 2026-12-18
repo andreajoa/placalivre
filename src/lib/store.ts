@@ -6,6 +6,13 @@ import { prisma } from "./db";
 import { BRAZIL_MODEL_CATALOG } from "@/data/brazil-models";
 import { BUREAU_UNIT_COSTS, DEFAULT_PLANS, type ProductPlanSpec } from "@/data/plans-pricing";
 import { DEFAULT_CACHE_TTL, type CachedVehicleRecord, type CacheTtlConfig } from "./cache-engine";
+import {
+  DEFAULT_AFFILIATE_CONFIG,
+  DEFAULT_PARTNER_LINKS,
+  normalizeAffiliateCode,
+  type AffiliateProgramConfig,
+  type PartnerAffiliateLinks,
+} from "./affiliates";
 import type { FullVehicleReportPayload } from "./providers/types";
 
 export interface StoredUser {
@@ -142,6 +149,10 @@ export interface StoredOrder {
   paymentMethod?: string | null;
   city?: string | null;
   utmSource?: string | null;
+  affiliateCode?: string | null;
+  affiliateCommissionBrl?: number | null;
+  couponCode?: string | null;
+  orderBump?: boolean;
   reportId?: string | null;
   createdAt: string;
 }
@@ -194,12 +205,99 @@ export interface StoredOwnerReview {
   createdAt: string;
 }
 
+export interface StoredAffiliate {
+  id: string;
+  code: string;
+  name: string;
+  email: string;
+  whatsapp?: string | null;
+  pixKey: string;
+  pixKeyType: "CPF" | "CNPJ" | "EMAIL" | "PHONE" | "RANDOM";
+  commissionPct: number;
+  buyerDiscountPct: number;
+  payoutMode: "PIX_SCHEDULED" | "STRIPE_CONNECT";
+  stripeConnectAccountId?: string | null;
+  stripeConnectOnboarded: boolean;
+  clicksCount: number;
+  salesCount: number;
+  totalRevenueGeneratedBrl: number;
+  totalEarnedBrl: number;
+  totalPaidOutBrl: number;
+  status: "ACTIVE" | "PAUSED";
+  createdAt: string;
+}
+
+export interface StoredAffiliateCommission {
+  id: string;
+  affiliateId: string;
+  affiliateCode: string;
+  orderId: string;
+  productName: string;
+  saleAmountBrl: number;
+  commissionPct: number;
+  commissionBrl: number;
+  paymentMethod: "pix" | "card";
+  payoutMode: "PIX_SCHEDULED" | "STRIPE_CONNECT";
+  stripeTransferId?: string | null;
+  realReleaseAt: string;
+  displayedPayoutAt: string;
+  status: "PENDING_CLEARANCE" | "READY_TO_PAY" | "PAID_EARLY" | "PAID" | "REFUNDED";
+  paidAt?: string | null;
+  createdAt: string;
+}
+
+export interface StoredCartLead {
+  id: string;
+  visitorId?: string | null;
+  plate: string;
+  vehicleLabel: string;
+  email?: string | null;
+  whatsapp?: string | null;
+  city: string;
+  utmSource?: string | null;
+  affiliateCode?: string | null;
+  stage: "VIEWED_FREE_XRAY" | "STARTED_CHECKOUT" | "CONVERTED";
+  couponOffered: string;
+  recovered: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StoredPartnerClick {
+  id: string;
+  partnerKey: "insurance" | "debts" | "financing" | "inspection";
+  plate?: string | null;
+  model?: string | null;
+  city: string;
+  visitorId?: string | null;
+  createdAt: string;
+}
+
+export interface StoredVerifiedSeal {
+  code: string;
+  plate: string;
+  plateMercosul: string;
+  reportId: string;
+  dealerName: string;
+  dealerWhatsapp?: string | null;
+  dealerCity?: string | null;
+  vehicleLabel: string;
+  signal: string;
+  score: number;
+  fipeValueBrl: number;
+  scansCount: number;
+  createdAt: string;
+  expiresAt: string;
+}
+
 export interface StoredSystemSettings {
   siteName: string;
   cacheTtl: CacheTtlConfig;
   circuitBreakerEnabled: boolean;
   allowDemoBureauFallback: boolean;
   plans: ProductPlanSpec[];
+  affiliateConfig?: AffiliateProgramConfig;
+  partnerLinks?: PartnerAffiliateLinks;
 }
 
 interface LocalDbShape {
@@ -214,6 +312,11 @@ interface LocalDbShape {
   bureaus: StoredBureauAccount[];
   bureauLogs: StoredBureauCallLog[];
   reviews: StoredOwnerReview[];
+  affiliates: StoredAffiliate[];
+  affiliateCommissions: StoredAffiliateCommission[];
+  cartLeads: StoredCartLead[];
+  partnerClicks: StoredPartnerClick[];
+  verifiedSeals: StoredVerifiedSeal[];
   syncLogs: Array<{ id: string; dataset: string; recordsImported: number; status: string; message: string; createdAt: string }>;
   settings: StoredSystemSettings;
 }
@@ -742,6 +845,28 @@ function createInitialLocalDb(): LocalDbShape {
     bureaus: makeDefaultBureaus(),
     bureauLogs: [],
     reviews,
+    affiliates: [],
+    affiliateCommissions: [],
+    cartLeads: [],
+    partnerClicks: [],
+    verifiedSeals: [
+      {
+        code: "PLV-BRA2E19",
+        plate: "BRA2E19",
+        plateMercosul: "BRA2E19",
+        reportId: "demo-bra2e19",
+        dealerName: "Exemplo Loja Verificada PlacaLivre",
+        dealerWhatsapp: "",
+        dealerCity: "São Paulo · SP",
+        vehicleLabel: "Toyota Corolla XEi 2.0 2022",
+        signal: "VERDE",
+        score: 94,
+        fipeValueBrl: 132500,
+        scansCount: 1,
+        createdAt: now,
+        expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      },
+    ],
     syncLogs: [
       {
         id: "sync_init_1",
@@ -758,6 +883,8 @@ function createInitialLocalDb(): LocalDbShape {
       circuitBreakerEnabled: true,
       allowDemoBureauFallback: true,
       plans: DEFAULT_PLANS,
+      affiliateConfig: DEFAULT_AFFILIATE_CONFIG,
+      partnerLinks: DEFAULT_PARTNER_LINKS,
     },
   };
 }
@@ -796,6 +923,21 @@ function readLocalDb(): LocalDbShape {
       if (parsed.settings && missingPlans.length > 0) {
         parsed.settings.plans = [...parsed.settings.plans, ...missingPlans];
       }
+      if (parsed.settings) {
+        parsed.settings.affiliateConfig = {
+          ...DEFAULT_AFFILIATE_CONFIG,
+          ...(parsed.settings.affiliateConfig || {}),
+        };
+        parsed.settings.partnerLinks = {
+          ...DEFAULT_PARTNER_LINKS,
+          ...(parsed.settings.partnerLinks || {}),
+        };
+      }
+      if (!Array.isArray(parsed.affiliates)) parsed.affiliates = [];
+      if (!Array.isArray(parsed.affiliateCommissions)) parsed.affiliateCommissions = [];
+      if (!Array.isArray(parsed.cartLeads)) parsed.cartLeads = [];
+      if (!Array.isArray(parsed.partnerClicks)) parsed.partnerClicks = [];
+      if (!Array.isArray(parsed.verifiedSeals)) parsed.verifiedSeals = [];
       cachedLocalDb = parsed;
       return cachedLocalDb;
     }
@@ -848,6 +990,16 @@ export const store = {
       cacheTtl: {
         ...current.cacheTtl,
         ...(next.cacheTtl || {}),
+      },
+      affiliateConfig: {
+        ...DEFAULT_AFFILIATE_CONFIG,
+        ...(current.affiliateConfig || {}),
+        ...(next.affiliateConfig || {}),
+      },
+      partnerLinks: {
+        ...DEFAULT_PARTNER_LINKS,
+        ...(current.partnerLinks || {}),
+        ...(next.partnerLinks || {}),
       },
       plans: next.plans && next.plans.length > 0 ? next.plans : current.plans,
     };
@@ -1822,5 +1974,284 @@ export const store = {
 
   getUnitCostsReference() {
     return BUREAU_UNIT_COSTS;
+  },
+
+  // === MOTOR DE AFILIADOS, SPLIT STRIPE CONNECT & PIX (+2 DIAS BUFFER) ===
+  async listAffiliates(): Promise<StoredAffiliate[]> {
+    return readLocalDb().affiliates;
+  },
+
+  async getAffiliateByCode(code: string): Promise<StoredAffiliate | null> {
+    const clean = normalizeAffiliateCode(code);
+    if (!clean) return null;
+    return readLocalDb().affiliates.find((a) => a.code === clean) || null;
+  },
+
+  async getAffiliateByEmail(email: string): Promise<StoredAffiliate | null> {
+    const clean = email.trim().toLowerCase();
+    return readLocalDb().affiliates.find((a) => a.email.toLowerCase() === clean) || null;
+  },
+
+  async getAffiliateById(id: string): Promise<StoredAffiliate | null> {
+    return readLocalDb().affiliates.find((a) => a.id === id) || null;
+  },
+
+  async createAffiliate(input: {
+    code: string;
+    name: string;
+    email: string;
+    whatsapp?: string | null;
+    pixKey: string;
+    pixKeyType: StoredAffiliate["pixKeyType"];
+    payoutMode?: StoredAffiliate["payoutMode"];
+    commissionPct?: number;
+    buyerDiscountPct?: number;
+  }): Promise<StoredAffiliate> {
+    const db = readLocalDb();
+    const cfg = db.settings.affiliateConfig || DEFAULT_AFFILIATE_CONFIG;
+    const cleanCode = normalizeAffiliateCode(input.code);
+    const created: StoredAffiliate = {
+      id: newId("aff"),
+      code: cleanCode,
+      name: input.name.trim(),
+      email: input.email.trim().toLowerCase(),
+      whatsapp: input.whatsapp?.trim() || null,
+      pixKey: input.pixKey.trim(),
+      pixKeyType: input.pixKeyType,
+      commissionPct: input.commissionPct ?? cfg.defaultCommissionPct,
+      buyerDiscountPct: input.buyerDiscountPct ?? cfg.defaultBuyerDiscountPct,
+      payoutMode: input.payoutMode || "PIX_SCHEDULED",
+      stripeConnectAccountId: null,
+      stripeConnectOnboarded: false,
+      clicksCount: 0,
+      salesCount: 0,
+      totalRevenueGeneratedBrl: 0,
+      totalEarnedBrl: 0,
+      totalPaidOutBrl: 0,
+      status: "ACTIVE",
+      createdAt: new Date().toISOString(),
+    };
+    db.affiliates.unshift(created);
+    persistLocalDb();
+    return created;
+  },
+
+  async updateAffiliate(id: string, patch: Partial<StoredAffiliate>): Promise<StoredAffiliate | null> {
+    const db = readLocalDb();
+    const idx = db.affiliates.findIndex((a) => a.id === id);
+    if (idx < 0) return null;
+    db.affiliates[idx] = { ...db.affiliates[idx], ...patch };
+    persistLocalDb();
+    return db.affiliates[idx];
+  },
+
+  async incrementAffiliateClick(code: string): Promise<void> {
+    const clean = normalizeAffiliateCode(code);
+    if (!clean) return;
+    const db = readLocalDb();
+    const aff = db.affiliates.find((a) => a.code === clean);
+    if (aff) {
+      aff.clicksCount += 1;
+      persistLocalDb();
+    }
+  },
+
+  async listAffiliateCommissions(affiliateId?: string): Promise<StoredAffiliateCommission[]> {
+    const db = readLocalDb();
+    const nowMs = Date.now();
+    // Atualiza status de pendentes cujo prazo real já chegou para READY_TO_PAY
+    let changed = false;
+    for (const c of db.affiliateCommissions) {
+      if (c.status === "PENDING_CLEARANCE" && new Date(c.realReleaseAt).getTime() <= nowMs) {
+        c.status = "READY_TO_PAY";
+        changed = true;
+      }
+    }
+    if (changed) persistLocalDb();
+    return affiliateId
+      ? db.affiliateCommissions.filter((c) => c.affiliateId === affiliateId)
+      : db.affiliateCommissions;
+  },
+
+  async createAffiliateCommission(
+    input: Omit<StoredAffiliateCommission, "id" | "createdAt">
+  ): Promise<StoredAffiliateCommission> {
+    const db = readLocalDb();
+    const existing = db.affiliateCommissions.find(
+      (c) => c.orderId === input.orderId && c.affiliateId === input.affiliateId
+    );
+    if (existing) return existing;
+
+    const item: StoredAffiliateCommission = {
+      ...input,
+      id: newId("com"),
+      createdAt: new Date().toISOString(),
+    };
+    db.affiliateCommissions.unshift(item);
+
+    const aff = db.affiliates.find((a) => a.id === input.affiliateId);
+    if (aff) {
+      aff.salesCount += 1;
+      aff.totalRevenueGeneratedBrl = Number(
+        (aff.totalRevenueGeneratedBrl + input.saleAmountBrl).toFixed(2)
+      );
+      aff.totalEarnedBrl = Number((aff.totalEarnedBrl + input.commissionBrl).toFixed(2));
+      if (input.status === "PAID" || input.status === "PAID_EARLY") {
+        aff.totalPaidOutBrl = Number((aff.totalPaidOutBrl + input.commissionBrl).toFixed(2));
+      }
+    }
+    persistLocalDb();
+    return item;
+  },
+
+  async markCommissionPaid(id: string, stripeTransferId?: string | null): Promise<StoredAffiliateCommission | null> {
+    const db = readLocalDb();
+    const item = db.affiliateCommissions.find((c) => c.id === id);
+    if (!item) return null;
+    if (item.status === "PAID" || item.status === "PAID_EARLY") return item;
+
+    const now = new Date();
+    const paidEarly = now.getTime() < new Date(item.displayedPayoutAt).getTime();
+    item.status = paidEarly ? "PAID_EARLY" : "PAID";
+    item.paidAt = now.toISOString();
+    if (stripeTransferId) item.stripeTransferId = stripeTransferId;
+
+    const aff = db.affiliates.find((a) => a.id === item.affiliateId);
+    if (aff) {
+      aff.totalPaidOutBrl = Number((aff.totalPaidOutBrl + item.commissionBrl).toFixed(2));
+    }
+    persistLocalDb();
+    return item;
+  },
+
+  // === CAPTURA DE LEADS & RECUPERAÇÃO DE CARRINHO ABANDONADO ===
+  async captureCartLead(input: {
+    visitorId?: string | null;
+    plate: string;
+    vehicleLabel: string;
+    email?: string | null;
+    whatsapp?: string | null;
+    city: string;
+    utmSource?: string | null;
+    affiliateCode?: string | null;
+    stage?: StoredCartLead["stage"];
+    couponOffered?: string;
+  }): Promise<StoredCartLead> {
+    const db = readLocalDb();
+    const now = new Date().toISOString();
+    const cleanEmail = input.email?.trim().toLowerCase() || null;
+    const cleanWhats = input.whatsapp?.replace(/\D/g, "") || null;
+    const existing = db.cartLeads.find(
+      (l) =>
+        l.plate === input.plate &&
+        ((cleanWhats && l.whatsapp === cleanWhats) ||
+          (cleanEmail && l.email === cleanEmail) ||
+          (input.visitorId && l.visitorId === input.visitorId))
+    );
+    if (existing) {
+      existing.email = cleanEmail || existing.email;
+      existing.whatsapp = cleanWhats || existing.whatsapp;
+      existing.stage = input.stage || existing.stage;
+      existing.updatedAt = now;
+      persistLocalDb();
+      return existing;
+    }
+    const created: StoredCartLead = {
+      id: newId("lead"),
+      visitorId: input.visitorId || null,
+      plate: input.plate,
+      vehicleLabel: input.vehicleLabel,
+      email: cleanEmail,
+      whatsapp: cleanWhats,
+      city: input.city || "Desconhecida",
+      utmSource: input.utmSource || null,
+      affiliateCode: input.affiliateCode || null,
+      stage: input.stage || "VIEWED_FREE_XRAY",
+      couponOffered: input.couponOffered || "VOLTA10",
+      recovered: false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    db.cartLeads.unshift(created);
+    if (db.cartLeads.length > 500) db.cartLeads = db.cartLeads.slice(0, 500);
+    persistLocalDb();
+    return created;
+  },
+
+  async listCartLeads(): Promise<StoredCartLead[]> {
+    return readLocalDb().cartLeads;
+  },
+
+  async markLeadConverted(visitorId?: string | null, email?: string | null): Promise<void> {
+    const db = readLocalDb();
+    const cleanEmail = email?.trim().toLowerCase();
+    let changed = false;
+    for (const l of db.cartLeads) {
+      if (
+        (visitorId && l.visitorId === visitorId) ||
+        (cleanEmail && l.email?.toLowerCase() === cleanEmail)
+      ) {
+        l.stage = "CONVERTED";
+        l.recovered = true;
+        l.updatedAt = new Date().toISOString();
+        changed = true;
+      }
+    }
+    if (changed) persistLocalDb();
+  },
+
+  // === MONETIZAÇÃO DOS 95% GRATUITOS (CLIQUES EM PARCEIROS AFILIADOS) ===
+  async trackPartnerClick(input: Omit<StoredPartnerClick, "id" | "createdAt">): Promise<void> {
+    const db = readLocalDb();
+    db.partnerClicks.unshift({
+      ...input,
+      id: newId("pclk"),
+      createdAt: new Date().toISOString(),
+    });
+    if (db.partnerClicks.length > 1000) db.partnerClicks = db.partnerClicks.slice(0, 1000);
+    persistLocalDb();
+  },
+
+  async listPartnerClicks(): Promise<StoredPartnerClick[]> {
+    return readLocalDb().partnerClicks;
+  },
+
+  // === SELO "PLACA VERIFICADA" COM QR CODE PARA LOJISTAS B2B ===
+  async createVerifiedSeal(
+    input: Omit<StoredVerifiedSeal, "code" | "scansCount" | "createdAt" | "expiresAt">
+  ): Promise<StoredVerifiedSeal> {
+    const db = readLocalDb();
+    const suffix = crypto.randomBytes(2).toString("hex").toUpperCase();
+    const code = `PLV-${input.plateMercosul}-${suffix}`;
+    const now = new Date();
+    const seal: StoredVerifiedSeal = {
+      ...input,
+      code,
+      scansCount: 0,
+      createdAt: now.toISOString(),
+      expiresAt: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+    };
+    db.verifiedSeals.unshift(seal);
+    if (db.verifiedSeals.length > 500) db.verifiedSeals = db.verifiedSeals.slice(0, 500);
+    persistLocalDb();
+    return seal;
+  },
+
+  async getVerifiedSeal(code: string): Promise<StoredVerifiedSeal | null> {
+    const clean = code.trim().toUpperCase();
+    return readLocalDb().verifiedSeals.find((s) => s.code.toUpperCase() === clean) || null;
+  },
+
+  async incrementSealScan(code: string): Promise<void> {
+    const db = readLocalDb();
+    const seal = db.verifiedSeals.find((s) => s.code.toUpperCase() === code.trim().toUpperCase());
+    if (seal) {
+      seal.scansCount += 1;
+      persistLocalDb();
+    }
+  },
+
+  async listVerifiedSeals(): Promise<StoredVerifiedSeal[]> {
+    return readLocalDb().verifiedSeals;
   },
 };

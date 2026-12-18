@@ -11,6 +11,9 @@ const checkoutSchema = z.object({
   email: z.string().email().optional(),
   visitorId: z.string().max(80).optional(),
   utmSource: z.string().max(80).optional(),
+  affiliateCode: z.string().max(32).optional(),
+  couponCode: z.string().max(32).optional(),
+  orderBump: z.boolean().optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -55,6 +58,9 @@ export async function POST(req: NextRequest) {
       visitorId: parsed.data.visitorId || null,
       city: geo.city,
       utmSource: parsed.data.utmSource || null,
+      affiliateCode: parsed.data.affiliateCode || null,
+      couponCode: parsed.data.couponCode || null,
+      orderBump: parsed.data.orderBump || false,
       requestUrl: req.url,
     });
 

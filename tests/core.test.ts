@@ -8,6 +8,12 @@ import { evaluateThreeTierCache, extractPermanentFlags, type CachedVehicleRecord
 import { calculateMonthlyTco } from "@/lib/ipva-tco";
 import { detectInputType, isValidPlate, toLegacyPlate, toMercosulPlate } from "@/lib/plate";
 import { buildGroundedRagContext, getRagKnowledgeCorpus, retrieveAutomotiveKnowledge } from "@/lib/rag-engine";
+import {
+  calculateCommissionPayoutSchedule,
+  computeAffiliateSplit,
+  normalizeAffiliateCode,
+} from "@/lib/affiliates";
+import { expandModelYears, getAllProgrammaticModelYearParams } from "@/lib/seo-years";
 import { decodeVinLocal } from "@/lib/vin-decoder";
 import { runVehicleConsultation } from "@/lib/providers/orchestrator";
 
@@ -185,5 +191,38 @@ describe("PlacaLivre Core Engines", () => {
 
     const ragPrompt = buildGroundedRagContext("renajud bloqueio judicial", 2);
     expect(ragPrompt).toContain("RENAJUD");
+  });
+
+  it("schedules affiliate payouts with +2d happiness buffer and calculates split + order bump", () => {
+    const saleDate = new Date("2026-12-18T12:00:00.000Z");
+    const pixSched = calculateCommissionPayoutSchedule({
+      saleDate,
+      paymentMethod: "pix",
+      config: { pixRealHoldDays: 5, cardRealHoldDays: 15, displayBufferDays: 2 },
+    });
+    expect(pixSched.realHoldDays).toBe(5);
+    expect(pixSched.displayTotalDays).toBe(7);
+    const diffDays =
+      (new Date(pixSched.displayedPayoutAt).getTime() - new Date(pixSched.realReleaseAt).getTime()) /
+      (24 * 60 * 60 * 1000);
+    expect(diffDays).toBe(2);
+
+    const split = computeAffiliateSplit({
+      basePriceBrl: 54.9,
+      buyerDiscountPct: 10,
+      commissionPct: 20,
+      orderBumpBrl: 34.9,
+    });
+    expect(split.discountBrl).toBeCloseTo(8.98, 2);
+    expect(split.finalPriceBrl).toBeCloseTo(80.82, 2);
+    expect(split.commissionBrl).toBeCloseTo(16.16, 2);
+    expect(split.applicationFeePercent).toBe(80);
+    expect(normalizeAffiliateCode("  mecânico-10! ")).toBe("MECANICO10");
+  });
+
+  it("expands programmatic model-year SEO pages across the Brazilian catalog", () => {
+    expect(expandModelYears("2019–2026")).toEqual([2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]);
+    const allYearParams = getAllProgrammaticModelYearParams();
+    expect(allYearParams.length).toBeGreaterThanOrEqual(250);
   });
 });

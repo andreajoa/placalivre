@@ -14,6 +14,7 @@ import {
   SpinnerGap,
 } from "@phosphor-icons/react";
 import { BRAZIL_IPVA_RULES, getStateIpvaRule } from "@/data/brazil-ipva";
+import { FreeTrafficMonetizer } from "@/components/FreeTrafficMonetizer";
 import { isValidPlate, normalizePlate } from "@/lib/plate";
 import { trackEvent } from "@/lib/client-analytics";
 
@@ -206,6 +207,9 @@ export default function CrlvDebitosPage() {
           </form>
         </div>
       </section>
+
+      {/* Monetização direta dos visitantes de CRLV/Débitos (Parcelar Multas/IPVA, Seguro, Vistoria) */}
+      <FreeTrafficMonetizer plate={plate} uf={uf} context="CRLV e Debitos" />
 
       {/* Passo a passo de 2 minutos para emitir o CRLV-e */}
       <section className="space-y-5 rounded-xl border border-[#E2E6EA] bg-white p-6">

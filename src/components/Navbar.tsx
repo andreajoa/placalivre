@@ -7,6 +7,7 @@ import {
   BookOpenText,
   CarProfile,
   ChartLineUp,
+  CurrencyCircleDollar,
   FileMagnifyingGlass,
   List,
   Scales,
@@ -30,7 +31,8 @@ const NAV_LINKS = [
   { href: "/copiloto-vistoria", label: "Vistoria IA", icon: ShieldCheck },
   { href: "/comparar", label: "Comparar", icon: Scales },
   { href: "/guias", label: "Guias", icon: BookOpenText },
-  { href: "/planos", label: "Assinaturas", icon: ChartLineUp },
+  { href: "/planos", label: "Planos", icon: ChartLineUp },
+  { href: "/afiliados", label: "Afiliados 20%", icon: CurrencyCircleDollar },
 ];
 
 export function Navbar() {

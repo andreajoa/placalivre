@@ -4,22 +4,37 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ArrowsClockwise,
   CheckCircle,
+  Copy,
   CurrencyCircleDollar,
   CursorClick,
   Database,
   GlobeHemisphereWest,
+  Handshake,
   MapPin,
+  Megaphone,
+  QrCode,
   SlidersHorizontal,
   SpinnerGap,
   UsersThree,
   WarningOctagon,
+  WhatsappLogo,
 } from "@phosphor-icons/react";
 import type { BureauUnitCostRow, ProductPlanSpec } from "@/data/plans-pricing";
+import {
+  DEFAULT_AFFILIATE_CONFIG,
+  DEFAULT_PARTNER_LINKS,
+  type AffiliateProgramConfig,
+  type PartnerAffiliateLinks,
+} from "@/lib/affiliates";
 import type {
+  StoredAffiliate,
+  StoredAffiliateCommission,
   StoredAnalyticsEvent,
   StoredBureauAccount,
+  StoredCartLead,
   StoredOrder,
   StoredSystemSettings,
+  StoredVerifiedSeal,
   StoredVisitorSession,
 } from "@/lib/store";
 
@@ -58,6 +73,11 @@ interface DashboardOverview {
     totalReports: number;
     cachedPlatesCount: number;
     cacheHitRatePct: number;
+    affiliatesCount?: number;
+    affiliateCommissionsPendingBrl?: number;
+    cartLeadsCount?: number;
+    partnerClicksCount?: number;
+    verifiedSealsCount?: number;
   };
   visitors: StoredVisitorSession[];
   recentEvents: StoredAnalyticsEvent[];
@@ -80,9 +100,20 @@ interface DashboardOverview {
     shortFetchedAt?: string | null;
   }>;
   syncLogs: Array<{ id: string; dataset: string; recordsImported: number; status: string; message: string; createdAt: string }>;
+  affiliates: StoredAffiliate[];
+  affiliateCommissions: StoredAffiliateCommission[];
+  cartLeads: StoredCartLead[];
+  partnerClickSummary: {
+    insurance: number;
+    debts: number;
+    financing: number;
+    inspection: number;
+    total: number;
+  };
+  verifiedSeals: StoredVerifiedSeal[];
 }
 
-type DashTab = "visao" | "visitantes" | "lucro" | "cache_biros";
+type DashTab = "visao" | "visitantes" | "lucro" | "afiliados" | "leads_parceiros" | "cache_biros";
 
 export default function DashboardPage() {
   const [data, setData] = useState<DashboardOverview | null>(null);
@@ -96,11 +127,14 @@ export default function DashboardPage() {
   const [password, setPassword] = useState("");
   const [loginErr, setLoginErr] = useState<string | null>(null);
 
-  // Editor live de preços e TTL
+  // Editor live de preços, TTL, Afiliados e Links de Parceiros (95% Grátis)
   const [editablePlans, setEditablePlans] = useState<ProductPlanSpec[]>([]);
   const [mediumTtlDays, setMediumTtlDays] = useState(21);
   const [shortTtlHours, setShortTtlHours] = useState(48);
+  const [affConfig, setAffConfig] = useState<AffiliateProgramConfig>(DEFAULT_AFFILIATE_CONFIG);
+  const [partnerLinks, setPartnerLinks] = useState<PartnerAffiliateLinks>(DEFAULT_PARTNER_LINKS);
   const [savingMsg, setSavingMsg] = useState<string | null>(null);
+  const [copiedPixId, setCopiedPixId] = useState<string | null>(null);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -116,6 +150,8 @@ export default function DashboardPage() {
         setEditablePlans(json.plans);
         setMediumTtlDays(json.settings.cacheTtl.mediumTtlDays);
         setShortTtlHours(json.settings.cacheTtl.shortTtlHours);
+        if (json.settings.affiliateConfig) setAffConfig(json.settings.affiliateConfig);
+        if (json.settings.partnerLinks) setPartnerLinks(json.settings.partnerLinks);
       }
     } finally {
       setLoading(false);
@@ -151,15 +187,33 @@ export default function DashboardPage() {
         action: "UPDATE_SETTINGS",
         plans: editablePlans,
         cacheTtl: { mediumTtlDays, shortTtlHours },
+        affiliateConfig: affConfig,
+        partnerLinks,
       }),
     });
     if (res.ok) {
-      setSavingMsg("Preços, margens e TTLs do cache atualizados ao vivo!");
+      setSavingMsg("Configurações (preços, afiliados, parceiros e cache) salvas ao vivo!");
       await loadDashboard();
     } else {
       setSavingMsg("Erro ao salvar configurações.");
     }
     setTimeout(() => setSavingMsg(null), 3500);
+  }
+
+  async function markAffiliateCommissionPaid(commissionId: string, triggerStripeTransfer = false) {
+    setSavingMsg("Registrando pagamento da comissão...");
+    const res = await fetch("/api/affiliates/payout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ commissionId, triggerStripeTransfer }),
+    });
+    if (res.ok) {
+      setSavingMsg("Comissão marcada como paga (se antes do prazo exibido, aparece como 'Depositado antes do prazo!' para o afiliado)!");
+      await loadDashboard();
+    } else {
+      setSavingMsg("Erro ao processar pagamento de comissão.");
+    }
+    setTimeout(() => setSavingMsg(null), 4000);
   }
 
   async function updateBureauBalance(b: StoredBureauAccount, nextBalance: number) {
@@ -292,8 +346,10 @@ export default function DashboardPage() {
       <div className="flex flex-wrap gap-2 border-b border-[#E2E6EA] pb-3">
         {[
           { id: "visao", label: "Visão Geral & Financeiro", icon: CurrencyCircleDollar },
-          { id: "visitantes", label: "Quem Entrou, Cliques, Origem & Cidades", icon: UsersThree },
-          { id: "lucro", label: "Tabela Custo × Preço × Lucro (Assinaturas)", icon: SlidersHorizontal },
+          { id: "visitantes", label: "Quem Entrou, Cliques & Cidades", icon: UsersThree },
+          { id: "lucro", label: "Custo × Preço × Lucro", icon: SlidersHorizontal },
+          { id: "afiliados", label: `Afiliados & Split Pix (${data.affiliates?.length || 0})`, icon: Handshake },
+          { id: "leads_parceiros", label: `Leads & Monetização 95% (${data.cartLeads?.length || 0})`, icon: Megaphone },
           { id: "cache_biros", label: "Cache 3 Camadas, Birôs & Crons", icon: Database },
         ].map((item) => {
           const Icon = item.icon;
@@ -714,7 +770,435 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* ABA 4: CACHE 3 CAMADAS, BIRÔS, IA & CRONS */}
+      {/* ABA 4: AFILIADOS, SPLIT STRIPE CONNECT & PIX COM BUFFER +2 DIAS */}
+      {tab === "afiliados" && (
+        <div className="space-y-6">
+          <div className="rounded-xl border border-[#E2E6EA] bg-white p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-[#0D1117]">
+                  Regras de Comissão, Hold de Segurança &amp; Buffer de Felicidade (+2 dias)
+                </h2>
+                <p className="text-xs text-[#4B5563]">
+                  Você define quando realmente libera (após o dinheiro cair na Stripe) e quantos dias extras exibir no painel do afiliado — para o dinheiro cair <strong>antes do prazo</strong> e surpreender quem divulga!
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={savePricingAndCache}
+                className="rounded-lg bg-[#059669] px-4 py-2 text-xs font-bold text-white hover:bg-[#047857]"
+              >
+                Salvar Regras de Afiliados
+              </button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-5">
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-[#374151]">Comissão Padrão (%)</label>
+                <input
+                  type="number"
+                  min={5}
+                  max={50}
+                  value={affConfig.defaultCommissionPct}
+                  onChange={(e) =>
+                    setAffConfig((p) => ({ ...p, defaultCommissionPct: Number(e.target.value) || 20 }))
+                  }
+                  className="font-mono w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm font-bold"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-[#374151]">Desconto Cupom (%)</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={30}
+                  value={affConfig.defaultBuyerDiscountPct}
+                  onChange={(e) =>
+                    setAffConfig((p) => ({ ...p, defaultBuyerDiscountPct: Number(e.target.value) || 10 }))
+                  }
+                  className="font-mono w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm font-bold"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-[#374151]">Hold Real Pix (dias)</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={affConfig.pixRealHoldDays}
+                  onChange={(e) =>
+                    setAffConfig((p) => ({ ...p, pixRealHoldDays: Number(e.target.value) || 5 }))
+                  }
+                  className="font-mono w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm font-bold"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-bold text-[#374151]">Hold Real Cartão (dias)</label>
+                <input
+                  type="number"
+                  min={2}
+                  max={45}
+                  value={affConfig.cardRealHoldDays}
+                  onChange={(e) =>
+                    setAffConfig((p) => ({ ...p, cardRealHoldDays: Number(e.target.value) || 15 }))
+                  }
+                  className="font-mono w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm font-bold"
+                />
+              </div>
+              <div className="rounded-lg border border-[#059669] bg-[#ECFDF5] p-2">
+                <label className="mb-1 block text-[11px] font-bold text-[#065F46]">
+                  Buffer Exibido (+dias)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={10}
+                  value={affConfig.displayBufferDays}
+                  onChange={(e) =>
+                    setAffConfig((p) => ({ ...p, displayBufferDays: Number(e.target.value) || 2 }))
+                  }
+                  className="font-mono w-full rounded-lg border border-[#059669] bg-white px-3 py-1.5 text-sm font-extrabold text-[#047857]"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Fila de Comissões a Pagar (Mostra Data REAL vs Data EXIBIDA +2 dias) */}
+          <div className="rounded-xl border border-[#E2E6EA] bg-white p-6">
+            <h2 className="font-display text-lg font-bold text-[#0D1117]">
+              Fila de Comissões &amp; Repasses ({data.affiliateCommissions?.length || 0})
+            </h2>
+            <p className="mt-1 text-xs text-[#4B5563]">
+              Quando você paga na <strong>Data Real</strong> (2 dias antes da <strong>Data Exibida ao Afiliado</strong>), o painel dele mostra automaticamente <em>&ldquo;Depositado antes do prazo!&rdquo;</em>.
+            </p>
+            {(data.affiliateCommissions?.length || 0) === 0 ? (
+              <p className="mt-4 text-xs text-[#6B7280]">
+                Nenhuma venda de afiliado registrada ainda. Divulgue <strong className="font-mono">/afiliados</strong> para mecânicos, despachantes e canais automotivos!
+              </p>
+            ) : (
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[#E2E6EA] text-[#6B7280]">
+                    <tr>
+                      <th className="py-2 pr-3">Afiliado</th>
+                      <th className="py-2 pr-3">Produto</th>
+                      <th className="py-2 pr-3">Comissão</th>
+                      <th className="py-2 pr-3">Data Real (Você)</th>
+                      <th className="py-2 pr-3">Exibida (+{affConfig.displayBufferDays}d)</th>
+                      <th className="py-2 pr-3">Status</th>
+                      <th className="py-2">Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F3F4F6]">
+                    {data.affiliateCommissions.map((c) => {
+                      const aff = data.affiliates.find((a) => a.id === c.affiliateId);
+                      return (
+                        <tr key={c.id}>
+                          <td className="py-2.5 pr-3">
+                            <div className="font-mono font-bold text-[#0D1117]">{c.affiliateCode}</div>
+                            {aff && (
+                              <div className="font-mono text-[10px] text-[#6B7280]">
+                                Pix ({aff.pixKeyType}): {aff.pixKey}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-2.5 pr-3">{c.productName}</td>
+                          <td className="py-2.5 pr-3 font-mono font-bold text-[#059669]">
+                            R$ {c.commissionBrl.toFixed(2)}
+                          </td>
+                          <td className="py-2.5 pr-3 font-mono font-bold text-[#0D1117]">
+                            {new Date(c.realReleaseAt).toLocaleDateString("pt-BR")}
+                          </td>
+                          <td className="py-2.5 pr-3 font-mono text-[#B45309]">
+                            {new Date(c.displayedPayoutAt).toLocaleDateString("pt-BR")}
+                          </td>
+                          <td className="py-2.5 pr-3">
+                            <span className="rounded bg-[#F3F4F6] px-2 py-0.5 font-mono text-[10px] font-bold">
+                              {c.status}
+                            </span>
+                          </td>
+                          <td className="py-2.5">
+                            <div className="flex flex-wrap gap-1.5">
+                              {aff && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    void navigator.clipboard.writeText(aff.pixKey);
+                                    setCopiedPixId(c.id);
+                                    setTimeout(() => setCopiedPixId(null), 1800);
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded border border-[#D1D5DB] px-2 py-1 text-[11px] font-bold hover:border-[#0D1117]"
+                                >
+                                  <Copy size={12} />
+                                  {copiedPixId === c.id ? "Copiado!" : "Pix"}
+                                </button>
+                              )}
+                              {c.status !== "PAID" && c.status !== "PAID_EARLY" && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void markAffiliateCommissionPaid(
+                                      c.id,
+                                      Boolean(aff?.stripeConnectOnboarded)
+                                    )
+                                  }
+                                  className="rounded bg-[#059669] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#047857]"
+                                >
+                                  Marcar Pago
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Lista de Afiliados Cadastrados */}
+          <div className="rounded-xl border border-[#E2E6EA] bg-white p-6">
+            <h2 className="font-display text-lg font-bold text-[#0D1117]">
+              Afiliados Cadastrados ({data.affiliates?.length || 0})
+            </h2>
+            {(data.affiliates?.length || 0) === 0 ? (
+              <p className="mt-3 text-xs text-[#6B7280]">Nenhum afiliado cadastrado ainda.</p>
+            ) : (
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[#E2E6EA] text-[#6B7280]">
+                    <tr>
+                      <th className="py-2 pr-3">Código</th>
+                      <th className="py-2 pr-3">Parceiro</th>
+                      <th className="py-2 pr-3">Chave Pix / Connect</th>
+                      <th className="py-2 pr-3">Cliques / Vendas</th>
+                      <th className="py-2 pr-3">Gerado</th>
+                      <th className="py-2">Comissão Total / Paga</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F3F4F6]">
+                    {data.affiliates.map((a) => (
+                      <tr key={a.id}>
+                        <td className="py-2.5 pr-3 font-mono font-bold text-[#059669]">{a.code}</td>
+                        <td className="py-2.5 pr-3">
+                          <div className="font-bold text-[#0D1117]">{a.name}</div>
+                          <div className="text-[11px] text-[#6B7280]">{a.email}</div>
+                        </td>
+                        <td className="py-2.5 pr-3 font-mono text-[11px]">
+                          <div>{a.pixKeyType}: {a.pixKey}</div>
+                          {a.stripeConnectOnboarded && (
+                            <span className="rounded bg-[#ECFDF5] px-1.5 py-0.5 text-[10px] font-bold text-[#047857]">
+                              Stripe Connect Split Ativo
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-2.5 pr-3 font-mono">
+                          {a.clicksCount} cliques · <strong>{a.salesCount} vendas</strong>
+                        </td>
+                        <td className="py-2.5 pr-3 font-mono">R$ {a.totalRevenueGeneratedBrl.toFixed(2)}</td>
+                        <td className="py-2.5 font-mono">
+                          <strong className="text-[#059669]">R$ {a.totalEarnedBrl.toFixed(2)}</strong> / Pago R$ {a.totalPaidOutBrl.toFixed(2)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ABA 5: LEADS DE RECUPERAÇÃO, MONETIZAÇÃO 95% GRÁTIS E SELOS QR */}
+      {tab === "leads_parceiros" && (
+        <div className="space-y-6">
+          {/* Links de Afiliados nos 95% Usuários Gratuitos */}
+          <div className="rounded-xl border border-[#E2E6EA] bg-white p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-lg font-bold text-[#0D1117]">
+                  Monetização dos 95% Usuários Gratuitos (Links de Parceiros Afiliados)
+                </h2>
+                <p className="text-xs text-[#4B5563]">
+                  Cole seus links de afiliado (use <code className="font-mono">{`{plate}`}</code> para preencher a placa automaticamente). Cliques totais:{" "}
+                  <strong>{data.partnerClickSummary?.total || 0}</strong> (Seguro: {data.partnerClickSummary?.insurance || 0} · Multas/Zapay: {data.partnerClickSummary?.debts || 0} · Financiamento: {data.partnerClickSummary?.financing || 0} · Vistoria: {data.partnerClickSummary?.inspection || 0}).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={savePricingAndCache}
+                className="rounded-lg bg-[#059669] px-4 py-2 text-xs font-bold text-white hover:bg-[#047857]"
+              >
+                Salvar Links de Parceiros
+              </button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-bold text-[#374151]">
+                  URL Afiliado · Seguro Auto (Cliques: {data.partnerClickSummary?.insurance || 0})
+                </label>
+                <input
+                  value={partnerLinks.insuranceUrl}
+                  onChange={(e) => setPartnerLinks((p) => ({ ...p, insuranceUrl: e.target.value }))}
+                  className="font-mono w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-[#374151]">
+                  URL Afiliado · Parcelar Multas/IPVA Zapay (Cliques: {data.partnerClickSummary?.debts || 0})
+                </label>
+                <input
+                  value={partnerLinks.debtsInstallmentUrl}
+                  onChange={(e) =>
+                    setPartnerLinks((p) => ({ ...p, debtsInstallmentUrl: e.target.value }))
+                  }
+                  className="font-mono w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-[#374151]">
+                  URL Afiliado · Financiamento Auto (Cliques: {data.partnerClickSummary?.financing || 0})
+                </label>
+                <input
+                  value={partnerLinks.financingUrl}
+                  onChange={(e) => setPartnerLinks((p) => ({ ...p, financingUrl: e.target.value }))}
+                  className="font-mono w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-bold text-[#374151]">
+                  URL Afiliado · Vistoria Cautelar Presencial (Cliques: {data.partnerClickSummary?.inspection || 0})
+                </label>
+                <input
+                  value={partnerLinks.inspectionUrl}
+                  onChange={(e) => setPartnerLinks((p) => ({ ...p, inspectionUrl: e.target.value }))}
+                  className="font-mono w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Fila de Recuperação de Carrinho / Leads WhatsApp */}
+          <div className="rounded-xl border border-[#E2E6EA] bg-white p-6">
+            <h2 className="font-display text-lg font-bold text-[#0D1117]">
+              Leads de Recuperação 1-Clique (WhatsApp / E-mail · {data.cartLeads?.length || 0})
+            </h2>
+            {(data.cartLeads?.length || 0) === 0 ? (
+              <p className="mt-3 text-xs text-[#6B7280]">
+                Quando um visitante deixar WhatsApp ou e-mail no relatório grátis para destravar o cupom VOLTA10, ele aparece aqui pronto para recuperação em 1 clique.
+              </p>
+            ) : (
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[#E2E6EA] text-[#6B7280]">
+                    <tr>
+                      <th className="py-2 pr-3">Placa / Carro</th>
+                      <th className="py-2 pr-3">Contato</th>
+                      <th className="py-2 pr-3">Cidade</th>
+                      <th className="py-2 pr-3">Status</th>
+                      <th className="py-2">Recuperar Agora</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F3F4F6]">
+                    {data.cartLeads.map((l) => {
+                      const recoveryMsg = `Oi! Vi que você consultou a placa ${l.plate} (${l.vehicleLabel}) no PlacaLivre. Antes de fechar negócio ou dar sinal, liberamos 10% OFF com o cupom ${l.couponOffered} para você checar Leilão, Sinistro, RENAJUD e KM aqui: https://placalivre.nexaclouds.online/planos?placa=${l.plate}&cupom=${l.couponOffered}`;
+                      return (
+                        <tr key={l.id}>
+                          <td className="py-2.5 pr-3">
+                            <span className="font-mono font-bold text-[#0D1117]">{l.plate}</span>
+                            <div className="text-[11px] text-[#6B7280]">{l.vehicleLabel}</div>
+                          </td>
+                          <td className="py-2.5 pr-3 font-mono text-[11px]">
+                            {l.whatsapp && <div>WA: {l.whatsapp}</div>}
+                            {l.email && <div>{l.email}</div>}
+                          </td>
+                          <td className="py-2.5 pr-3">{l.city}</td>
+                          <td className="py-2.5 pr-3">
+                            <span
+                              className={`rounded px-2 py-0.5 font-mono text-[10px] font-bold ${
+                                l.stage === "CONVERTED"
+                                  ? "bg-[#ECFDF5] text-[#047857]"
+                                  : "bg-[#FFFBEB] text-[#B45309]"
+                              }`}
+                            >
+                              {l.stage}
+                            </span>
+                          </td>
+                          <td className="py-2.5">
+                            {l.whatsapp ? (
+                              <a
+                                href={`https://wa.me/55${l.whatsapp}?text=${encodeURIComponent(recoveryMsg)}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 rounded bg-[#059669] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#047857]"
+                              >
+                                <WhatsappLogo size={13} weight="fill" />
+                                Recuperar no WhatsApp
+                              </a>
+                            ) : (
+                              <span className="text-[#6B7280]">Só e-mail</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Selos QR Code B2B Gerados */}
+          <div className="rounded-xl border border-[#E2E6EA] bg-white p-6">
+            <div className="flex items-center gap-2">
+              <QrCode size={18} weight="bold" className="text-[#059669]" />
+              <h2 className="font-display text-lg font-bold text-[#0D1117]">
+                Selos &ldquo;Placa Verificada&rdquo; QR Code B2B ({data.verifiedSeals?.length || 0})
+              </h2>
+            </div>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[#E2E6EA] text-[#6B7280]">
+                  <tr>
+                    <th className="py-2 pr-3">Código</th>
+                    <th className="py-2 pr-3">Placa / Veículo</th>
+                    <th className="py-2 pr-3">Lojista</th>
+                    <th className="py-2 pr-3">Scans QR</th>
+                    <th className="py-2">Link Público</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F3F4F6]">
+                  {(data.verifiedSeals || []).map((s) => (
+                    <tr key={s.code}>
+                      <td className="py-2 pr-3 font-mono font-bold text-[#059669]">{s.code}</td>
+                      <td className="py-2 pr-3">
+                        <strong className="font-mono">{s.plateMercosul}</strong> · {s.vehicleLabel}
+                      </td>
+                      <td className="py-2 pr-3">{s.dealerName}</td>
+                      <td className="py-2 pr-3 font-mono font-bold">{s.scansCount}</td>
+                      <td className="py-2">
+                        <a
+                          href={`/verificado/${s.code}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-bold text-[#059669] hover:underline"
+                        >
+                          Abrir Selo →
+                        </a>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ABA 6: CACHE 3 CAMADAS, BIRÔS, IA & CRONS */}
       {tab === "cache_biros" && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">

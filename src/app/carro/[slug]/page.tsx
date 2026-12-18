@@ -9,7 +9,11 @@ import {
   Wrench,
 } from "@phosphor-icons/react/dist/ssr";
 import { BRAZIL_MODEL_CATALOG, findVehicleProfileBySlug } from "@/data/brazil-models";
+import { FreeTrafficMonetizer } from "@/components/FreeTrafficMonetizer";
+import { OwnerReviewForm } from "@/components/OwnerReviewForm";
 import { calculateMonthlyTco } from "@/lib/ipva-tco";
+import { expandModelYears } from "@/lib/seo-years";
+import { store } from "@/lib/store";
 import { QuickPlateCta } from "@/components/QuickPlateCta";
 
 const baseUrl = (process.env.APP_URL || "https://placalivre.nexaclouds.online").replace(/\/$/, "");
@@ -71,6 +75,12 @@ export default async function CarroModeloSeoPage(context: {
   const peers = BRAZIL_MODEL_CATALOG.filter(
     (other) => other.slug !== m.slug && other.category === m.category
   ).slice(0, 4);
+  const modelYears = expandModelYears(m.yearsRange);
+  const storedReviews = await store.listReviews(m.slug);
+  const reviewsToShow =
+    storedReviews.length > 0
+      ? storedReviews
+      : m.sampleReviews.map((r, i) => ({ ...r, id: `seed_${i}` }));
 
   const faqs = [
     {
@@ -182,12 +192,36 @@ export default async function CarroModeloSeoPage(context: {
             </div>
           </div>
         </div>
+
+        {/* Links programáticos por ano-modelo (multiplica indexação Google) */}
+        <div className="border-t border-[#F3F4F6] pt-3">
+          <div className="mb-2 text-xs font-bold text-[#6B7280]">
+            Ver Ficha Técnica, FIPE e Opinião do Dono por ano do {m.brand} {m.model}:
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {modelYears.map((y) => (
+              <Link
+                key={y}
+                href={`/carro/${m.slug}/${y}`}
+                className="rounded-lg border border-[#E2E6EA] bg-[#F6F7F8] px-3 py-1 font-mono text-xs font-bold text-[#0D1117] transition hover:border-[#059669] hover:text-[#047857]"
+              >
+                {m.model} {y}
+              </Link>
+            ))}
+          </div>
+        </div>
       </section>
 
       <QuickPlateCta
         heading={`Vai comprar um ${m.brand} ${m.model}? Puxe a placa grátis antes de visitar`}
         subtitle="Cruze a placa específica com FIPE, recalls abertos e destrave Leilão, Sinistro, Renajud e Histórico de KM em segundos."
         contextLabel={`Pagina Modelo ${m.slug}`}
+      />
+
+      <FreeTrafficMonetizer
+        model={`${m.brand} ${m.model}`}
+        fipeBrl={m.avgFipeBrl}
+        context={`Pagina Modelo ${m.slug}`}
       />
 
       {/* Problemas Crônicos */}
@@ -293,6 +327,15 @@ export default async function CarroModeloSeoPage(context: {
           </div>
         </section>
       </div>
+
+      {/* Opinião do Dono (UGC aberto) */}
+      <OwnerReviewForm
+        modelSlug={m.slug}
+        brand={m.brand}
+        model={m.model}
+        defaultYear={modelYears[modelYears.length - 1] || 2022}
+        initialReviews={reviewsToShow}
+      />
 
       {/* FAQ */}
       <section className="space-y-4 rounded-xl border border-[#E2E6EA] bg-white p-6">

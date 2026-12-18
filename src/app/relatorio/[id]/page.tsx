@@ -11,9 +11,9 @@ import {
   Database,
   FileText,
   GasPump,
-  LockSimple,
   MagnifyingGlass,
   Printer,
+  QrCode,
   ShareNetwork,
   ShieldCheck,
   ShieldWarning,
@@ -22,6 +22,9 @@ import {
   WarningOctagon,
   Wrench,
 } from "@phosphor-icons/react";
+import { FreeTrafficMonetizer } from "@/components/FreeTrafficMonetizer";
+import { LockedRiskPreviewAndLead } from "@/components/LockedRiskPreviewAndLead";
+import { OwnerReviewForm } from "@/components/OwnerReviewForm";
 import { SemaforoGauge } from "@/components/SemaforoGauge";
 import { UpgradeReportModal } from "@/components/UpgradeReportModal";
 import type { FullVehicleReportPayload } from "@/lib/providers/types";
@@ -46,6 +49,8 @@ export default function RelatorioPage() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [itemSearch, setItemSearch] = useState("");
+  const [creatingSeal, setCreatingSeal] = useState(false);
+  const [sealUrl, setSealUrl] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -338,6 +343,38 @@ export default function RelatorioPage() {
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            disabled={creatingSeal}
+            onClick={async () => {
+              setCreatingSeal(true);
+              try {
+                const res = await fetch("/api/seal/create", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    reportId: data.id,
+                    dealerName: "Anunciante Verificado PlacaLivre",
+                  }),
+                });
+                const json = (await res.json()) as { publicUrl?: string };
+                if (res.ok && json.publicUrl) {
+                  setSealUrl(json.publicUrl);
+                  trackEvent({
+                    eventType: "TOOL_USE",
+                    label: `Gerou Selo QR Code ${r.plate}`,
+                    plate: r.plate,
+                  });
+                }
+              } finally {
+                setCreatingSeal(false);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#059669] bg-[#ECFDF5] px-3 py-2 text-xs font-bold text-[#047857] hover:bg-[#059669] hover:text-white"
+          >
+            <QrCode size={15} weight="bold" />
+            {creatingSeal ? "Gerando..." : "Selo QR Anúncio"}
+          </button>
+          <button
+            type="button"
             onClick={() => copyText("share", `${window.location.origin}/relatorio/${data.shareToken}`)}
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3 py-2 text-xs font-semibold text-[#0D1117] hover:border-[#0D1117]"
           >
@@ -363,6 +400,35 @@ export default function RelatorioPage() {
           </button>
         </div>
       </div>
+
+      {/* Selo QR Code gerado para anúncio OLX/Webmotors */}
+      {sealUrl && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-[#059669] bg-[#ECFDF5] p-4 no-print">
+          <div className="text-xs text-[#065F46]">
+            <strong className="block text-sm text-[#064E3B]">
+              Selo &ldquo;Placa Verificada&rdquo; com QR Code pronto para seu anúncio!
+            </strong>
+            Cole o link ou imprima o QR Code no vidro do carro para passar confiança imediata aos compradores:
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={sealUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-lg bg-[#059669] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#047857]"
+            >
+              Abrir Selo + QR Code
+            </a>
+            <button
+              type="button"
+              onClick={() => copyText("seal", sealUrl)}
+              className="rounded-lg border border-[#065F46] bg-white px-3 py-2 text-xs font-bold text-[#065F46]"
+            >
+              {copiedKey === "seal" ? "Link copiado!" : "Copiar link do selo"}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Aviso transparente sobre Cache / Modo Demonstração */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#E2E6EA] bg-white px-4 py-2.5 text-xs text-[#4B5563]">
@@ -704,47 +770,24 @@ export default function RelatorioPage() {
             )}
           </section>
         ) : (
-          /* PAYWALL TRANSPARENTE PARA DESTRAVAR LEILÃO + SINISTRO + RENAJUD + MULTAS */
-          <section className="rounded-xl border-2 border-[#0D1117] bg-[#0D1117] p-6 text-white no-print">
-            <div className="flex flex-col justify-between gap-5 md:flex-row md:items-center">
-              <div className="max-w-2xl space-y-2">
-                <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#059669]/20 px-2.5 py-1 text-xs font-bold text-[#34D399]">
-                  <LockSimple size={14} weight="bold" />
-                  CAMADA OFICIAL DE BIRÔS (LEILÃO, SINISTRO, RENAJUD, GRAVAME E MULTAS)
-                </div>
-                <h2 className="font-display text-2xl font-bold">
-                  Quer saber se a placa {r.plateMercosul} já foi de leilão, bateu ou está bloqueada?
-                </h2>
-                <p className="text-sm text-[#D1D5DB]">
-                  Todo o Raio-X abaixo (FIPE, crônicos, peças, recalls, TCO, consumo e avaliações) já é 100% grátis. Para puxar os birôs oficiais de Leilão + Sinistro + Renajud + Multas, assine o Clube Caçador por <strong>R$ 49,90/mês</strong>, pegue um Combo sem assinatura ou faça só Leilão (R$ 29,90) / Gravame (R$ 12,90).
-                </p>
-              </div>
-              <div className="flex shrink-0 flex-col gap-2">
-                <Link
-                  href={`/planos?destaque=SUB_CACADOR_MENSAL&placa=${r.plate}`}
-                  className="rounded-lg bg-[#059669] px-5 py-3 text-center text-sm font-bold text-white hover:bg-[#047857]"
-                >
-                  Destravar por R$ 49,90/mês
-                </Link>
-                <div className="grid grid-cols-2 gap-2">
-                  <Link
-                    href={`/planos?destaque=AUCTION_1&placa=${r.plate}`}
-                    className="rounded-lg border border-white/25 px-3 py-2 text-center text-[11px] font-semibold text-white hover:bg-white/10"
-                  >
-                    Só Leilão · R$ 29,90
-                  </Link>
-                  <Link
-                    href={`/planos?destaque=GRAVAME_1&placa=${r.plate}`}
-                    className="rounded-lg border border-white/25 px-3 py-2 text-center text-[11px] font-semibold text-white hover:bg-white/10"
-                  >
-                    Só Gravame · R$ 12,90
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </section>
+          /* MOTOR DE CONVERSÃO AGRESSIVA: 6 RISCOS BLOQUEADOS/BORRADOS + CAPTURA DE LEAD CUPOM VOLTA10 + EXIT-INTENT */
+          <LockedRiskPreviewAndLead
+            plate={r.plate}
+            plateMercosul={r.plateMercosul}
+            vehicleLabel={`${r.basic.brand} ${r.basic.model} ${r.basic.yearModel}`}
+            fipeBrl={r.basic.fipeValueBrl}
+          />
         )}
       </div>
+
+      {/* MONETIZAÇÃO DOS 95% GRATUITOS: SEGURO, PARCELAR MULTAS/IPVA, FINANCIAMENTO E VISTORIA */}
+      <FreeTrafficMonetizer
+        plate={r.plate}
+        model={`${r.basic.brand} ${r.basic.model} ${r.basic.yearModel}`}
+        fipeBrl={r.basic.fipeValueBrl}
+        uf={r.basic.uf}
+        context="Relatorio Placa"
+      />
 
       {/* BLOCO 1: INFORMAÇÕES GERAIS (FIPE + CURVA 12M + TCO MENSAL + FICHA TÉCNICA) */}
       <section id="bloco-gerais" className="scroll-mt-20 space-y-4">
@@ -1082,6 +1125,15 @@ export default function RelatorioPage() {
           </div>
         )}
       </section>
+
+      {/* UGC: Opinião do Dono interativa para este modelo */}
+      <OwnerReviewForm
+        modelSlug={`${r.basic.brand}-${r.basic.model}`.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
+        brand={r.basic.brand}
+        model={r.basic.model}
+        defaultYear={r.basic.yearModel}
+        initialReviews={ownerReviews}
+      />
 
       {/* BLOCO 5: FERRAMENTAS DE IDENTIFICAÇÃO + PERGUNTAS + CARTA DE NEGOCIAÇÃO */}
       <section id="bloco-identificacao" className="scroll-mt-20 space-y-5">

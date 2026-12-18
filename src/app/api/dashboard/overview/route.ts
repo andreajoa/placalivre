@@ -11,19 +11,39 @@ export async function GET() {
     return NextResponse.json({ error: "Acesso restrito ao administrador." }, { status: 403 });
   }
 
-  const [sessions, events, orders, reports, cachedVehicles, bureaus, bureauLogs, users, settings, syncLogs] =
-    await Promise.all([
-      store.listVisitorSessions(),
-      store.listAnalyticsEvents(),
-      store.listOrders(),
-      store.listReports(),
-      store.listCachedVehicles(),
-      store.listBureaus(),
-      store.listBureauLogs(),
-      store.listUsers(),
-      store.getSettings(),
-      store.listOpenDataSyncLogs(),
-    ]);
+  const [
+    sessions,
+    events,
+    orders,
+    reports,
+    cachedVehicles,
+    bureaus,
+    bureauLogs,
+    users,
+    settings,
+    syncLogs,
+    affiliates,
+    affiliateCommissions,
+    cartLeads,
+    partnerClicks,
+    verifiedSeals,
+  ] = await Promise.all([
+    store.listVisitorSessions(),
+    store.listAnalyticsEvents(),
+    store.listOrders(),
+    store.listReports(),
+    store.listCachedVehicles(),
+    store.listBureaus(),
+    store.listBureauLogs(),
+    store.listUsers(),
+    store.getSettings(),
+    store.listOpenDataSyncLogs(),
+    store.listAffiliates(),
+    store.listAffiliateCommissions(),
+    store.listCartLeads(),
+    store.listPartnerClicks(),
+    store.listVerifiedSeals(),
+  ]);
 
   const paidOrders = orders.filter((o) => o.status === "FULFILLED" || o.status === "PAID");
   const grossRevenueBrl = Number(paidOrders.reduce((acc, o) => acc + o.amountBrl, 0).toFixed(2));
@@ -96,8 +116,16 @@ export async function GET() {
   const cacheHitRatePct =
     totalBureauEvents > 0 ? Math.round((cacheHitEvents / totalBureauEvents) * 100) : 100;
 
+  const partnerClickSummary = {
+    insurance: partnerClicks.filter((p) => p.partnerKey === "insurance").length,
+    debts: partnerClicks.filter((p) => p.partnerKey === "debts").length,
+    financing: partnerClicks.filter((p) => p.partnerKey === "financing").length,
+    inspection: partnerClicks.filter((p) => p.partnerKey === "inspection").length,
+    total: partnerClicks.length,
+  };
+
   return NextResponse.json({
-    storageEngine: store.isPostgres() ? "POSTGRESQL_PRISMA" : "LOCAL_DEV_STORE",
+    storageEngine: store.isPostgres() ? "POSTGRESQL_PRISMA" : "CLOUDFLARE_KV_PERSISTENT",
     integrations: {
       bureaus: getConfiguredBureausStatus(),
       ai: getAiProvidersStatus(),
@@ -117,6 +145,16 @@ export async function GET() {
       totalReports: reports.length,
       cachedPlatesCount: cachedVehicles.length,
       cacheHitRatePct,
+      affiliatesCount: affiliates.length,
+      affiliateCommissionsPendingBrl: Number(
+        affiliateCommissions
+          .filter((c) => c.status === "PENDING_CLEARANCE" || c.status === "READY_TO_PAY")
+          .reduce((acc, c) => acc + c.commissionBrl, 0)
+          .toFixed(2)
+      ),
+      cartLeadsCount: cartLeads.length,
+      partnerClicksCount: partnerClicks.length,
+      verifiedSealsCount: verifiedSeals.length,
     },
     visitors: sessions.slice(0, 120),
     recentEvents: events.slice(0, 120),
@@ -139,5 +177,10 @@ export async function GET() {
       shortFetchedAt: c.shortFetchedAt,
     })),
     syncLogs,
+    affiliates,
+    affiliateCommissions,
+    cartLeads: cartLeads.slice(0, 120),
+    partnerClickSummary,
+    verifiedSeals: verifiedSeals.slice(0, 60),
   });
 }

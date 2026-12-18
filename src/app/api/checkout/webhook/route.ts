@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
+import { calculateCommissionPayoutSchedule } from "@/lib/affiliates";
 import { fulfillPaidOrder, getStripeClient } from "@/lib/stripe";
 import { store } from "@/lib/store";
 
@@ -62,7 +63,7 @@ export async function POST(req: NextRequest) {
               completeCredits: subscriber.completeCredits + plan.includedCompleteQueries,
               essentialCredits: subscriber.essentialCredits + plan.includedEssentialQueries,
             });
-            await store.createOrder({
+            const renewalOrder = await store.createOrder({
               userId: subscriber.id,
               customerEmail: subscriber.email,
               productCode: plan.code,
@@ -78,6 +79,52 @@ export async function POST(req: NextRequest) {
               stripeEventId: event.id,
               paymentMethod: "card",
             });
+
+            // Comissão recorrente para o afiliado original da assinatura
+            const invAny = invoice as unknown as {
+              parent?: { subscription_details?: { metadata?: Record<string, string> | null } };
+              subscription_details?: { metadata?: Record<string, string> | null };
+              metadata?: Record<string, string> | null;
+            };
+            const subMeta =
+              invAny.parent?.subscription_details?.metadata ||
+              invAny.subscription_details?.metadata ||
+              invAny.metadata ||
+              null;
+            const affCode = subMeta?.affiliateCode;
+            if (affCode) {
+              const aff = await store.getAffiliateByCode(affCode);
+              if (aff && aff.status === "ACTIVE") {
+                const saleAmt = (invoice.amount_paid || 0) / 100;
+                const commBrl = Number(((saleAmt * aff.commissionPct) / 100).toFixed(2));
+                const schedule = calculateCommissionPayoutSchedule({
+                  paymentMethod: "card",
+                  config: settings.affiliateConfig,
+                });
+                await store.createAffiliateCommission({
+                  affiliateId: aff.id,
+                  affiliateCode: aff.code,
+                  orderId: renewalOrder.id,
+                  productName: `${plan.name} (Renovação Recorrente)`,
+                  saleAmountBrl: saleAmt,
+                  commissionPct: aff.commissionPct,
+                  commissionBrl: commBrl,
+                  paymentMethod: "card",
+                  payoutMode:
+                    aff.payoutMode === "STRIPE_CONNECT" && aff.stripeConnectOnboarded
+                      ? "STRIPE_CONNECT"
+                      : "PIX_SCHEDULED",
+                  stripeTransferId:
+                    aff.payoutMode === "STRIPE_CONNECT" && aff.stripeConnectOnboarded
+                      ? "stripe_connect_auto_split"
+                      : null,
+                  realReleaseAt: schedule.realReleaseAt,
+                  displayedPayoutAt: schedule.displayedPayoutAt,
+                  status: "PENDING_CLEARANCE",
+                  paidAt: null,
+                });
+              }
+            }
           }
         }
       }

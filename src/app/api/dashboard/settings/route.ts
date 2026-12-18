@@ -13,11 +13,17 @@ export async function POST(req: NextRequest) {
 
     if (body.action === "UPDATE_SETTINGS") {
       const updated = await store.saveSettings({
-        siteName: body.siteName,
-        cacheTtl: body.cacheTtl,
-        circuitBreakerEnabled: body.circuitBreakerEnabled,
-        allowDemoBureauFallback: body.allowDemoBureauFallback,
-        plans: body.plans,
+        ...(body.siteName !== undefined ? { siteName: body.siteName } : {}),
+        ...(body.cacheTtl !== undefined ? { cacheTtl: body.cacheTtl } : {}),
+        ...(body.circuitBreakerEnabled !== undefined
+          ? { circuitBreakerEnabled: body.circuitBreakerEnabled }
+          : {}),
+        ...(body.allowDemoBureauFallback !== undefined
+          ? { allowDemoBureauFallback: body.allowDemoBureauFallback }
+          : {}),
+        ...(body.plans !== undefined ? { plans: body.plans } : {}),
+        ...(body.affiliateConfig !== undefined ? { affiliateConfig: body.affiliateConfig } : {}),
+        ...(body.partnerLinks !== undefined ? { partnerLinks: body.partnerLinks } : {}),
       });
       return NextResponse.json({ ok: true, settings: updated });
     }

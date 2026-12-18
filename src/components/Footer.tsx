@@ -53,6 +53,7 @@ export function Footer() {
           </p>
           <div className="mt-4 flex flex-wrap gap-3 text-xs">
             <Link href="/planos" className="text-[#10B981] hover:underline">Planos</Link>
+            <Link href="/afiliados" className="text-[#10B981] hover:underline">Afiliados (20%)</Link>
             <Link href="/minha-conta" className="text-[#10B981] hover:underline">Minha Conta</Link>
             <Link href="/dashboard" className="text-[#9CA3AF] hover:text-white">Painel Admin</Link>
             <a href="/llms.txt" className="text-[#9CA3AF] hover:text-white">llms.txt</a>

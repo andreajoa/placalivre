@@ -1,18 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowRight,
   CheckCircle,
   FileText,
   ShieldCheck,
+  Sparkle,
   SpinnerGap,
   Stack,
+  Tag,
 } from "@phosphor-icons/react";
 import { DEFAULT_PLANS, type ProductPlanSpec } from "@/data/plans-pricing";
-import { getOrCreateVisitorId, getStoredUtm, trackEvent } from "@/lib/client-analytics";
+import {
+  getOrCreateVisitorId,
+  getStoredAffiliateCode,
+  getStoredUtm,
+  setStoredAffiliateCode,
+  trackEvent,
+} from "@/lib/client-analytics";
 
 function PlanosInner() {
   const params = useSearchParams();
@@ -20,11 +28,68 @@ function PlanosInner() {
   const highlightParam = params.get("destaque") || "";
   const [loadingCode, setLoadingCode] = useState<string | null>(null);
   const [email, setEmail] = useState("");
+  const [couponInput, setCouponInput] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    discountPct: number;
+    label: string;
+  } | null>(null);
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [orderBump, setOrderBump] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const subscriptions = DEFAULT_PLANS.filter((p) => p.billingType === "SUBSCRIPTION");
   const combos = DEFAULT_PLANS.filter((p) => p.group === "COMBO");
   const singles = DEFAULT_PLANS.filter((p) => p.group === "SINGLE");
+
+  async function validateAndApplyCoupon(raw: string) {
+    const clean = raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!clean) {
+      setAppliedCoupon(null);
+      setCouponError(null);
+      return;
+    }
+    setCouponError(null);
+    try {
+      const res = await fetch(`/api/affiliates/lookup?code=${encodeURIComponent(clean)}`);
+      const json = (await res.json()) as {
+        valid?: boolean;
+        code?: string;
+        discountPct?: number;
+        label?: string;
+        error?: string;
+      };
+      if (res.ok && json.valid && json.code && json.discountPct) {
+        setAppliedCoupon({
+          code: json.code,
+          discountPct: json.discountPct,
+          label: json.label || `Cupom ${json.code} (-${json.discountPct}%)`,
+        });
+        setCouponInput(json.code);
+        setStoredAffiliateCode(json.code);
+      } else {
+        setAppliedCoupon(null);
+        setCouponError(json.error || "Cupom inválido.");
+      }
+    } catch {
+      setCouponError("Não foi possível validar o cupom agora.");
+    }
+  }
+
+  useEffect(() => {
+    const urlCoupon = params.get("cupom") || params.get("ref");
+    const storedRef = getStoredAffiliateCode();
+    const initial = urlCoupon || storedRef;
+    if (initial) {
+      setCouponInput(initial);
+      void validateAndApplyCoupon(initial);
+    }
+  }, [params]);
+
+  function getDiscountedPrice(price: number): number {
+    if (!appliedCoupon) return price;
+    return Number((price * (1 - appliedCoupon.discountPct / 100)).toFixed(2));
+  }
 
   async function startCheckout(plan: ProductPlanSpec) {
     setLoadingCode(plan.code);
@@ -39,6 +104,7 @@ function PlanosInner() {
 
     try {
       const utm = getStoredUtm();
+      const affiliateCode = getStoredAffiliateCode();
       const res = await fetch("/api/checkout/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -48,6 +114,9 @@ function PlanosInner() {
           email: email.trim() || undefined,
           visitorId: getOrCreateVisitorId(),
           utmSource: utm.utmSource,
+          affiliateCode: affiliateCode || undefined,
+          couponCode: appliedCoupon?.code || undefined,
+          orderBump: plan.billingType !== "SUBSCRIPTION" ? orderBump : false,
         }),
       });
       const data = (await res.json()) as { checkoutUrl?: string; error?: string };
@@ -80,18 +149,69 @@ function PlanosInner() {
         )}
       </div>
 
-      <div className="max-w-md rounded-xl border border-[#E2E6EA] bg-white p-4">
-        <label className="mb-1 block text-xs font-bold text-[#374151]">
-          Seu e-mail para recibo e acesso imediato (opcional se já logado)
-        </label>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="seuemail@exemplo.com"
-          className="w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm text-[#0D1117]"
-        />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="rounded-xl border border-[#E2E6EA] bg-white p-4 lg:col-span-5">
+          <label className="mb-1 block text-xs font-bold text-[#374151]">
+            Seu e-mail para recibo e acesso imediato (opcional se já logado)
+          </label>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="seuemail@exemplo.com"
+            className="w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm text-[#0D1117]"
+          />
+        </div>
+
+        <div className="rounded-xl border border-[#E2E6EA] bg-white p-4 lg:col-span-7">
+          <label className="mb-1 inline-flex items-center gap-1.5 text-xs font-bold text-[#374151]">
+            <Tag size={14} weight="fill" className="text-[#059669]" />
+            Tem cupom de parceiro ou desconto? (ex.: VOLTA10 ou código de afiliado)
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              type="text"
+              value={couponInput}
+              onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+              placeholder="Digite o cupom (ex.: VOLTA10)"
+              className="font-mono flex-1 rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm font-bold uppercase text-[#0D1117]"
+            />
+            <button
+              type="button"
+              onClick={() => void validateAndApplyCoupon(couponInput)}
+              className="rounded-lg bg-[#0D1117] px-4 py-2 text-xs font-bold text-white hover:bg-[#1F2937]"
+            >
+              Aplicar Cupom
+            </button>
+          </div>
+          {appliedCoupon && (
+            <p className="mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-[#059669]">
+              <CheckCircle size={14} weight="fill" />
+              {appliedCoupon.label} — desconto aplicado automaticamente nos valores abaixo!
+            </p>
+          )}
+          {couponError && <p className="mt-1 text-xs font-semibold text-[#DC2626]">{couponError}</p>}
+        </div>
       </div>
+
+      {/* ORDER BUMP para compras avulsas e combos */}
+      <label className="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-[#059669] bg-[#ECFDF5] p-4 transition hover:bg-[#D1FAE5]/60">
+        <input
+          type="checkbox"
+          checked={orderBump}
+          onChange={(e) => setOrderBump(e.target.checked)}
+          className="mt-1 h-4 w-4 accent-[#059669]"
+        />
+        <div className="text-xs sm:text-sm">
+          <div className="inline-flex items-center gap-1.5 font-display font-extrabold text-[#064E3B]">
+            <Sparkle size={16} weight="fill" className="text-[#059669]" />
+            OFERTA RELÂMPAGO (ORDER BUMP): Adicionar +1 Dossiê Completo Extra por apenas R$ 34,90
+          </div>
+          <p className="mt-0.5 text-xs text-[#065F46]">
+            Economize R$ 20 na hora! O crédito extra nunca expira e fica na sua conta para checar um segundo carro caso o primeiro tenha leilão ou sinistro (válido em compras avulsas e combos).
+          </p>
+        </div>
+      </label>
 
       {error && (
         <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm font-medium text-[#991B1B]">
@@ -119,9 +239,10 @@ function PlanosInner() {
             .filter((p): p is ProductPlanSpec => Boolean(p))
             .map((plan) => {
               const isHighlighted = plan.highlighted || highlightParam === plan.code;
+              const finalTotal = getDiscountedPrice(plan.priceBrl);
               const perQuery = plan.includedCompleteQueries > 1
-                ? plan.priceBrl / plan.includedCompleteQueries
-                : plan.priceBrl;
+                ? finalTotal / plan.includedCompleteQueries
+                : finalTotal;
               return (
                 <div
                   key={plan.code}
@@ -154,7 +275,7 @@ function PlanosInner() {
                     </div>
                     {plan.includedCompleteQueries > 1 && (
                       <div className="mt-1 font-mono text-xs font-bold text-[#0D1117]">
-                        Total do pacote: R$ {plan.priceBrl.toFixed(2).replace(".", ",")} (sem renovação)
+                        Total do pacote: R$ {finalTotal.toFixed(2).replace(".", ",")} (sem renovação)
                       </div>
                     )}
                     <div className="mt-1 text-xs font-medium text-[#047857]">{plan.competitorLabel}</div>
@@ -215,7 +336,7 @@ function PlanosInner() {
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="font-display text-lg font-bold text-[#0D1117]">{plan.name}</h3>
                   <span className="shrink-0 font-mono text-2xl font-extrabold text-[#059669]">
-                    R$ {plan.priceBrl.toFixed(2).replace(".", ",")}
+                    R$ {getDiscountedPrice(plan.priceBrl).toFixed(2).replace(".", ",")}
                   </span>
                 </div>
                 <p className="mt-1 text-xs font-medium text-[#047857]">{plan.competitorLabel}</p>
@@ -330,7 +451,7 @@ function PlanosInner() {
 
                 <div className="mt-5 flex items-baseline gap-1.5">
                   <span className="font-mono text-4xl font-extrabold text-[#0D1117]">
-                    R$ {plan.priceBrl.toFixed(2).replace(".", ",")}
+                    R$ {getDiscountedPrice(plan.priceBrl).toFixed(2).replace(".", ",")}
                   </span>
                   <span className="text-sm text-[#6B7280]">
                     /{plan.interval === "year" ? "ano" : "mês"}
