@@ -6,6 +6,7 @@ import { runVehicleConsultation } from "@/lib/providers/orchestrator";
 import {
   PaidDataUnavailableError,
   SHOWCASE_PLATES,
+  VehicleNotFoundError,
   VehicleSourceUnavailableError,
   missingSourcesForTier,
 } from "@/lib/providers/paid-readiness";
@@ -161,12 +162,13 @@ export async function POST(req: NextRequest) {
         console.warn("Base oficial indisponível, laudo recusado:", cleanPlate, err.missing.join(","));
         return NextResponse.json({ error: UNAVAILABLE_MSG, unavailable: true }, { status: 503 });
       }
-      if (err instanceof VehicleSourceUnavailableError) {
+      if (err instanceof VehicleSourceUnavailableError || err instanceof VehicleNotFoundError) {
         if (consumedCredit) {
           const fresh = await store.getUserById(consumedCredit.userId);
           if (fresh) await store.updateUser(fresh.id, { [consumedCredit.field]: fresh[consumedCredit.field] + 1 });
         }
-        return NextResponse.json({ error: err.message, needsFipe: true }, { status: 422 });
+        const notFound = err instanceof VehicleNotFoundError;
+        return NextResponse.json({ error: err.message, needsFipe: !notFound, notFound }, { status: notFound ? 404 : 422 });
       }
       throw err;
     }
