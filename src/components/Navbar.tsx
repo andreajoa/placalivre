@@ -143,13 +143,13 @@ export function Navbar() {
                 </Link>
               );
             })}
-            <Link
+            {user?.role === "ADMIN" && <Link
               href="/dashboard"
               onClick={() => setMenuOpen(false)}
               className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-semibold text-[#92400E] bg-[#FFFBEB]"
             >
               Dashboard Admin
-            </Link>
+            </Link>}
             <Link
               href="/minha-conta"
               onClick={() => setMenuOpen(false)}

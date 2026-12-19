@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getSessionUser } from "@/lib/auth";
+import { getPanelUser } from "@/lib/panel";
 import { getStripeClient } from "@/lib/stripe";
 import { store } from "@/lib/store";
 
@@ -12,7 +12,7 @@ const payoutSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const admin = await getSessionUser();
+  const admin = await getPanelUser();
   if (!admin || admin.role !== "ADMIN") {
     return NextResponse.json({ error: "Acesso restrito ao administrador." }, { status: 403 });
   }

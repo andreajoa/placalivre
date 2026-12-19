@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { getAiProvidersStatus } from "@/lib/ai/gemini";
-import { getSessionUser } from "@/lib/auth";
+import { getPanelUser } from "@/lib/panel";
 import { getConfiguredBureausStatus } from "@/lib/providers/bureaus";
 import { store } from "@/lib/store";
 import { BUREAU_UNIT_COSTS } from "@/data/plans-pricing";
 
 export async function GET() {
-  const user = await getSessionUser();
+  const user = await getPanelUser();
   if (!user || user.role !== "ADMIN") {
     return NextResponse.json({ error: "Acesso restrito ao administrador." }, { status: 403 });
   }

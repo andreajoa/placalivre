@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getPanelUser } from "@/lib/panel";
 import { fetchApiPlacasLiveBalance } from "@/lib/providers/bureaus";
 import { store } from "@/lib/store";
 
@@ -7,7 +7,7 @@ async function isAuthorizedCron(req: NextRequest): Promise<boolean> {
   const secret = process.env.CRON_SECRET?.trim();
   const authHeader = req.headers.get("authorization");
   if (secret && authHeader === `Bearer ${secret}`) return true;
-  const user = await getSessionUser();
+  const user = await getPanelUser();
   return user?.role === "ADMIN";
 }
 
