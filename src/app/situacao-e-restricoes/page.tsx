@@ -45,6 +45,7 @@ export default function Page() {
         </div>
       </div>
       <Indicadores />
+      <Link href="/leiloes" className="block font-bold text-emerald-800 underline">Consultar valores de ofertas de leilão por modelo e ano →</Link>
       <Link href="/crlv-debitos" className="block rounded-xl bg-emerald-50 px-5 py-4 font-bold text-emerald-900 hover:underline">Ver IPVA, multas e licenciamento no seu estado →</Link>
     </div>
   );
