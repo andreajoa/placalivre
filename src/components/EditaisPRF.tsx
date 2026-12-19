@@ -7,6 +7,7 @@ export function ResultadoEditais({dados}:{dados:ResultadoPRF}){
   return <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-900">
     <p className="font-bold">{dados.mencoes.length ? "Placa e chassi encontrados em edital da PRF" : "Resultado inconclusivo"}</p>
     {!dados.mencoes.length && <p>Nenhuma correspondência nos {dados.anexosConsultados} anexos consultados. O veículo pode ter aparecido em outros leilões ou em linhas sem identificação completa.</p>}
+    {dados.anexosConsultados<8 && <p>Consulta feita em uma versão anterior da base. <a className="underline" href="/leiloes#editais">Conferir nas fontes mais recentes</a></p>}
     {dados.mencoes.map(m=><div key={m.url} className="space-y-1 border-t border-slate-200 pt-2">
       <a className="block font-semibold text-emerald-800 underline" href={m.url+"#page="+m.pagina} target="_blank" rel="noreferrer">{m.nome} · PDF, página {m.pagina} ↗</a>
       {m.observacaoNoEdital && <p>Observação à época do edital · {m.observacaoNoEdital}. Confira a situação atual no Detran.</p>}
@@ -33,7 +34,7 @@ export function EditaisPRF({placa="",vin=""}:{placa?:string;vin?:string}){
       buscar(true); definir(null); avisar("");
       try{
         const chave=await chaveEdital(valor("placa-edital"),valor("chassi-edital"));
-        const r=await fetch("/api/v1/editais",{method:"POST",body:chave,cache:"no-store",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(12000)});
+        const r=await fetch("/api/v2/editais",{method:"POST",body:chave,cache:"no-store",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(12000)});
         if(!r.ok)throw Error();
         const d:ResultadoPRF=await r.json();
         if(!Array.isArray(d.mencoes)||!Number.isInteger(d.anexosConsultados)||d.anexosConsultados<1||
