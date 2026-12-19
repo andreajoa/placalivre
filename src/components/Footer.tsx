@@ -1,3 +1,4 @@
+import { buscas } from "@/data/busca";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -39,6 +40,7 @@ export function Footer() {
         <div>
           <h3 className="mb-3 text-sm font-semibold text-white">Guias de compra</h3>
           <ul className="space-y-2 text-sm text-[#9CA3AF]">
+            {buscas.map(b=><li key={b.slug}><Link className="hover:text-white" href={"/consultar/"+b.slug}>{b.tipo?"Consultar placa · ":""}{b.nome}</Link></li>)}
             <li><Link href="/blog" className="hover:text-white">Blog PlacaLivre</Link></li>
             <li><Link href="/guias" className="hover:text-white">Todos os Guias & Modelos</Link></li>
             <li><Link href="/guias/como-saber-se-o-carro-e-de-leilao-pela-placa" className="hover:text-white">Como saber se é de Leilão</Link></li>

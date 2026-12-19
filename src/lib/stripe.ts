@@ -51,6 +51,8 @@ export async function createStripeCheckoutForProduct(input: {
   discountBrl: number;
   affiliateCode?: string | null;
 }> {
+  const stripe=getStripeClient();
+  if(!stripe||!process.env.STRIPE_WEBHOOK_SECRET?.trim())throw new Error("Pagamento indisponível no momento.");
   const settings = await store.getSettings();
   const plan = getPlanByCode(input.productCode, settings.plans);
   if (!plan || plan.priceBrl <= 0) {
@@ -107,19 +109,6 @@ export async function createStripeCheckoutForProduct(input: {
     couponCode: rawCode || null,
     orderBump: applyOrderBump,
   });
-
-  const stripe = getStripeClient();
-  if (!stripe) {
-    return {
-      mode: "DEMO_INSTANT",
-      checkoutUrl: `${baseUrl}/api/checkout/demo-complete?orderId=${order.id}${input.plate ? `&plate=${encodeURIComponent(input.plate)}` : ""}`,
-      orderId: order.id,
-      plan,
-      finalPriceBrl: split.finalPriceBrl,
-      discountBrl: split.discountBrl,
-      affiliateCode: activeAffiliate?.code || null,
-    };
-  }
 
   const unitAmountCents = Math.round(split.finalPriceBrl * 100);
   const commissionCents = Math.round(split.commissionBrl * 100);

@@ -3,9 +3,9 @@ import type { Metadata } from "next";
 const base = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, "");
 
 export const metadata: Metadata = {
-  title: "Consultar Placa Grátis, Chassi (VIN), Link OLX/Webmotors e Modelo",
+  title: "Consultar placa de carro, moto ou caminhão grátis",
   description:
-    "Como consultar a placa de um carro grátis? Digite a placa Mercosul ou antiga e confira marca, modelo e ano. Pesquise a FIPE por versão.",
+    "Consulte a placa de carro, moto ou caminhão. Digite a placa Mercosul ou antiga e confira marca, modelo e ano. Pesquise a FIPE por versão.",
   alternates: { canonical: `${base}/consultar` },
   openGraph: {
     title: "Central de Consulta Veicular Grátis · PlacaLivre",

@@ -8,3 +8,4 @@ out
 *.tsbuildinfo
 coverage
 .DS_Store
+cloudflare/search.generated.json

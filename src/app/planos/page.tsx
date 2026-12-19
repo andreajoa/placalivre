@@ -8,7 +8,6 @@ import {
   CheckCircle,
   FileText,
   ShieldCheck,
-  Sparkle,
   SpinnerGap,
   Stack,
   Tag,
@@ -40,7 +39,6 @@ function PlanosInner() {
     const tier = tierForProduct(code);
     return Boolean(tier && camadas?.[tier] !== true);
   };
-  const [email, setEmail] = useState("");
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<{
     code: string;
@@ -48,7 +46,6 @@ function PlanosInner() {
     label: string;
   } | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
-  const [orderBump, setOrderBump] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const subscriptions = DEFAULT_PLANS.filter((p) => p.billingType === "SUBSCRIPTION");
@@ -124,12 +121,10 @@ function PlanosInner() {
         body: JSON.stringify({
           productCode: plan.code,
           plate: plateParam || undefined,
-          email: email.trim() || undefined,
           visitorId: getOrCreateVisitorId(),
           utmSource: utm.utmSource,
           affiliateCode: affiliateCode || undefined,
           couponCode: appliedCoupon?.code || undefined,
-          orderBump: plan.billingType !== "SUBSCRIPTION" ? orderBump : false,
         }),
       });
       const data = (await res.json()) as { checkoutUrl?: string; error?: string };
@@ -164,16 +159,8 @@ function PlanosInner() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="rounded-xl border border-[#E2E6EA] bg-white p-4 lg:col-span-5">
-          <label className="mb-1 block text-xs font-bold text-[#374151]">
-            Seu e-mail para recibo e acesso imediato (opcional se já logado)
-          </label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="seuemail@exemplo.com"
-            className="w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm text-[#0D1117]"
-          />
+          <Link href="/minha-conta" className="font-semibold text-emerald-800 underline">Entre ou crie sua conta antes de comprar</Link>
+          <p className="mt-2 text-sm">O crédito fica na sua conta após a confirmação da Stripe. Use em Consultar selecionando o produto adquirido.</p>
         </div>
 
         <div className="rounded-xl border border-[#E2E6EA] bg-white p-4 lg:col-span-7">
@@ -206,25 +193,6 @@ function PlanosInner() {
           {couponError && <p className="mt-1 text-xs font-semibold text-[#DC2626]">{couponError}</p>}
         </div>
       </div>
-
-      {/* ORDER BUMP para compras avulsas e combos */}
-      <label className="flex cursor-pointer items-start gap-3 rounded-xl border-2 border-[#059669] bg-[#ECFDF5] p-4 transition hover:bg-[#D1FAE5]/60">
-        <input
-          type="checkbox"
-          checked={orderBump}
-          onChange={(e) => setOrderBump(e.target.checked)}
-          className="mt-1 h-4 w-4 accent-[#059669]"
-        />
-        <div className="text-xs sm:text-sm">
-          <div className="inline-flex items-center gap-1.5 font-display font-extrabold text-[#064E3B]">
-            <Sparkle size={16} weight="fill" className="text-[#059669]" />
-            OFERTA RELÂMPAGO (ORDER BUMP): Adicionar +1 Dossiê Completo Extra por apenas R$ 34,90
-          </div>
-          <p className="mt-0.5 text-xs text-[#065F46]">
-            Economize R$ 20 na hora! O crédito extra nunca expira e fica na sua conta para checar um segundo carro caso o primeiro tenha leilão ou sinistro (válido em compras avulsas e combos).
-          </p>
-        </div>
-      </label>
 
       {error && (
         <div className="rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm font-medium text-[#991B1B]">

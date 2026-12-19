@@ -1,3 +1,4 @@
+import { buscas } from "@/data/busca";
 import { posts } from "@/data/blog";
 import { BRAZIL_IPVA_RULES } from "@/data/brazil-ipva";
 import { BRAZIL_MODEL_CATALOG } from "@/data/brazil-models";
@@ -33,6 +34,7 @@ export function getRagKnowledgeCorpus(): RagKnowledgeChunk[] {
 
   const chunks: RagKnowledgeChunk[] = posts.map(p=>({id:"blog:"+p.slug,category:"GUIA",url:"/blog/"+p.slug,title:p.title,citableAnswer:p.answer,facts:p.steps.flat(),keywords:p.keywords}));
 
+  for(const b of buscas) chunks.push({id:"busca:"+b.slug,category:"GUIA",title:b.title,url:"/consultar/"+b.slug,citableAnswer:b.answer,facts:b.steps.flat(),keywords:[...b.keywords]});
   // 1. 36+ Modelos Brasileiros (problemas crônicos, peças, consumo INMETRO, FIPE, recalls)
   for (const m of BRAZIL_MODEL_CATALOG) {
     chunks.push({

@@ -55,7 +55,7 @@ export async function POST(req: NextRequest) {
     }
 
     const user = await getSessionUser();
-    let pricePaidBrl = 0;
+    const pricePaidBrl = 0;
     const isShowcase = SHOWCASE_PLATES.has(cleanPlate);
     // Crédito consumido nesta chamada (para devolver se a base oficial falhar)
     let consumedCredit: { userId: string; field: "completeCredits" | "essentialCredits" } | null = null;
@@ -69,21 +69,6 @@ export async function POST(req: NextRequest) {
     if (parsed.data.tier !== "FREE_XRAY") {
 
       let authorized = isShowcase || user?.role === "ADMIN";
-
-      // Autorização via pedido pago recém-confirmado
-      if (!authorized && parsed.data.orderId) {
-        const orders = await store.listOrders();
-        const match = orders.find(
-          (o) =>
-            o.id === parsed.data.orderId &&
-            o.status === "FULFILLED" &&
-            (!o.reportId || o.plate === cleanPlate)
-        );
-        if (match) {
-          authorized = true;
-          pricePaidBrl = match.amountBrl;
-        }
-      }
 
       // Autorização via crédito de assinatura / pacote do usuário
       if (!authorized && user) {
@@ -123,7 +108,7 @@ export async function POST(req: NextRequest) {
                   : "SUB_CACADOR_MENSAL";
         return NextResponse.json(
           {
-            error: "Esta camada consulta bases oficiais pagas (Leilão, Sinistro, Renajud e Gravame). Assine o Clube Caçador (R$ 49,90/mês), pegue um Combo que nunca expira ou escolha a consulta avulsa no Pix.",
+            error: "Esta consulta exige crédito. Se já pagou, confira a confirmação na sua conta antes de comprar novamente.",
             requiresPayment: true,
             recommendedProduct,
           },
@@ -149,24 +134,15 @@ export async function POST(req: NextRequest) {
         allowDemo: isShowcase,
       });
     } catch (err) {
+      if (consumedCredit) {
+        const fresh = await store.getUserById(consumedCredit.userId);
+        if (fresh) await store.updateUser(fresh.id, { [consumedCredit.field]: fresh[consumedCredit.field] + 1 });
+      }
       if (err instanceof PaidDataUnavailableError) {
-        // Devolve o crédito consumido; pedido Pix pago (orderId) continua FULFILLED e reutilizável.
-        if (consumedCredit) {
-          const fresh = await store.getUserById(consumedCredit.userId);
-          if (fresh) {
-            await store.updateUser(fresh.id, {
-              [consumedCredit.field]: fresh[consumedCredit.field] + 1,
-            });
-          }
-        }
         console.warn("Base oficial indisponível, laudo recusado:", cleanPlate, err.missing.join(","));
         return NextResponse.json({ error: UNAVAILABLE_MSG, unavailable: true }, { status: 503 });
       }
       if (err instanceof VehicleSourceUnavailableError || err instanceof VehicleNotFoundError) {
-        if (consumedCredit) {
-          const fresh = await store.getUserById(consumedCredit.userId);
-          if (fresh) await store.updateUser(fresh.id, { [consumedCredit.field]: fresh[consumedCredit.field] + 1 });
-        }
         const notFound = err instanceof VehicleNotFoundError;
         return NextResponse.json({ error: err.message, needsFipe: !notFound, notFound }, { status: notFound ? 404 : 422 });
       }

@@ -31,10 +31,10 @@ export function references(question:string){
   for(const h of hits){
     if(links.some(l=>l.url===h.url))continue;
     const item={url:h.url,title:h.title};
-    if(h.category==="MODELO" && (h.score??0)>=80)links.unshift(item);
+    if((h.category==="MODELO" && (h.score??0)>=80) || (h.url.startsWith("/consultar/") && (h.score??0)>=50 && h===hits[0] && !q.includes("blog")))links.unshift(item);
     else links.push(item);
   }
-  return {links:links.slice(0,3),sources:hits.map(h=>h.url.startsWith("/blog/")?h.title+" — "+h.citableAnswer:h.title)};
+  return {links:links.slice(0,3),sources:hits.map(h=>h.url.startsWith("/blog/")||h.url.startsWith("/consultar/")?h.title+" — "+h.citableAnswer:h.title)};
 }
 // O modelo só escolhe uma opção. A resposta enviada ao visitante vem do catálogo público.
 export function chooseAnswer(raw:string|null,answers:string[]){

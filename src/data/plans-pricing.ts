@@ -475,7 +475,7 @@ export const DEFAULT_PLANS: ProductPlanSpec[] = [
     group: "SINGLE",
     name: "Dados Cadastrais Oficiais (BIN)",
     badge: "Avulso · Chassi & Motor",
-    tagline: "Valide os dados cadastrais nacionais e estaduais oficiais (BIN, chassi, motor e situação).",
+    tagline: "Confira os dados cadastrais disponíveis. Chassi e motor dependem da cobertura da fonte.",
     billingType: "ONE_TIME",
     interval: null,
     priceBrl: 9.9,
@@ -497,9 +497,9 @@ export const DEFAULT_PLANS: ProductPlanSpec[] = [
     netProfitRetentionMonthBrl: 9.78,
     features: [
       "Validação na Base Nacional Oficial (BIN)",
-      "Confirmação de número do Chassi, Motor, Cor e Potência",
+      "Chassi, motor e cor quando fornecidos",
       "Decodificação ISO 3779 + Localizador de Chassi/Motor",
-      "FIPE, consumo INMETRO e problemas crônicos incluídos",
+      "Consulta à FIPE por versão e ano-modelo",
     ],
   },
 ];
