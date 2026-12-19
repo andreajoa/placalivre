@@ -7,7 +7,7 @@ db.exec(readFileSync("cloudflare/entregas.sql","utf8"));
 const d1={prepare(sql){return {bind(...args){const stmt=db.prepare(sql);return {
  first:()=>stmt.get(...args),run:()=>({meta:stmt.run(...args)}),all:()=>({results:stmt.all(...args)})}}}},batch:qs=>qs.map(q=>q.run())};
 const cmd=(action,b={},now=1000)=>delivery(d1,{action,user:"u",id:"o",plate:"ABC1D23",tier:"BIN_ONLY",...b},now);
-await cmd("grant",{tiers:["BIN_ONLY","ESSENTIAL"]});
+await cmd("grant",{tiers:["BIN_ONLY","ESSENTIAL"],sale:{product:"COMBO",received:1200,fee:50,commission:0}});
 await cmd("grant",{tiers:["BIN_ONLY","ESSENTIAL"]});
 assert.equal((await cmd("account")).jobs.length,1);
 assert.equal((await cmd("account")).tickets.length,1);
@@ -24,4 +24,9 @@ assert.ok((await cmd("lock",{lease:"c"},1200)).job);
 await assert.rejects(cmd("save",{lease:"a",release:true,delay:0,patch:{state:"pronto"}},1201));
 await cmd("save",{lease:"c",release:true,delay:0,patch:{state:"entregue",report:"r",emailed:1}},1202);
 assert.equal((await cmd("due",{},1400)).jobs.length,1);
+const m=(await cmd("margins")).rows[0];
+assert.equal(m.sales,1);
+assert.equal(m.received,1200);
+assert.equal(m.unused,1);
+assert.equal(m.pending,1);
 console.log("Fila D1 validada com isolamento, idempotência e retomada.");

@@ -12,3 +12,7 @@ CREATE TABLE IF NOT EXISTS pl_tickets (
  id TEXT PRIMARY KEY, customer TEXT NOT NULL, tier TEXT NOT NULL, used TEXT UNIQUE
 );
 CREATE INDEX IF NOT EXISTS pl_ticket_owner ON pl_tickets(customer,tier,used);
+CREATE TABLE IF NOT EXISTS pl_delivery_sales (
+ id TEXT PRIMARY KEY, product TEXT NOT NULL, received INTEGER NOT NULL,
+ fee INTEGER, commission INTEGER NOT NULL, created INTEGER NOT NULL
+);

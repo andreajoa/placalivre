@@ -1,5 +1,5 @@
 import {catalog,cost} from "@/lib/providers/credpro";
-import {alerts,queue} from "@/lib/deliveries";
+import {alerts,queue,type Margins} from "@/lib/deliveries";
 import { resumo } from "@/lib/margens";
 import { NextResponse } from "next/server";
 import { getPanelUser } from "@/lib/panel";
@@ -29,10 +29,11 @@ export async function GET() {
   const fontes = configuredSources();
 
   const dados = await store.financialData();
+  const vendas = await queue<Margins>("margins").catch(()=>null);
   const produtos = (await store.getSettings()).plans.map((p) => {
     const tier = tierForProduct(p.code);
     const faltando = tier ? missingSourcesForTier(tier) : [];
-    const vendido = faltando.length===0;
+    const vendido = faltando.length===0 && (!!tier || (fontes.basic && apiPlacas.ok && (apiPlacas.balanceBrl??0)>=BASIC_COST));
     let custo:number|null=null;
     if(!tier)custo=apiPlacas.ok?custoConsulta:null;
     else if(tier==="BIN_ONLY")custo=COMPLETE_COST;
@@ -59,7 +60,7 @@ export async function GET() {
 
   return NextResponse.json(
     {
-      credpro:{catalogo:prices,pendentes:pending?.rows??null,ultimos:history?.rows.slice(0,20)??null},
+      credpro:{vendas:vendas?.rows??null,catalogo:prices,pendentes:pending?.rows??null,ultimos:history?.rows.slice(0,20)??null},
       periodos: resumo(dados.orders, dados.reports, process.env.PL_OWNER_ID),
       verificadoEm: new Date().toISOString(),
       apiPlacas: {

@@ -247,11 +247,12 @@ export default function RelatorioPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           plate: data.plate,
-          tier: "REFRESH_DYNAMIC",
+          tier: "ESSENTIAL",
           forceRefreshShort: true,
         }),
       });
-      const json = (await res.json()) as { id?: string; requiresPayment?: boolean };
+      const json = (await res.json()) as { id?: string; job?:string; requiresPayment?: boolean };
+      if(json.job){router.push("/consultar?checkout=success&orderId="+encodeURIComponent(json.job));return}
       if (json.id) {
         router.push(`/relatorio/${json.id}`);
       } else if (json.requiresPayment) {

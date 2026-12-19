@@ -7,7 +7,7 @@ import { BasePropriaCard } from "./BasePropriaCard";
 import { TesteRestricoes } from "./TesteRestricoes";
 import type { resumo } from "@/lib/margens";
 interface Fontes {
-  credpro:{catalogo:Record<string,number>|null;pendentes:{state:string;n:number;oldest:number}[]|null;ultimos:{tier:string;basic_cost:number|null;provider_cost:number|null;created:number;state:string;done:number}[]|null};
+  credpro:{vendas:import("@/lib/deliveries").Margins["rows"]|null;catalogo:Record<string,number>|null;pendentes:{state:string;n:number;oldest:number}[]|null;ultimos:{tier:string;issue:string|null;search_id:number|null;basic_cost:number|null;provider_cost:number|null;created:number;state:string;done:number}[]|null};
   placadataConfigurada: boolean;
   periodos: ReturnType<typeof resumo>;
   verificadoEm: string;
@@ -104,8 +104,15 @@ export function SaldoFontesCard() {
           <p className="text-xs">O cadastro completo da API Placas custa R$ 0,20 por chamada. Renajud já inclui o histórico Renainf. Saldo da CredPro disponível no site do fornecedor.</p>
           <a href="https://cred-pro.com/parceiro-api-painel" target="_blank" rel="noreferrer" className="font-bold underline">Abrir CredPro para recarregar</a>
           {!d.credpro?.pendentes?<p>Fila não verificada</p>:!d.credpro.pendentes.length?<p>Sem pedidos pendentes</p>:d.credpro.pendentes.map(x=><p className="rounded-lg bg-amber-50 p-3 text-amber-900" key={x.state}>{x.n} · {({saldo_placas:"Recarregar API Placas",saldo_credpro:"Recarregar CredPro",revisao:"Confira o extrato antes de intervir",email_pendente:"E-mail aguardando envio"} as Record<string,string>)[x.state]||"Em processamento"} · desde {new Date(x.oldest).toLocaleString("pt-BR")}</p>)}
+          <details open><summary className="cursor-pointer font-semibold">Pedidos pagos por produto · desde a ativação da fila</summary>
+            {!d.credpro?.vendas?<p>Dados temporariamente indisponíveis.</p>:!d.credpro.vendas.length?<p>Ainda não há vendas registradas.</p>:d.credpro.vendas.map(v=><div key={v.product} className="mt-2 border-t pt-2">
+              <strong>{d.produtos.find(p=>p.code===v.product)?.nome||v.product} · {v.sales} venda(s)</strong>
+              <p>Recebido {brl(v.received/100)} · Fontes registradas {brl(v.registered/100)} · Comissão {brl(v.commission/100)} · Taxas confirmadas {v.fee==null?"—":brl(v.fee/100)}</p>
+              {v.pending?<p>{v.pending} venda(s) a conciliar. Há tarifas pendentes ou {v.unused} consulta(s) ainda sem entrega.</p>:<b>Margem de contribuição {brl((v.received-v.registered-v.commission-(v.fee??0))/100)}</b>}
+            </div>)}
+          </details>
           <details><summary className="cursor-pointer font-semibold">Últimas consultas · valores registrados por fonte</summary>
-            {d.credpro?.ultimos?.map((x,i)=><p key={i}>{new Date(x.created).toLocaleString("pt-BR")} · {x.tier} · {x.state} · Cadastro {x.basic_cost==null?"—":brl(x.basic_cost/100)} · CredPro {x.provider_cost==null?"—":brl(x.provider_cost/100)}</p>)}
+            {d.credpro?.ultimos?.map((x,i)=><p key={i}>{new Date(x.created).toLocaleString("pt-BR")} · {x.tier} · {x.state} {x.search_id?" · Protocolo "+x.search_id:""} {x.issue?" · Conferir "+x.issue:""} · Cadastro {x.basic_cost==null?"—":brl(x.basic_cost/100)} · CredPro {x.provider_cost==null?"—":brl(x.provider_cost/100)}</p>)}
           </details>
         </section>
         <BasePropriaCard />

@@ -25,7 +25,8 @@ export function tickets(plan:ProductPlanSpec){
  return t==="COMPLETE"?[...Array<ReportTier>(plan.includedCompleteQueries).fill("COMPLETE"),...Array<ReportTier>(plan.includedEssentialQueries).fill("ESSENTIAL")]:[t];
 }
 export const account=(user:string)=>queue<Account>("account",{user});
-export const grant=(id:string,user:string,plan:ProductPlanSpec,plate?:string|null)=>queue("grant",{id,user,tiers:tickets(plan),plate:placaEstrita(plate)});
+export const grant=(id:string,user:string,plan:ProductPlanSpec,plate?:string|null,sale?:{received:number;fee?:number;commission:number})=>queue("grant",{id,user,sale:sale?{...sale,product:plan.code}:undefined,tiers:tickets(plan),plate:placaEstrita(plate)});
+export type Margins={rows:{product:string;sales:number;received:number;fee:number|null;commission:number;registered:number;unused:number;pending:number}[]};
 export const alerts=()=>queue<{rows:{state:string;n:number;oldest:number}[]}>("alerts");
 export const reserve=(user:string,tier:ReportTier,plate:string,id:string)=>queue<{id?:string}>("reserve",{user,tier,plate,id});
 

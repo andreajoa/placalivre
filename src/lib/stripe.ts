@@ -391,7 +391,10 @@ export async function fulfillPaidOrder(input: {
   const affiliateComm = order.affiliateCommissionBrl || 0;
   const netProfit = Number((order.amountBrl - order.estimatedCostBrl - fee - affiliateComm).toFixed(2));
 
-  if(plan && order.userId)await grant(order.id,order.userId,plan,order.plate);
+  if(plan && order.userId)await grant(order.id,order.userId,plan,order.plate,{
+    received:Math.round(order.amountBrl*100),commission:Math.round(affiliateComm*100),
+    fee:input.actualFee==null?undefined:Math.round(input.actualFee*100),
+  });
   await store.updateOrder(order.id, {
     status: "FULFILLED",
     stripeEventId: input.stripeEventId || undefined,

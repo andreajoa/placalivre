@@ -72,7 +72,8 @@ export async function POST(req: NextRequest) {
           const plan = settings.plans.find((p) => p.code === subscriber.planTier);
           if (plan) {
             if(!invoice.id)throw Error("Fatura sem identificador");
-            await grant(invoice.id,subscriber.id,plan);
+            const renewalPct=Number(invoice.parent?.subscription_details?.metadata?.commissionPct??0);
+            await grant(invoice.id,subscriber.id,plan,null,{received:invoice.amount_paid,commission:Number.isFinite(renewalPct)?Math.round(invoice.amount_paid*renewalPct/100):0});
             if(await store.findOrderByStripeEventOrSession(event.id,undefined))return NextResponse.json({received:true});
             await store.updateUser(subscriber.id,{subscriptionStatus:"ACTIVE"});
             const renewalCost=await catalog().then(c=>cost(plan,"COMPLETE",c)/100).catch(()=>-1);
@@ -115,6 +116,7 @@ export async function POST(req: NextRequest) {
                   paymentMethod: "card",
                   config: settings.affiliateConfig,
                 });
+                await store.updateOrder(renewalOrder.id,{affiliateCommissionBrl:commBrl});
                 await store.createAffiliateCommission({
                   affiliateId: aff.id,
                   affiliateCode: aff.code,

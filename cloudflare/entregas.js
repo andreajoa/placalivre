@@ -5,6 +5,7 @@ export async function delivery(db,b,now=Date.now()){
  switch(b.action){
  case "grant":{
   const grants=b.tiers.map((t,i)=>q("INSERT OR IGNORE INTO pl_tickets(id,customer,tier) VALUES(?,?,?)",id+"-"+i,user,t));
+  if(b.sale)grants.push(q("INSERT OR IGNORE INTO pl_delivery_sales(id,product,received,fee,commission,created) VALUES(?,?,?,?,?,?)",id,b.sale.product,b.sale.received,b.sale.fee??null,b.sale.commission,now));
   if(plate){
    grants.push(q("INSERT OR IGNORE INTO pl_deliveries(id,customer,plate,tier,created,due,receipt) SELECT ?,customer,?,tier,?,?,id FROM pl_tickets WHERE id=? AND customer=? AND used IS NULL",id,plate,now,now,id+"-0",user));
    grants.push(q("UPDATE pl_tickets SET used=? WHERE id=? AND EXISTS(SELECT 1 FROM pl_deliveries WHERE id=? AND receipt=pl_tickets.id)",id,id+"-0",id));
@@ -28,7 +29,17 @@ export async function delivery(db,b,now=Date.now()){
   if(result.meta.changes!==1)throw Error("Lease expirado");
   return {ok:true};
  }
- case "costs":return {rows:(await db.prepare("SELECT tier,created,basic_cost,provider_cost,report IS NOT NULL AS done,state FROM pl_deliveries ORDER BY created DESC LIMIT 500").all()).results};
+ case "margins":return {rows:(await db.prepare(`
+    SELECT product, COUNT(*) sales, SUM(received) received, SUM(commission) commission,
+      SUM(fee) fee, SUM(registered) registered, SUM(unused) unused,
+      SUM(CASE WHEN fee IS NULL OR unused>0 THEN 1 ELSE 0 END) pending
+    FROM (SELECT s.id,s.product,s.received,s.commission,s.fee,
+      SUM(COALESCE(d.basic_cost,0)+COALESCE(d.provider_cost,0)) registered,
+      SUM(CASE WHEN d.report IS NULL THEN 1 ELSE 0 END) unused
+      FROM pl_delivery_sales s JOIN pl_tickets t ON substr(t.id,1,length(s.id)+1)=s.id||'-' AND substr(t.id,length(s.id)+2) NOT GLOB '*[^0-9]*'
+      LEFT JOIN pl_deliveries d ON t.used=d.id GROUP BY s.id)
+    GROUP BY product ORDER BY received DESC`).all()).results};
+ case "costs":return {rows:(await db.prepare("SELECT tier,created,basic_cost,provider_cost,issue,search_id,report IS NOT NULL AS done,state FROM pl_deliveries ORDER BY created DESC LIMIT 500").all()).results};
  default:throw Error("Ação desconhecida");
  }
 }

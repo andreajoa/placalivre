@@ -257,7 +257,7 @@ function ConsultarInner() {
       {/* ABA 1: PLACA */}
       {tab === "placa" && placaOff && (
         <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-sm text-[#92400E]">
-          <strong>A consulta por placa ainda não está ligada.</strong> Só mostramos dado com fonte oficial — enquanto isso,
+          <strong>A consulta grátis está temporariamente indisponível.</strong> Se você já pagou, acompanhe o pedido em Minha conta. Para consultar por modelo,
           veja o preço oficial na{" "}
           <button type="button" onClick={() => setTab("modelo")} className="font-bold underline">
             Tabela FIPE oficial
@@ -266,7 +266,7 @@ function ConsultarInner() {
         </div>
       )}
       {pedido && <DeliveryStatus id={pedido}/>}
-      {tab === "placa" && (
+      {tab === "placa" && !pedido && (
         <div className="space-y-6 rounded-xl border border-[#E2E6EA] bg-white p-6">
           <MercosulPlateInput
             value={plate}
