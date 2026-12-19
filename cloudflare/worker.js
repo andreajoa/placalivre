@@ -237,7 +237,7 @@ export default {
     }
 
     const forwarded = new Request(request, { headers });
-    const id = env.PLACALIVRE.idFromName("placalivre-prod-v18");
+    const id = env.PLACALIVRE.idFromName("placalivre-prod-v19");
     const stub = env.PLACALIVRE.get(id);
     return stub.fetch(forwarded);
   },

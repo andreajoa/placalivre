@@ -148,7 +148,7 @@ export function SaldoFontesCard() {
                 </div>
               </div>
               <div>
-                <div className="text-xs font-semibold text-[#374151]">Custo por consulta</div>
+                <div className="text-xs font-semibold text-[#374151]">Básica estimada</div>
                 <div className="font-display text-3xl font-extrabold text-[#0D1117]">{brl(a.custoPorConsultaBrl)}</div>
               </div>
               <div className="flex flex-col justify-center gap-2">
@@ -169,7 +169,7 @@ export function SaldoFontesCard() {
             </div>
           )}
           <p className="mt-3 text-[11px] text-[#4B5563]">
-            {a.respondeu && <>Cada chamada básica à API custa {brl(a.custoPorConsultaBrl)}, inclusive em consultas gratuitas. O cache pode evitar esse custo. </>} Alerta: amarelo abaixo de R$ 20, vermelho abaixo de R$ 10. Verificado em{" "}
+            {a.respondeu && <>Tabela pública por chamada sem cache: básica {brl(a.custoPorConsultaBrl)}, completa R$ 0,20. O saldo em consultas considera somente básicas. Confira a fatura para validar os custos históricos. </>} Alerta: amarelo abaixo de R$ 20, vermelho abaixo de R$ 10. Verificado em{" "}
             {new Date(d!.verificadoEm).toLocaleString("pt-BR")}.
           </p>
         </div>

@@ -4,7 +4,7 @@ export async function commerce(db,b,now=Date.now()){
  const q=(sql,...args)=>db.prepare(sql).bind(...args);
  const select="SELECT g.*,(g.units-(SELECT count(*) FROM pl_usage u WHERE u.grant_id=g.id)) AS remaining FROM pl_grants g WHERE customer=? AND (expires IS NULL OR expires>?)";
  switch(action){
- case 'status':return {sales:(await db.prepare('SELECT product FROM pl_sales WHERE enabled=1').all()).results.map(x=>x.product),
+ case 'status':return {sales:(await db.prepare('WITH approved(product) AS (VALUES (\'api\'),(\'revendas\'),(\'analise\')) SELECT product FROM approved LEFT JOIN pl_sales USING(product) WHERE COALESCE(enabled,1)=1').all()).results.map(x=>x.product),
   credits:user?(await q('SELECT product,sum(remaining) AS units,max(expires) AS expires FROM ('+select+') GROUP BY product',user,now).all()).results:[]};
  case 'toggle':await q('INSERT OR REPLACE INTO pl_sales(product,enabled) VALUES(?,?)',product,b.enabled?1:0).run();return {ok:true};
  case 'totals':return {rows:(await q('SELECT product,count(*) AS sales,sum(amount) AS cents,sum((SELECT count(*) FROM pl_usage u WHERE u.grant_id=g.id)) AS used FROM pl_grants g GROUP BY product').all()).results};

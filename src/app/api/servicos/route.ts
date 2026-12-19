@@ -3,7 +3,7 @@ import {getSessionUser} from "@/lib/auth";
 import {commercial,digest,take} from "@/lib/commerce";
 import {produto,servicos} from "@/data/servicos";
 import {getStripeClient} from "@/lib/stripe";
-import {readiness} from "@/lib/paid-services";
+import {readiness,storefrontReadiness} from "@/lib/paid-services";
 import {callCloudflareWorkersAiText} from "@/lib/ai/gemini";
 import {isOwner} from "@/lib/panel";
 
@@ -13,7 +13,8 @@ export async function GET(){
  const user=await getSessionUser();
  try {
   const {sales,credits}=await commercial("status",{user:user?.id});
-  return respond({sales,credits,logged:!!user,owner:isOwner(user)});
+  const ready=await storefrontReadiness();
+  return respond({sales:sales?.filter(product=>ready[product]) ?? [],credits,logged:!!user,owner:isOwner(user)});
  } catch {
   if(user)return error("Saldo temporariamente indisponível. Tente novamente em alguns minutos.",503);
   return respond({sales:[],credits:[],logged:false,owner:false});

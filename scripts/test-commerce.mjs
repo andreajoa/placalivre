@@ -18,3 +18,9 @@ await run('key',{digest:'k'});await run('key',{digest:'j'});
 assert.equal((await run('identify',{digest:'k'})).user,null);
 assert.equal((await run('identify',{digest:'j'})).user,'u');
 console.log('OK duplicidade, créditos, isolamento, expiração, rotação');
+
+assert.deepEqual((await run('status')).sales.sort(),['analise','api','revendas']);
+await run('toggle',{enabled:false});
+assert.deepEqual((await run('status')).sales.sort(),['analise','revendas']);
+await run('toggle',{enabled:true});
+assert((await run('status')).sales.includes('api'));

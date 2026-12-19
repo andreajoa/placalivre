@@ -2,7 +2,7 @@ import type Stripe from "stripe";
 import { commercial } from "./commerce";
 import { produto,servicos } from "@/data/servicos";
 import {getStripeClient} from "./stripe";
-import {hasPlateBalance} from "./providers/bureaus";
+import {COMPLETE_COST,hasPlateBalance} from "./providers/bureaus";
 
 export async function readiness(){
  const stripe=getStripeClient();
@@ -15,8 +15,13 @@ export async function readiness(){
   const checkout=["checkout.session.completed","checkout.session.async_payment_succeeded"];
   const ready=subscribed(...checkout);
   return {api:ready,analise:ready&&!!process.env.CLOUDFLARE_ACCOUNT_ID&&!!process.env.CLOUDFLARE_API_TOKEN,
-   revendas:ready&&subscribed(...checkout,"invoice.paid","invoice.payment_failed","customer.subscription.deleted","customer.subscription.updated")&&await hasPlateBalance()};
+   revendas:ready&&subscribed(...checkout,"invoice.paid","invoice.payment_failed","customer.subscription.deleted","customer.subscription.updated")&&await hasPlateBalance(COMPLETE_COST * servicos.revendas.unidades)};
  }catch{return off}
+}
+let cached: { until: number; value: ReturnType<typeof readiness> } | undefined;
+export function storefrontReadiness() {
+ if (!cached || cached.until < Date.now()) cached = {until: Date.now()+30000, value:readiness()};
+ return cached.value;
 }
 // A assinatura usa a fatura inicial e cada renovação como identificadores únicos.
 export async function fulfillService(event:Stripe.Event){

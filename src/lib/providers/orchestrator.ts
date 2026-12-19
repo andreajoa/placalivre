@@ -5,7 +5,7 @@ import { normalizePlate, toMercosulPlate } from "../plate";
 import { store } from "../store";
 import { decodeVinLocal } from "../vin-decoder";
 import {
-  fetchBasicPlateFromBureau,
+  BASIC_COST, COMPLETE_COST, fetchBasicPlateFromBureau, hasBinIdentifier,
   fetchMediumBureauData,
   fetchShortBureauData,
   ingestRealPlateToOwnApi,
@@ -64,23 +64,26 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
   let basic: BasicVehicleData;
   let basicFetchedAt = cached?.basicFetchedAt || new Date().toISOString();
 
-  if (cacheEval.basicFresh && cached?.basicData && (showcase || !isDemoSource(cached.basicData.source))) {
+  const full = input.tier !== "FREE_XRAY";
+  const avoidedCost = full ? COMPLETE_COST : BASIC_COST;
+  const adequate = !full || hasBinIdentifier(cached?.basicData?.vin, cached?.basicData?.engineNumber);
+  if (cacheEval.basicFresh && cached?.basicData && (showcase || (adequate && !isDemoSource(cached.basicData.source)))) {
     basic = cached.basicData;
     cachedLayersUsed.push("PERMANENTE_CADASTRO");
-    cacheSavedBrl += 0.08;
+    cacheSavedBrl += avoidedCost;
     await store.logBureauCall({
       plate,
       module: "BASIC",
       provider: "CACHE_PERMANENTE",
       cacheHit: true,
       costBrl: 0,
-      savedBrl: 0.08,
+      savedBrl: avoidedCost,
       latencyMs: 2,
       success: true,
     });
   } else {
     // Só fonte real; sem fonte → VehicleSourceUnavailableError (nada é inventado).
-    const res = await fetchBasicPlateFromBureau(plate);
+    const res = await fetchBasicPlateFromBureau(plate, full);
     basic = res.data;
     basicFetchedAt = new Date().toISOString();
     apiCostBrl += res.costBrl;
