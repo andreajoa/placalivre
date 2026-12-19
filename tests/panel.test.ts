@@ -11,13 +11,17 @@ it("exige papel, ID e e-mail do titular",()=>{
    expect(isOwner({...owner,...change} as User)).toBe(false);
  }
 });
-it("vincula desbloqueio à sessão, validade e senha",()=>{
+it("vincula desbloqueio à sessão, senha e suporta liberação sem prazo",()=>{
  vi.stubEnv("JWT_SECRET","test");vi.stubEnv("PANEL_HASH","hash");
- const proof=panelProof("one",Date.now()+60000);
- expect(validProof("one",proof)).toBe(true);
- expect(validProof("two",proof)).toBe(false);
- expect(validProof("one",proof+"a")).toBe(false);
+ const permanent=panelProof("one",0);
+ expect(validProof("one",permanent)).toBe(true);
+ expect(validProof("two",permanent)).toBe(false);
+ expect(validProof("one",permanent+"a")).toBe(false);
+ expect(validProof("one","00."+permanent.split(".")[1])).toBe(false);
+ const timed=panelProof("one",Date.now()+60000);
+ expect(validProof("one",timed)).toBe(true);
  expect(validProof("one",panelProof("one",Date.now()-1))).toBe(false);
  vi.stubEnv("PANEL_HASH","other");
- expect(validProof("one",proof)).toBe(false);
+ expect(validProof("one",permanent)).toBe(false);
+ expect(validProof("one",timed)).toBe(false);
 });

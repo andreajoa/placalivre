@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { store, type StoredUser } from "./store";
 
 export const SESSION_COOKIE_NAME = "placalivre_session";
+export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 400;
 
 function getSecret(): string {
   const key = process.env.SESSION_SECRET || process.env.JWT_SECRET;
@@ -30,7 +31,7 @@ export interface SessionPayload {
 export function signSessionToken(payload: Omit<SessionPayload, "exp">): string {
   const full: SessionPayload = {
     ...payload,
-    exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 30,
+    exp: Math.floor(Date.now() / 1000) + SESSION_MAX_AGE_SECONDS,
   };
   const encoded = base64UrlEncode(JSON.stringify(full));
   const signature = crypto
@@ -97,7 +98,7 @@ export async function setSessionCookie(user: StoredUser): Promise<void> {
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 30,
+    maxAge: SESSION_MAX_AGE_SECONDS,
   });
 }
 

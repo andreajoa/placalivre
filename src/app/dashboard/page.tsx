@@ -19,7 +19,7 @@ export default async function Dashboard({searchParams}:{searchParams:Promise<{er
         <input className="my-3 block w-full rounded-lg border p-3" type="password" name="password" autoComplete="current-password" required maxLength={64}/>
       </label>
       {erro && <p role="alert" className="mb-3 text-red-800">{erro==="limite"?"Aguarde 15 minutos antes de tentar novamente.":"Não foi possível desbloquear o painel."}</p>}
-      <button className="w-full rounded-lg bg-emerald-700 p-3 font-bold text-white">Desbloquear por 1 hora</button>
+      <button className="w-full rounded-lg bg-emerald-700 p-3 font-bold text-white">Desbloquear painel</button>
     </form>
   </main>;
 }

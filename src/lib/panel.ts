@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { getSessionUser, SESSION_COOKIE_NAME } from "./auth";
 
 export const PANEL_COOKIE = "__Host-pl-panel";
-export const PANEL_TTL = 3600;
+export const PANEL_TTL = 60 * 60 * 24 * 400;
 
 export function isOwner(user: Awaited<ReturnType<typeof getSessionUser>>) {
   const { PL_OWNER_ID, PL_OWNER_EMAIL } = process.env;
@@ -11,7 +11,7 @@ export function isOwner(user: Awaited<ReturnType<typeof getSessionUser>>) {
     user.id === PL_OWNER_ID && user.email.toLowerCase() === PL_OWNER_EMAIL.toLowerCase();
 }
 
-export function panelProof(session: string, expiry: number) {
+export function panelProof(session: string, expiry = 0) {
   const key = process.env.SESSION_SECRET || process.env.JWT_SECRET;
   if (!key || !process.env.PANEL_HASH || !session) return "";
   const tag = createHmac("sha256",key)
@@ -20,8 +20,12 @@ export function panelProof(session: string, expiry: number) {
 }
 
 export function validProof(session:string,proof:string) {
-  const expiry=Number(proof.split(".")[0]);
-  if (!Number.isSafeInteger(expiry) || expiry<=Date.now()) return false;
+  const dot = proof.indexOf(".");
+  if (dot <= 0) return false;
+  const rawExpiry = proof.slice(0, dot);
+  if (!/^\d+$/.test(rawExpiry)) return false;
+  const expiry=Number(rawExpiry);
+  if (!Number.isSafeInteger(expiry) || (expiry !== 0 && expiry<=Date.now())) return false;
   const expected=Buffer.from(panelProof(session,expiry));
   const received=Buffer.from(proof);
   return expected.length>0 && expected.length===received.length && timingSafeEqual(expected,received);
