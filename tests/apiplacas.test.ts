@@ -81,6 +81,6 @@ it("recusa placa divergente e aceita uma equivalência Mercosul", async()=>{
     .mockResolvedValueOnce(Response.json({basico:{dados:{...dados,placa:"ABC1235"}}}))
     .mockResolvedValueOnce(Response.json({basico:{dados:{...dados,placa:"ABC1C34"}}}));
   vi.stubGlobal("fetch",request);
-  await expect(fetchBasicPlateFromBureau("ABC1234")).rejects.toThrow(VehicleSourceUnavailableError);
-  expect((await fetchBasicPlateFromBureau("ABC1234")).data.model).toBe("Polo");
+  await expect(fetchBasicPlateFromBureau("ABC1234",false)).rejects.toThrow(VehicleSourceUnavailableError);
+  expect((await fetchBasicPlateFromBureau("ABC1234",false)).data.model).toBe("Polo");
 });
