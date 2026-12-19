@@ -26,7 +26,7 @@ export default function Leiloes(){
       <p>Uma coincidência de modelo ou ano não identifica o veículo. A ausência de registros também não comprova que o veículo nunca passou por leilão.</p>
       <div className="flex flex-wrap gap-4 pt-2 font-bold text-emerald-800 underline">
         <Link href="/situacao-e-restricoes">Conferir restrições na Senatran</Link>
-        <a href="/api/v1/cobertura">Ver dados da API em JSON</a>
+        <a href="/api/v2/editais">Ver fontes e atas da PRF em JSON</a>
       </div>
     </section>
   </div>;
