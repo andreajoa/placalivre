@@ -151,7 +151,7 @@ export const BRAZIL_IPVA_RULES: StateIpvaRule[] = [
     evRatePct: 0.0,
     exemptionAgeYears: 20,
     exemptionNote: "Alíquota de 4% para carros de passeio; isenção prevista para veículos antigos/coleção e 20 anos (PEC nacional).",
-    detranUrl: "https://transito.mg.gov.br",
+    detranUrl: "https://www.mg.gov.br/servico/consultar-situacao-do-veiculo",
     sefazIpvaUrl: "https://www.fazenda.mg.gov.br",
   },
   {
@@ -184,7 +184,7 @@ export const BRAZIL_IPVA_RULES: StateIpvaRule[] = [
     evRatePct: 0.0,
     exemptionAgeYears: 20,
     exemptionNote: "Isenção com 20 anos de fabricação; motos até 170cc contam com isenção estadual.",
-    detranUrl: "https://www.detran.pr.gov.br",
+    detranUrl: "https://www.detran.pr.gov.br/servicos/Transporte-e-Transito/Veiculos/Consultar-extrato-de-veiculo-0A30boka",
     sefazIpvaUrl: "https://www.fazenda.pr.gov.br",
   },
   {
@@ -218,7 +218,7 @@ export const BRAZIL_IPVA_RULES: StateIpvaRule[] = [
     exemptionAgeYears: 15,
     exemptionNote: "4% flex/gasolina, 1,5% GNV, 0,5% elétricos; isenção com 15 anos de fabricação.",
     detranUrl: "https://www.detran.rj.gov.br",
-    sefazIpvaUrl: "https://portal.fazenda.rj.gov.br",
+    sefazIpvaUrl: "https://portal.fazenda.rj.gov.br/ipva/",
   },
   {
     uf: "RN",
@@ -239,7 +239,7 @@ export const BRAZIL_IPVA_RULES: StateIpvaRule[] = [
     evRatePct: 0.0,
     exemptionAgeYears: 20,
     exemptionNote: "Isenção com 20 anos de fabricação + descontos Bom Motorista e Bom Cidadão.",
-    detranUrl: "https://www.detran.rs.gov.br",
+    detranUrl: "https://www.detran.rs.gov.br/veiculos/servicos/820",
     sefazIpvaUrl: "https://ipva.rs.gov.br",
   },
   {
