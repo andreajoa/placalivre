@@ -21,6 +21,10 @@ class Editais(unittest.TestCase):
                      linha.replace("MODELO", "MODELO\n"), linha + " 123456789 9BWZZZ377VT004252"]:
             self.assertEqual(extrair([cabecalho, caso]), {})
 
+    def test_lote_em_outra_linha(self):
+        self.assertEqual(extrair([cabecalho, linha[2:]]), {referencia("ABC1234", "9BWZZZ377VT004251"): 2})
+        self.assertEqual(extrair([cabecalho, linha[2:].replace("12/3/2024", "")]), {})
+
     def test_layout(self):
         with self.assertRaises(ValueError):
             extrair(["LOTE CHASSI PLACA", linha])

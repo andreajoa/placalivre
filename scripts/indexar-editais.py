@@ -16,7 +16,7 @@ FONTES = [
     ("PRF · Paraná · janeiro de 2026", "parana/copy19_of_pr-edital-de-leilao-no-08-2024/anexo-i-planilha-de-avaliacao.pdf/@@download/file",
      "b3cd1b6d65d6d750120623728104e6ba547176a0ea1e07afdabd07a9d0b041fc", 220),
     ("PRF · Santa Catarina · 02/2025", "santa-catarina/sc-leilao-02-2025-prf-sc/anexo_i_leilao_ii_2025.pdf/@@display-file/file",
-     "20e96a6066f6584979a58159a8a6935b0224d98abfc4dc693ac8f02542a13ef8", 600),
+     "20e96a6066f6584979a58159a8a6935b0224d98abfc4dc693ac8f02542a13ef8", 710),
 ]
 PLACA_UF = re.compile(r"(?<!\S)([A-Z]{3}-?[0-9][A-Z0-9][0-9]{2})\s+(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\s+")
 RENAVAM_CHASSI = re.compile(r"(?<!\S)[0-9]{9,11}\s+([A-HJ-NPR-Z0-9]{17})(?!\S)")
@@ -30,12 +30,16 @@ def referencia(placa, vin):
 
 
 def par(linha):
-    if not re.match(r"^\s*[0-9]{1,5}\s+", linha):
-        return
     placas = list(PLACA_UF.finditer(linha))
     chassis = list(RENAVAM_CHASSI.finditer(linha))
     # O número de recolhimento também pode ter 17 caracteres, antes da placa.
     if len(placas) != 1 or len(chassis) != 1 or placas[0].end() >= chassis[0].start():
+        return
+    # Em SC o lote pode ficar acima da linha. Exigir recolhimento e data
+    # imediatamente antes da placa nesse caso. Nunca juntar linhas distintas.
+    prefixo = linha[:placas[0].start()]
+    if not re.match(r"^\s*[0-9]{1,5}\s+", prefixo) and not re.search(
+            r"(?<!\S)[A-Z0-9]{17}\s+[0-9]{1,2}/[0-9]{1,2}/[0-9]{4}\s+$", prefixo):
         return
     vin = chassis[0].group(1)
     if len(set(vin)) >= 5 and not vin.isdigit() and not vin.isalpha():
