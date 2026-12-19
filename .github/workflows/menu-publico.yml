@@ -33,5 +33,5 @@ jobs:
           print("Ajuda",a["links"][0]["url"])
           assert a["links"][0]["url"]=="/sobre" and not re.search(words,a["answer"],re.I)
           print("Vendas novas",json.loads(get("/api/servicos"))["sales"])
-          print("BIN",json.loads(get("/api/vehicle/disponibilidade"))["camadas"]["BIN_ONLY"])
+          print("Cobertura",json.loads(get("/api/vehicle/disponibilidade"))["camadas"])
           PY
