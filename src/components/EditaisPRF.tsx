@@ -7,7 +7,7 @@ export function ResultadoEditais({dados}:{dados:ResultadoPRF}){
   return <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-900">
     <p className="font-bold">{dados.mencoes.length ? "Placa e chassi encontrados em edital da PRF" : "Resultado inconclusivo"}</p>
     {!dados.mencoes.length && <p>Nenhuma correspondência nos {dados.anexosConsultados} anexos consultados. O veículo pode ter aparecido em outros leilões ou em linhas sem identificação completa.</p>}
-    {dados.anexosConsultados<8 && <p>Consulta feita em uma versão anterior da base. <a className="underline" href="/leiloes#editais">Conferir nas fontes mais recentes</a></p>}
+    {dados.anexosConsultados<13 && <p>Consulta feita em uma versão anterior da base. <a className="underline" href="/leiloes#editais">Conferir nas fontes mais recentes</a></p>}
     {dados.mencoes.map(m=><div key={m.url} className="space-y-1 border-t border-slate-200 pt-2">
       <a className="block font-semibold text-emerald-800 underline" href={m.url+"#page="+m.pagina} target="_blank" rel="noreferrer">{m.nome} · PDF, página {m.pagina} ↗</a>
       {m.observacaoNoEdital && <p>Observação à época do edital · {m.observacaoNoEdital}. Confira a situação atual no Detran.</p>}
@@ -25,7 +25,7 @@ export function EditaisPRF({placa="",vin=""}:{placa?:string;vin?:string}){
   const [buscando,buscar]=useState(false);
   return <section id="editais" className="scroll-mt-24 space-y-3 rounded-2xl border border-emerald-200 bg-white p-5 text-sm leading-relaxed sm:p-6">
     <h2 className="text-xl font-bold">O veículo aparece em edital da PRF?</h2>
-    <p>Consulte gratuitamente os editais de Goiás, Minas Gerais, Mato Grosso do Sul, Paraná e Santa Catarina de 2025 e 2026. Duas atas de Santa Catarina também informam quais lotes foram vendidos e pagos. A cobertura é parcial. Use a placa e o chassi do mesmo veículo, como constam no documento.</p>
+    <p>Consulte gratuitamente os editais de 2025 e 2026 da Bahia, do Espírito Santo, de Goiás, de Mato Grosso, de Mato Grosso do Sul, de Minas Gerais, do Paraná, de Pernambuco e de Santa Catarina. Duas atas de Santa Catarina também informam quais lotes foram vendidos e pagos. A cobertura é parcial. Use a placa e o chassi do mesmo veículo, como constam no documento.</p>
     <form method="post" autoComplete="off" className="flex flex-wrap items-end gap-3" onChange={()=>{definir(null);avisar("");}} onSubmit={async e=>{
       e.preventDefault();
       if(buscando)return;
