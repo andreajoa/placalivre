@@ -1,3 +1,8 @@
+import {store} from "@/lib/store";
+import {reserve} from "@/lib/deliveries";
+import {getPanelUser} from "@/lib/panel";
+import {catalog,price} from "@/lib/providers/credpro";
+import {COMPLETE_COST} from "@/lib/providers/bureaus";
 import {commercial,take} from "@/lib/commerce";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
@@ -6,12 +11,11 @@ import { placaEstrita } from "@/lib/providers/placadata";
 import { runVehicleConsultation } from "@/lib/providers/orchestrator";
 import {
   PaidDataUnavailableError,
-  SHOWCASE_PLATES,
   VehicleNotFoundError,
   VehicleSourceUnavailableError,
   missingSourcesForTier,
 } from "@/lib/providers/paid-readiness";
-import { store } from "@/lib/store";
+
 
 const UNAVAILABLE_MSG =
   "A base oficial desta consulta está fora do ar agora. Nada foi descontado — seu crédito/pagamento continua guardado. Tente de novo em alguns minutos.";
@@ -36,6 +40,8 @@ const consultSchema = z.object({
   hintModel: z.string().max(80).optional(),
   hintYear: z.number().int().min(1980).max(2028).optional(),
   forceRefreshShort: z.boolean().optional(),
+  requestId:z.string().uuid().optional(),
+  confirmCost:z.number().int().nonnegative().optional(),
   orderId: z.string().optional(),
   revenda: z.boolean().optional(),
 });
@@ -58,10 +64,9 @@ export async function POST(req: NextRequest) {
 
     const user = await getSessionUser();
     const pricePaidBrl = 0;
-    const isShowcase = SHOWCASE_PLATES.has(cleanPlate);
+    const isShowcase = false;
     // Crédito consumido nesta chamada (para devolver se a base oficial falhar)
     let receipt:string|null=null;
-    let consumedCredit: { userId: string; field: "completeCredits" | "essentialCredits" } | null = null;
 
     // Trava anti-laudo inventado: sem base oficial ligada, nem cobra nem consome crédito.
     if (parsed.data.tier !== "FREE_XRAY" && !isShowcase && missingSourcesForTier(parsed.data.tier).length) {
@@ -71,38 +76,31 @@ export async function POST(req: NextRequest) {
     // Controle de acesso para camadas pagas (FREE_XRAY é sempre 100% gratuito!)
     if (parsed.data.tier !== "FREE_XRAY") {
 
-      let authorized = isShowcase || user?.role === "ADMIN";
+      let authorized=false;
+      if(user?.role==="ADMIN"){
+        if(!(await getPanelUser())||req.headers.get("origin")!=="https://placalivre.click")return NextResponse.json({error:"Abra o painel do titular."},{status:403});
+        const tier=parsed.data.tier;
+        const expected=Math.round(COMPLETE_COST*100)+(tier==="BIN_ONLY"?0:price(tier,await catalog()));
+        if(parsed.data.confirmCost!==expected)return NextResponse.json({error:"Atualize os custos e confirme a consulta no painel."},{status:409});
+        const {grant}=await import("@/lib/deliveries");
+        const settings=await store.getSettings();
+        const code=({BIN_ONLY:"BIN_1",GRAVAME_ONLY:"GRAVAME_1",AUCTION_ONLY:"AUCTION_1",ESSENTIAL:"ESSENTIAL_1",COMPLETE:"COMPLETE_1",REFRESH_DYNAMIC:""})[tier];
+        const p=settings.plans.find(x=>x.code===code);
+        if(!p||!parsed.data.requestId)return NextResponse.json({error:"Confirme o serviço no painel."},{status:400});
+        const job="interno-"+user.id+"-"+parsed.data.requestId;
+        await grant(job,user.id,p,cleanPlate);
+        return NextResponse.json({job},{status:202});
+      }
 
       if(!authorized && user && parsed.data.revenda && parsed.data.tier==="BIN_ONLY"){
         receipt=await take(user.id,"revendas");
         if(!receipt)return NextResponse.json({error:"Sem saldo de revenda. Confira os créditos em Serviços."},{status:402});
         authorized=true;
       }
-      // Autorização via crédito de assinatura / pacote do usuário
-      if (!authorized && user) {
-        if (parsed.data.tier === "COMPLETE" && user.completeCredits > 0) {
-          await store.updateUser(user.id, { completeCredits: user.completeCredits - 1 });
-          consumedCredit = { userId: user.id, field: "completeCredits" };
-          authorized = true;
-        } else if (
-          (parsed.data.tier === "ESSENTIAL" ||
-            parsed.data.tier === "BIN_ONLY" ||
-            parsed.data.tier === "GRAVAME_ONLY" ||
-            parsed.data.tier === "AUCTION_ONLY" ||
-            parsed.data.tier === "REFRESH_DYNAMIC") &&
-          (user.essentialCredits > 0 || user.completeCredits > 0)
-        ) {
-          if (user.essentialCredits > 0) {
-            await store.updateUser(user.id, { essentialCredits: user.essentialCredits - 1 });
-            consumedCredit = { userId: user.id, field: "essentialCredits" };
-          } else {
-            await store.updateUser(user.id, { completeCredits: user.completeCredits - 1 });
-            consumedCredit = { userId: user.id, field: "completeCredits" };
-          }
-          authorized = true;
-        }
+      if(!authorized && user){
+        const job=await reserve(user.id,parsed.data.tier,cleanPlate,user.id+"-"+(parsed.data.requestId??crypto.randomUUID()));
+        if(job.id)return NextResponse.json({job:job.id},{status:202});
       }
-
       if (!authorized) {
         const recommendedProduct =
           parsed.data.tier === "BIN_ONLY"
@@ -113,7 +111,7 @@ export async function POST(req: NextRequest) {
                 ? "AUCTION_1"
                 : parsed.data.tier === "ESSENTIAL"
                   ? "ESSENTIAL_1"
-                  : "SUB_CACADOR_MENSAL";
+                  : parsed.data.tier==="COMPLETE"?"COMPLETE_1":"ESSENTIAL_1";
         return NextResponse.json(
           {
             error: "Esta consulta exige crédito. Se já pagou, confira a confirmação na sua conta antes de comprar novamente.",
@@ -143,10 +141,6 @@ export async function POST(req: NextRequest) {
       });
     } catch (err) {
       if(receipt&&user)await commercial("restore",{user:user.id,id:receipt});
-      if (consumedCredit) {
-        const fresh = await store.getUserById(consumedCredit.userId);
-        if (fresh) await store.updateUser(fresh.id, { [consumedCredit.field]: fresh[consumedCredit.field] + 1 });
-      }
       if (err instanceof PaidDataUnavailableError) {
         console.warn("Base oficial indisponível, laudo recusado:", cleanPlate, err.missing.join(","));
         return NextResponse.json({ error: UNAVAILABLE_MSG, unavailable: true }, { status: 503 });

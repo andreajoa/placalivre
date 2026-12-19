@@ -48,13 +48,13 @@ export async function GET() {
   const paidOrders = orders.filter((o) => o.status === "FULFILLED" || o.status === "PAID");
   const grossRevenueBrl = Number(paidOrders.reduce((acc, o) => acc + o.amountBrl, 0).toFixed(2));
   const stripeFeesBrl = Number(paidOrders.reduce((acc, o) => acc + o.stripeFeeBrl, 0).toFixed(2));
-  const bureauActualCostBrl = Number(
-    bureauLogs.filter((l) => !l.cacheHit).reduce((acc, l) => acc + l.costBrl, 0).toFixed(2)
-  );
+  const history=await store.financialData();
+  const bureauActualCostBrl=Number(history.reports.filter(r=>!r.isDemoBureau).reduce((n,r)=>n+r.apiCostBrl,0).toFixed(2));
+  const affiliateCost=paidOrders.reduce((n,o)=>n+(o.affiliateCommissionBrl||0),0);
   const totalCacheSavedBrl = Number(
     cachedVehicles.reduce((acc, c) => acc + (c.totalSavedBrl || 0), 0).toFixed(2)
   );
-  const netProfitBrl = Number((grossRevenueBrl - stripeFeesBrl - bureauActualCostBrl).toFixed(2));
+  const netProfitBrl = Number((grossRevenueBrl - affiliateCost - stripeFeesBrl - bureauActualCostBrl).toFixed(2));
 
   const activeSubscribers = users.filter((u) => u.subscriptionStatus === "ACTIVE" && u.planTier !== "FREE");
   const mrrBrl = Number(
@@ -176,7 +176,7 @@ export async function GET() {
       activeSubscribers: activeSubscribers.length,
       mrrBrl,
       grossRevenueBrl,
-      stripeFeesBrl,
+      stripeFeesBrl,affiliateCost,
       bureauActualCostBrl,
       totalCacheSavedBrl,
       netProfitBrl,

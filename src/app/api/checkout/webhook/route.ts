@@ -1,3 +1,6 @@
+import {grant} from "@/lib/deliveries";
+import {catalog,cost} from "@/lib/providers/credpro";
+import {calculateStripeFee} from "@/data/plans-pricing";
 import {fulfillService} from "@/lib/paid-services";
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
@@ -34,7 +37,17 @@ export async function POST(req: NextRequest) {
     ) {
       const session = event.data.object as Stripe.Checkout.Session;
       if (session.payment_status === "paid") {
-        const paymentMethod = session.payment_method_types?.includes("pix") ? "pix" : "card";
+        let actualFee:number|undefined;
+        let paymentMethod:"pix"|"card"=session.payment_method_types?.length===1&&session.payment_method_types[0]==="pix"?"pix":"card";
+        const pi=typeof session.payment_intent==="string"?session.payment_intent:session.payment_intent?.id;
+        if(pi){
+          try{
+          const intent=await stripe.paymentIntents.retrieve(pi,{expand:["latest_charge.balance_transaction"]});
+          const charge=intent.latest_charge;
+          if(charge && typeof charge!=="string" && charge.payment_method_details?.type==="pix")paymentMethod="pix";
+          if(charge && typeof charge!=="string" && typeof charge.balance_transaction==="object" && charge.balance_transaction?.currency==="brl")actualFee=charge.balance_transaction.fee/100;
+          }catch{console.warn("Tarifa em conciliação. Prosseguindo com a entrega paga.")}
+        }
         await fulfillPaidOrder({
           orderId: session.metadata?.orderId,
           stripeSessionId: session.id,
@@ -45,7 +58,7 @@ export async function POST(req: NextRequest) {
             typeof session.subscription === "string" ? session.subscription : undefined,
           stripeCustomerId: typeof session.customer === "string" ? session.customer : undefined,
           customerEmail: session.customer_details?.email || session.customer_email || undefined,
-          paymentMethod,
+          paymentMethod,actualFee,
         });
       }
     }
@@ -60,11 +73,13 @@ export async function POST(req: NextRequest) {
           const settings = await store.getSettings();
           const plan = settings.plans.find((p) => p.code === subscriber.planTier);
           if (plan) {
-            await store.updateUser(subscriber.id, {
-              subscriptionStatus: "ACTIVE",
-              completeCredits: subscriber.completeCredits + plan.includedCompleteQueries,
-              essentialCredits: subscriber.essentialCredits + plan.includedEssentialQueries,
-            });
+            if(!invoice.id)throw Error("Fatura sem identificador");
+            const renewalPct=Number(invoice.parent?.subscription_details?.metadata?.commissionPct??0);
+            await grant(invoice.id,subscriber.id,plan,null,{received:invoice.amount_paid,commission:Number.isFinite(renewalPct)?Math.round(invoice.amount_paid*renewalPct/100):0});
+            if(await store.findOrderByStripeEventOrSession(event.id,undefined))return NextResponse.json({received:true});
+            await store.updateUser(subscriber.id,{subscriptionStatus:"ACTIVE"});
+            const renewalCost=await catalog().then(c=>cost(plan,"COMPLETE",c)/100).catch(()=>-1);
+            const fee=calculateStripeFee(invoice.amount_paid/100,"card");
             const renewalOrder = await store.createOrder({
               userId: subscriber.id,
               customerEmail: subscriber.email,
@@ -72,10 +87,10 @@ export async function POST(req: NextRequest) {
               productName: `${plan.name} (Renovação)`,
               billingType: "SUBSCRIPTION",
               amountBrl: (invoice.amount_paid || 0) / 100,
-              estimatedCostBrl: plan.bureauCostExpectedBrl,
-              stripeFeeBrl: plan.stripeFeeCardBrl,
-              netProfitBrl: Number(
-                ((invoice.amount_paid || 0) / 100 - plan.bureauCostExpectedBrl - plan.stripeFeeCardBrl).toFixed(2)
+              estimatedCostBrl: renewalCost,
+              stripeFeeBrl: fee,
+              netProfitBrl: renewalCost<0?0:Number(
+                ((invoice.amount_paid || 0) / 100 - renewalCost - fee).toFixed(2)
               ),
               status: "FULFILLED",
               stripeEventId: event.id,
@@ -103,6 +118,7 @@ export async function POST(req: NextRequest) {
                   paymentMethod: "card",
                   config: settings.affiliateConfig,
                 });
+                await store.updateOrder(renewalOrder.id,{affiliateCommissionBrl:commBrl});
                 await store.createAffiliateCommission({
                   affiliateId: aff.id,
                   affiliateCode: aff.code,

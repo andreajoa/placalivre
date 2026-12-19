@@ -27,11 +27,12 @@ function PlanosInner() {
   const plateParam = params.get("placa") || "";
   const highlightParam = params.get("destaque") || "";
   const [loadingCode, setLoadingCode] = useState<string | null>(null);
+  const [precos,setPrecos]=useState<Record<string,number>>({});
   const [camadas, setCamadas] = useState<Record<string, boolean> | null>(null);
   useEffect(() => {
     fetch("/api/vehicle/disponibilidade")
       .then((r) => r.json())
-      .then((d: { camadas: Record<string, boolean> }) => setCamadas(d.camadas))
+      .then(d => {setCamadas(d.camadas);setPrecos(d.precos||{})})
       .catch(() => setCamadas(null));
   }, []);
   /** Produto sem base oficial ligada não é vendido (o checkout também recusa). */
@@ -48,9 +49,10 @@ function PlanosInner() {
   const [couponError, setCouponError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const subscriptions = DEFAULT_PLANS.filter((p) => p.billingType === "SUBSCRIPTION");
-  const combos = DEFAULT_PLANS.filter((p) => p.group === "COMBO");
-  const singles = DEFAULT_PLANS.filter((p) => p.group === "SINGLE");
+  const planos=DEFAULT_PLANS.map(p=>({...p,priceBrl:precos[p.code]??p.priceBrl}));
+  const subscriptions = planos.filter((p) => p.billingType === "SUBSCRIPTION");
+  const combos = planos.filter((p) => p.group === "COMBO");
+  const singles = planos.filter((p) => p.group === "SINGLE");
 
   async function validateAndApplyCoupon(raw: string) {
     const clean = raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -147,7 +149,7 @@ function PlanosInner() {
           Escolha como consultar: Assinatura, Combo sem assinatura ou Consulta específica
         </h1>
         <p className="mt-2 text-base text-[#4B5563]">
-          A Tabela FIPE oficial, o Decodificador de Chassi e o Tradutor de Laudo são sempre grátis. Para puxar os birôs oficiais de Leilão, Sinistro, Renajud, Gravame e Multas, escolha o formato mais barato para você — cada consulta só fica disponível quando a base oficial dela está ligada.
+          A Tabela FIPE oficial, o Decodificador de Chassi e o Tradutor de Laudo são sempre grátis. Para puxar os birôs oficiais de Leilão, Sinistro, Renajud, Gravame e Multas, escolha o formato mais barato para você — a consulta começa após a confirmação do pagamento e da placa. Você pode acompanhar o pedido em Minha conta. Se houver demora, receberá uma atualização por e-mail em até 10 minutos.
         </p>
         <Link href="/servicos" className="mt-4 inline-block font-bold text-emerald-800 underline">Revendas, análise de anúncio e API para empresas →</Link>
         {plateParam && (

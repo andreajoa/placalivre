@@ -1,3 +1,4 @@
+import {delivery} from "./entregas.js";
 import {cobertura,verificarBase} from "./indice.js";
 import {commerce} from "./commerce.js";
 import search from "./search.generated.json";
@@ -50,6 +51,7 @@ const PASSTHROUGH_ENV_KEYS = [
   "CLOUDFLARE_VISION_MODEL",
   "GROQ_API_KEY",
   "GEMINI_API_KEY",
+  "CREDPRO_API_KEY",
   "API_PLACAS_TOKEN",
   "PLACADATA_API_KEY",
   "SIMPLES_API_TOKEN",
@@ -193,6 +195,13 @@ export class PlacaLivreContainer extends DurableObject {
 }
 
 export default {
+  async scheduled(_event,env,ctx) {
+    const now=Date.now();
+    const due=await env.SALES.prepare("SELECT id FROM pl_deliveries WHERE due<=? AND until_ms<? AND (report IS NULL OR emailed=0) LIMIT 1").bind(now,now).first();
+    if(!due)return;
+    const stub=env.PLACALIVRE.get(env.PLACALIVRE.idFromName("placalivre-prod-v26"));
+    ctx.waitUntil(stub.fetch(new Request("https://placalivre.click/api/cron/entregas",{method:"POST",headers:{"x-internal-secret":env.INTERNAL_STATE_SECRET}})).then(r=>{if(!r.ok)throw Error("Falha na fila")}));
+  },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
@@ -229,6 +238,28 @@ export default {
       } catch {
         return Response.json({error:"Índice temporariamente indisponível."},{status:503,headers:{"Cache-Control":"no-store"}});
       }
+    }
+    if(url.pathname==="/api/alertas-operacionais"){
+      const h={"Cache-Control":"private,no-store"};
+      if(!env.PL_ALERT_DEVICE||request.headers.get("Authorization")!=="Bearer "+env.PL_ALERT_DEVICE)
+        return new Response(null,{status:404,headers:h});
+      const result=await delivery(env.SALES,{action:"alerts"});
+      const states=result.rows.map(x=>x.state);
+      return Response.json({credpro:states.includes("saldo_credpro"),placas:states.includes("saldo_placas"),
+        revisar:states.includes("revisao")||states.includes("email_pendente")||result.rows.some(x=>Date.now()-x.oldest>600000)}, {headers:h});
+    }
+    if(url.pathname==="/_internal/entregas"){
+      if(request.method!=="POST"||!env.INTERNAL_STATE_SECRET||request.headers.get("x-internal-secret")!==env.INTERNAL_STATE_SECRET)return new Response(null,{status:404});
+      const b=await request.json();
+      if(b.action==="mail"){
+        const ready=!!b.ready;
+        const subject=ready?"Seu relatório já está disponível":"Estamos acompanhando sua consulta";
+        const link="https://placalivre.click/minha-conta";
+        const text=ready?"Seu relatório está pronto. Entre em Minha conta e abra a consulta em Relatórios salvos.":"Seu pagamento foi confirmado. A consulta continua em processamento. Você não precisa pagar novamente. Assim que o relatório ficar pronto, avisaremos por e-mail.";
+        await env.EMAIL.send({from:"consultas@avisos.placalivre.click",to:b.to,subject:"PlacaLivre • "+subject,text:text+"\\n\\n"+link+"\\n\\nSuporte: contato@placalivre.click"});
+        return Response.json({ok:true});
+      }
+      return Response.json(await delivery(env.SALES,b),{headers:{"Cache-Control":"no-store"}});
     }
     if(url.pathname==="/_internal/commerce"){
       if(request.method!=="POST"||!env.INTERNAL_STATE_SECRET||request.headers.get("x-internal-secret")!==env.INTERNAL_STATE_SECRET)return new Response(null,{status:404});
@@ -283,7 +314,7 @@ export default {
     }
 
     const forwarded = new Request(request, { headers });
-    const id = env.PLACALIVRE.idFromName("placalivre-prod-v25");
+    const id = env.PLACALIVRE.idFromName("placalivre-prod-v26");
     const stub = env.PLACALIVRE.get(id);
     return stub.fetch(forwarded);
   },

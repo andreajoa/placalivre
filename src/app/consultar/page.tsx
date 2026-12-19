@@ -1,4 +1,5 @@
 "use client";
+import {DeliveryStatus} from "@/components/DeliveryStatus";
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -52,6 +53,11 @@ function ConsultarInner() {
   const [tier, setTier] = useState<
     "FREE_XRAY" | "BIN_ONLY" | "GRAVAME_ONLY" | "AUCTION_ONLY" | "ESSENTIAL" | "COMPLETE"
   >(checkoutStatus==="success"||searchParams.get("credito")==="revenda"?"BIN_ONLY":"FREE_XRAY");
+  const [pedido,setPedido]=useState(checkoutStatus==="success"?searchParams.get("orderId")||"":"");
+  useEffect(()=>{
+    const t=searchParams.get("servico");
+    if(t==="COMPLETE"||t==="ESSENTIAL"||t==="BIN_ONLY"||t==="GRAVAME_ONLY"||t==="AUCTION_ONLY")setTier(t);
+  },[searchParams]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [needsPaymentCode, setNeedsPaymentCode] = useState<string | null>(null);
@@ -65,12 +71,14 @@ function ConsultarInner() {
   // Aba Chassi
   const [vinInput, setVinInput] = useState("");
   const [needsFipe, setNeedsFipe] = useState(false);
+  const [precos,setPrecos]=useState<Record<string,number>>({});
+  const fee=(code:string)=>precos[code]?.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})||"ver planos";
   const [disponivel, setDisponivel] = useState<Record<string, boolean> | null>(null);
 
   useEffect(() => {
     fetch("/api/vehicle/disponibilidade")
       .then((r) => r.json())
-      .then((d: { camadas: Record<string, boolean> }) => setDisponivel(d.camadas))
+      .then(d => {setDisponivel(d.camadas);setPrecos(d.precos||{})})
       .catch(() => setDisponivel(null));
   }, []);
   const off = (t: string) => disponivel !== null && disponivel[t] === false;
@@ -102,6 +110,7 @@ function ConsultarInner() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          requestId:crypto.randomUUID(),
           plate: targetPlate,
           tier: targetTier,
           revenda: searchParams.get("credito")==="revenda",
@@ -110,6 +119,7 @@ function ConsultarInner() {
         }),
       });
       const data = (await res.json()) as {
+        job?:string;
         id?: string;
         error?: string;
         requiresPayment?: boolean;
@@ -118,6 +128,7 @@ function ConsultarInner() {
         unavailable?: boolean;
       };
 
+      if(res.status===202 && data.job){setPedido(data.job);setLoading(false);return}
       if (res.status === 404 || res.status === 422 || res.status === 503) {
         setError(data.error || "Consulta indisponível agora. Nada foi cobrado.");
         setNeedsFipe(Boolean(data.needsFipe) || res.status === 422);
@@ -246,7 +257,7 @@ function ConsultarInner() {
       {/* ABA 1: PLACA */}
       {tab === "placa" && placaOff && (
         <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] p-4 text-sm text-[#92400E]">
-          <strong>A consulta por placa ainda não está ligada.</strong> Só mostramos dado com fonte oficial — enquanto isso,
+          <strong>A consulta grátis está temporariamente indisponível.</strong> Se você já pagou, acompanhe o pedido em Minha conta. Para consultar por modelo,
           veja o preço oficial na{" "}
           <button type="button" onClick={() => setTab("modelo")} className="font-bold underline">
             Tabela FIPE oficial
@@ -254,8 +265,8 @@ function ConsultarInner() {
           .
         </div>
       )}
-      {checkoutStatus==="success" && <p className="rounded-xl bg-emerald-50 p-4">Aguarde a confirmação do pagamento em Minha conta. Confira a placa e o nível da consulta antes de usar o crédito.</p>}
-      {tab === "placa" && (
+      {pedido && <DeliveryStatus id={pedido}/>}
+      {tab === "placa" && !pedido && (
         <div className="space-y-6 rounded-xl border border-[#E2E6EA] bg-white p-6">
           <MercosulPlateInput
             value={plate}
@@ -266,13 +277,13 @@ function ConsultarInner() {
               tier === "FREE_XRAY"
                 ? "Consultar placa grátis"
                 : tier === "BIN_ONLY"
-                  ? "Consultar BIN Oficial (R$ 9,90)"
+                  ? "Consultar BIN Oficial ("+fee("BIN_1")+")"
                   : tier === "GRAVAME_ONLY"
-                    ? "Consultar Gravame (R$ 12,90)"
+                    ? "Consultar Gravame · "+fee("GRAVAME_1")
                     : tier === "AUCTION_ONLY"
-                      ? "Consultar Leilão + Dados (R$ 29,90)"
+                      ? "Consultar Leilão + Dados · "+fee("AUCTION_1")
                       : tier === "ESSENTIAL"
-                        ? "Gerar Checagem Jurídica (R$ 24,90)"
+                        ? "Gerar Checagem Jurídica · "+fee("ESSENTIAL_1")
                         : "Gerar Dossiê Completo"
             }
           />
@@ -301,19 +312,19 @@ function ConsultarInner() {
                   {off("FREE_XRAY") ? "(em breve) " : ""}Cadastro da placa — grátis
                 </option>
                 <option value="BIN_ONLY" disabled={off("BIN_ONLY")}>
-                  {off("BIN_ONLY") ? "(em breve) " : ""}Dados Cadastrais Oficiais BIN {searchParams.get("credito")==="revenda"?"(1 crédito de revenda)":"(R$ 9,90)"}
+                  {off("BIN_ONLY") ? "(em breve) " : ""}Dados Cadastrais Oficiais BIN {searchParams.get("credito")==="revenda"?"(1 crédito de revenda)":fee("BIN_1")}
                 </option>
                 <option value="GRAVAME_ONLY" disabled={off("GRAVAME_ONLY")}>
-                  {off("GRAVAME_ONLY") ? "(em breve) " : ""}Só Gravame / Financiamento (R$ 12,90)
+                  {off("GRAVAME_ONLY") ? "(em breve) " : ""}Só Gravame / Financiamento · {fee("GRAVAME_1")}
                 </option>
                 <option value="ESSENTIAL" disabled={off("ESSENTIAL")}>
-                  {off("ESSENTIAL") ? "(em breve) " : ""}Checagem Jurídica Completa (R$ 24,90)
+                  {off("ESSENTIAL") ? "(em breve) " : ""}Checagem Jurídica Completa · {fee("ESSENTIAL_1")}
                 </option>
                 <option value="AUCTION_ONLY" disabled={off("AUCTION_ONLY")}>
-                  {off("AUCTION_ONLY") ? "(em breve) " : ""}Leilão + Dados do Veículo (R$ 29,90)
+                  {off("AUCTION_ONLY") ? "(em breve) " : ""}Leilão + Dados do Veículo · {fee("AUCTION_1")}
                 </option>
                 <option value="COMPLETE" disabled={off("COMPLETE")}>
-                  {off("COMPLETE") ? "(em breve) " : ""}Dossiê Completo Blindado (Clube R$ 49,90 / Avulso R$ 54,90)
+                  {off("COMPLETE") ? "(em breve) " : ""}Dossiê Completo · {fee("COMPLETE_1")}
                 </option>
               </select>
             </div>

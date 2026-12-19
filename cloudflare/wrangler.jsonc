@@ -1,6 +1,8 @@
 {
   "name": "placalivre",
   "main": "worker.js",
+  "triggers":{"crons":["* * * * *"]},
+  "send_email":[{"name":"EMAIL","allowed_sender_addresses":["consultas@avisos.placalivre.click"]}],
   "build": {"command":"cd .. && APP_URL=https://placalivre.click node_modules/.bin/tsx scripts/edge-search.ts"},
   "compatibility_date": "2026-12-01",
   "routes": [

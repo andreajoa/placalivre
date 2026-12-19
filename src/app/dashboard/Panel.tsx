@@ -69,7 +69,7 @@ interface DashboardOverview {
     activeSubscribers: number;
     mrrBrl: number;
     grossRevenueBrl: number;
-    stripeFeesBrl: number;
+    stripeFeesBrl: number; affiliateCost:number;
     bureauActualCostBrl: number;
     totalCacheSavedBrl: number;
     netProfitBrl: number;
@@ -491,7 +491,7 @@ export default function DashboardPage() {
                 R$ {data.kpis.netProfitBrl.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
               </div>
               <div className="mt-1 text-xs text-[#4B5563]">
-                Bruto R$ {data.kpis.grossRevenueBrl.toFixed(2)} − Birôs R$ {data.kpis.bureauActualCostBrl.toFixed(2)} − Stripe R$ {data.kpis.stripeFeesBrl.toFixed(2)}
+                Bruto R$ {data.kpis.grossRevenueBrl.toFixed(2)} − Birôs R$ {data.kpis.bureauActualCostBrl.toFixed(2)} − Stripe R$ {data.kpis.stripeFeesBrl.toFixed(2)} − Comissões R$ {data.kpis.affiliateCost.toFixed(2)}
               </div>
             </div>
 
@@ -541,7 +541,7 @@ export default function DashboardPage() {
                         <td className="py-2.5 pr-3">{o.city || "--"} · {o.utmSource || "Direto"}</td>
                         <td className="py-2.5 pr-3 font-mono font-bold">R$ {o.amountBrl.toFixed(2)}</td>
                         <td className="py-2.5 pr-3 font-mono text-[#6B7280]">R$ {o.stripeFeeBrl.toFixed(2)}</td>
-                        <td className="py-2.5 pr-3 font-mono font-bold text-[#059669]">R$ {o.netProfitBrl.toFixed(2)}</td>
+                        <td className="py-2.5 pr-3 font-mono font-bold text-[#059669]">{o.estimatedCostBrl<0?"A conciliar":"R$ "+o.netProfitBrl.toFixed(2)}</td>
                         <td className="py-2.5">
                           <span className={`rounded px-2 py-0.5 text-[10px] font-bold ${o.status === "FULFILLED" ? "bg-[#ECFDF5] text-[#047857]" : "bg-[#FFFBEB] text-[#92400E]"}`}>
                             {o.status}

@@ -52,6 +52,7 @@ function has(...names: string[]): boolean {
 export function configuredSources() {
   return {
     basic: has("API_PLACAS_TOKEN", "APIPLACAS_TOKEN", "SIMPLES_API_TOKEN", "SIMPLESAPI_TOKEN"),
+    credPro: /^cpk_live_[A-Za-z0-9_-]{20,}$/.test(process.env.CREDPRO_API_KEY?.trim()||''),
     getByte: has("GETBYTE_API_KEY") && process.env.GETBYTE_ENABLED === "true",
     directData: has("DIRECT_DATA_TOKEN", "DIRECTDATA_TOKEN"),
     anyCar: has("ANYCAR_API_KEY"),
@@ -64,6 +65,7 @@ export function missingSourcesForTier(tier: ReportTier): string[] {
   const s = configuredSources();
   const missing: string[] = [];
   if (!s.basic) missing.push("CADASTRO_PLACA");
+  if(s.credPro) return missing;
   const needsGravameDd = tier === "GRAVAME_ONLY" || tier === "ESSENTIAL";
   const needsAuction = tier === "AUCTION_ONLY" || tier === "COMPLETE";
   const needsShort = tier === "ESSENTIAL" || tier === "COMPLETE" || tier === "REFRESH_DYNAMIC";

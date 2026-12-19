@@ -1,4 +1,4 @@
-import { COMPLETE_COST, hasPlateBalance } from "@/lib/providers/bureaus";
+import { placaEstrita } from "@/lib/providers/placadata";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { extractGeoAndClient } from "@/lib/analytics-server";
@@ -28,7 +28,8 @@ export async function POST(req: NextRequest) {
 
     // Trava anti-laudo inventado: não vende o que a base oficial não consegue entregar agora.
     const tier = tierForProduct(parsed.data.productCode);
-    if (!tier || parsed.data.orderBump || missingSourcesForTier(tier).length || !(await hasPlateBalance(COMPLETE_COST))) {
+    if(parsed.data.plate && !placaEstrita(parsed.data.plate))return NextResponse.json({error:"Confira a placa antes de pagar."},{status:400});
+    if (!tier || parsed.data.orderBump || missingSourcesForTier(tier).length) {
       return NextResponse.json(
         {
           error:
@@ -73,7 +74,7 @@ export async function POST(req: NextRequest) {
       productCode: parsed.data.productCode,
       plate: parsed.data.plate,
       userId: user?.id || null,
-      customerEmail: user?.email || parsed.data.email || null,
+      customerEmail: user.email,
       visitorId: parsed.data.visitorId || null,
       city: geo.city,
       utmSource: parsed.data.utmSource || null,
