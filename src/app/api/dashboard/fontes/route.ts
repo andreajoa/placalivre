@@ -1,3 +1,5 @@
+import {catalog,cost} from "@/lib/providers/credpro";
+import {alerts,queue} from "@/lib/deliveries";
 import { resumo } from "@/lib/margens";
 import { NextResponse } from "next/server";
 import { getPanelUser } from "@/lib/panel";
@@ -21,18 +23,20 @@ export async function GET() {
   }
 
   const apiPlacas = await fetchApiPlacasLiveBalance();
-  const custoConsulta = BASIC_COST;
+  const custoConsulta = apiPlacas.pricePerQueryBrl??BASIC_COST;
+  const [prices,pending,history]=await Promise.all([catalog().catch(()=>null),alerts().catch(()=>null),
+    queue<{rows:{tier:string;basic_cost:number|null;provider_cost:number|null;created:number;state:string;done:number}[]}>("costs").catch(()=>null)]);
   const fontes = configuredSources();
 
   const dados = await store.financialData();
   const produtos = (await store.getSettings()).plans.map((p) => {
     const tier = tierForProduct(p.code);
     const faltando = tier ? missingSourcesForTier(tier) : [];
-    if (fontes.basic && (process.env.API_PLACAS_TOKEN?.trim() || process.env.APIPLACAS_TOKEN?.trim()) && (apiPlacas.balanceBrl ?? 0) < (tier ? COMPLETE_COST : BASIC_COST)) faltando.push("SALDO_API_PLACAS");
-    const vendido = faltando.length === 0;
-    // Hoje só a API Placas está ligada: ela cobre o cadastro da placa (BIN).
-    const consultasPorVenda = Math.max(1, p.includedCompleteQueries || 1);
-    const custo = vendido && apiPlacas.ok && (tier === "BIN_ONLY" || p.code === "FREE") ? Number(((tier ? COMPLETE_COST : custoConsulta) * consultasPorVenda).toFixed(2)) : null;
+    const vendido = faltando.length===0;
+    let custo:number|null=null;
+    if(!tier)custo=apiPlacas.ok?custoConsulta:null;
+    else if(tier==="BIN_ONLY")custo=COMPLETE_COST;
+    else if(prices){try{custo=cost(p,tier,prices)/100}catch{/* sem cotação */}}
     const taxaCartao = !p.priceBrl ? 0 : calculateStripeFee(p.priceBrl, "card");
     const taxaPix = calculateStripeFee(p.priceBrl, "pix");
     return {
@@ -55,6 +59,7 @@ export async function GET() {
 
   return NextResponse.json(
     {
+      credpro:{catalogo:prices,pendentes:pending?.rows??null,ultimos:history?.rows.slice(0,20)??null},
       periodos: resumo(dados.orders, dados.reports, process.env.PL_OWNER_ID),
       verificadoEm: new Date().toISOString(),
       apiPlacas: {

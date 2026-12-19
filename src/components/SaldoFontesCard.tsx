@@ -7,6 +7,7 @@ import { BasePropriaCard } from "./BasePropriaCard";
 import { TesteRestricoes } from "./TesteRestricoes";
 import type { resumo } from "@/lib/margens";
 interface Fontes {
+  credpro:{catalogo:Record<string,number>|null;pendentes:{state:string;n:number;oldest:number}[]|null;ultimos:{tier:string;basic_cost:number|null;provider_cost:number|null;created:number;state:string;done:number}[]|null};
   placadataConfigurada: boolean;
   periodos: ReturnType<typeof resumo>;
   verificadoEm: string;
@@ -67,7 +68,7 @@ export function SaldoFontesCard() {
 
   useEffect(() => {
     void carregar();
-    const t = setInterval(() => void carregar(), 120000);
+    const t = setInterval(() => void carregar(), 60000);
     return () => clearInterval(t);
   }, [carregar]);
 
@@ -97,14 +98,29 @@ export function SaldoFontesCard() {
       </div>
 
       {d && <>
+        <section className="space-y-3 rounded-xl border p-4">
+          <h3 className="font-bold">CredPro · preços por pesquisa em produção</h3>
+          {d.credpro?.catalogo?<div className="flex flex-wrap gap-4">{Object.entries(d.credpro.catalogo).map(([k,v])=><span key={k}>{({gravame:"Gravame",renajud:"Renajud e multas",sinistro:"Sinistro",roubo_furto:"Roubo e furto",leilao:"Leilão",bin_estadual:"IPVA e licenciamento"} as Record<string,string>)[k]} <b>{brl(v/100)}</b></span>)}</div>:<p>Catálogo indisponível. Consulte a conta do fornecedor.</p>}
+          <p className="text-xs">O cadastro completo da API Placas custa R$ 0,20 por chamada. Renajud já inclui o histórico Renainf. Saldo da CredPro disponível no site do fornecedor.</p>
+          <a href="https://cred-pro.com/parceiro-api-painel" target="_blank" rel="noreferrer" className="font-bold underline">Abrir CredPro para recarregar</a>
+          {!d.credpro?.pendentes?<p>Fila não verificada</p>:!d.credpro.pendentes.length?<p>Sem pedidos pendentes</p>:d.credpro.pendentes.map(x=><p className="rounded-lg bg-amber-50 p-3 text-amber-900" key={x.state}>{x.n} · {({saldo_placas:"Recarregar API Placas",saldo_credpro:"Recarregar CredPro",revisao:"Confira o extrato antes de intervir",email_pendente:"E-mail aguardando envio"} as Record<string,string>)[x.state]||"Em processamento"} · desde {new Date(x.oldest).toLocaleString("pt-BR")}</p>)}
+          <details><summary className="cursor-pointer font-semibold">Últimas consultas · valores registrados por fonte</summary>
+            {d.credpro?.ultimos?.map((x,i)=><p key={i}>{new Date(x.created).toLocaleString("pt-BR")} · {x.tier} · {x.state} · Cadastro {x.basic_cost==null?"—":brl(x.basic_cost/100)} · CredPro {x.provider_cost==null?"—":brl(x.provider_cost/100)}</p>)}
+          </details>
+        </section>
         <BasePropriaCard />
         <TesteRestricoes configurada={d.placadataConfigurada} />
         <form className="flex flex-wrap items-end gap-3" onSubmit={async e=>{
           e.preventDefault(); if(busy)return;
           setBusy(true); setAviso("");
           try{
-            const res=await fetch("/api/vehicle/consult",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plate:placa,tier})});
+            const code=({BIN_ONLY:"BIN_1",GRAVAME_ONLY:"GRAVAME_1",ESSENTIAL:"ESSENTIAL_1",AUCTION_ONLY:"AUCTION_1",COMPLETE:"COMPLETE_1"} as Record<string,string>)[tier];
+            const valor=d.produtos.find(x=>x.code===(code||"FREE"))?.custoFonteBrl;
+            if(valor==null)throw Error("Atualize os preços antes de consultar.");
+            if(!window.confirm("Consulta real de "+placa+" com custo previsto de "+brl(valor)+". Confirmar?"))return;
+            const res=await fetch("/api/vehicle/consult",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({plate:placa,tier,requestId:crypto.randomUUID(),confirmCost:Math.round(valor*100)})});
             const json=await res.json();
+            if(res.status===202&&json.job){window.location.assign("/consultar?checkout=success&orderId="+encodeURIComponent(json.job));return}
             if(!res.ok || !json.id) throw new Error(json.error || "Consulta indisponível");
             window.location.assign("/relatorio/"+encodeURIComponent(json.id));
           }catch(err){setAviso((err as Error).message)}finally{setBusy(false)}
@@ -117,7 +133,7 @@ export function SaldoFontesCard() {
               return <option key={code} disabled={!p?.vendido} value={t}>{p?.nome || code}{!p?.vendido && " · indisponível"}</option>
             })}
           </select></label>
-          <button disabled={busy} className="rounded bg-emerald-700 px-4 py-2 text-white">{busy?"Consultando…":"Consultar sem pagar"}</button>
+          <button disabled={busy} className="rounded bg-emerald-700 px-4 py-2 text-white">{busy?"Consultando…":"Conferir custo e consultar"}</button>
           <p className="w-full text-xs">Sem débito de créditos pessoais. A fonte pode consumir saldo da empresa.</p>
           {aviso && <p role="alert">{aviso}</p>}
         </form>
@@ -205,7 +221,7 @@ export function SaldoFontesCard() {
                   <td className="py-2 pr-3 font-mono">
                     {brl(p.taxaPixBrl)} / {brl(p.taxaCartaoBrl)}
                   </td>
-                  <td className="py-2 pr-3 font-mono font-bold text-[#047857]">
+                  <td className={(p.lucroCartaoBrl??0)<0?"py-2 font-mono font-bold text-red-700":"py-2 font-mono font-bold text-emerald-700"}>
                     {p.lucroPixBrl === null ? "—" : `${brl(p.lucroPixBrl)} / ${brl(p.lucroCartaoBrl ?? 0)}`}
                   </td>
                   <td className="py-2">
@@ -223,7 +239,7 @@ export function SaldoFontesCard() {
               {["Comparador","Decodificação de chassi","Tradutor de laudo","Copiloto de vistoria","Leitura de anúncio e foto"].map(n=><tr key={n}><td>{n} · Grátis</td><td>R$ 0,00</td><td>Não medido</td><td>—</td><td>—</td><td>Grátis</td></tr>)}
             </tbody>
           </table>
-          <p className="mt-3 text-xs">Valores por consulta sem cache. Traço indica custo ou margem sem confirmação. Pix e cartão são estimativas.</p>
+          <p className="mt-3 text-xs">Previsão por venda com todos os créditos utilizados, sem cache, cupons ou comissão. Margem antes de impostos e despesas operacionais. Taxas estimadas de Pix e cartão nacional. Traço indica preço não confirmado.</p>
           {bin?.vendido && bin.lucroPixBrl!==null && bin.lucroCartaoBrl!==null && <section className="mt-4 space-y-2 rounded-lg bg-slate-50 p-4">
             <h3 className="font-bold">Projeção por volume mensal de consultas BIN</h3>
             <div className="flex flex-wrap gap-3">{[["Vendas Pix",pix,setPix],["Vendas cartão",cartao,setCartao],["Placas grátis e internas",gratis,setGratis]].map(([label,num,set])=><label key={String(label)}>{String(label)}<input type="number" min="0" value={Number(num)} className="block w-32 rounded border p-2" onChange={e=>(set as typeof setPix)(Math.max(0,Math.floor(Number(e.target.value))))}/></label>)}</div>

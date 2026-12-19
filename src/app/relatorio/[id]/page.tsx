@@ -626,7 +626,7 @@ export default function RelatorioPage() {
                     <div className="text-xs font-bold uppercase text-[#6B7280]">Renajud (Justiça)</div>
                     <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
                       {r.short.renajud.hasBlock
-                        ? `${r.short.renajud.blocksCount} Bloqueio(s) Ativo(s)`
+                        ? `${r.short.renajud.blocksCount} registro(s) de bloqueio`
                         : "Sem bloqueio informado pela fonte"}
                     </div>
                     <p className="mt-1 text-xs text-[#4B5563]">{r.short.renajud.plainNote}</p>
@@ -646,7 +646,7 @@ export default function RelatorioPage() {
                       {typeof r.short.debts.totalDebtsBrl==="number" ? "R$ "+r.short.debts.totalDebtsBrl.toFixed(2).replace(".", ",") : "Confirme no Detran ou na Sefaz"}
                     </div>
                     <p className="mt-1 text-xs text-[#4B5563]">{r.short.debts.plainNote}</p>
-                    {r.short.source==="GETBYTE_REAL" && r.short.debts.finesCount!=null && (
+                    {(r.short.source==="GETBYTE_REAL"||r.short.source==="CREDPRO_REAL") && r.short.debts.finesCount!=null && (
                       <details className="mt-3 text-xs">
                         <summary className="cursor-pointer font-semibold">Registros do Renainf ({r.short.debts.finesCount})</summary>
                         <p className="my-2">Podem incluir multas pagas. Não some estes valores ao saldo em aberto.</p>

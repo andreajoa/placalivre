@@ -1,4 +1,5 @@
 "use client";
+import {DeliveryStatus} from "@/components/DeliveryStatus";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -232,6 +233,7 @@ export default function MinhaContaPage() {
         </div>
       )}
 
+      <DeliveryStatus/>
       {/* Créditos & Garagem */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         <div className="rounded-xl border border-[#E2E6EA] bg-white p-5">
@@ -245,7 +247,7 @@ export default function MinhaContaPage() {
         </div>
 
         <div className="rounded-xl border border-[#E2E6EA] bg-white p-5">
-          <div className="text-xs font-semibold text-[#6B7280]">Créditos Checagem Jurídica</div>
+          <div className="text-xs font-semibold text-[#6B7280]">Outros créditos por serviço</div>
           <div className="mt-1 font-mono text-4xl font-extrabold text-[#0D1117]">
             {data.user.essentialCredits}
           </div>

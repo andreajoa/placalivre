@@ -1,4 +1,5 @@
 "use client";
+import {DeliveryStatus} from "@/components/DeliveryStatus";
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -52,6 +53,11 @@ function ConsultarInner() {
   const [tier, setTier] = useState<
     "FREE_XRAY" | "BIN_ONLY" | "GRAVAME_ONLY" | "AUCTION_ONLY" | "ESSENTIAL" | "COMPLETE"
   >(checkoutStatus==="success"||searchParams.get("credito")==="revenda"?"BIN_ONLY":"FREE_XRAY");
+  const [pedido,setPedido]=useState(checkoutStatus==="success"?searchParams.get("orderId")||"":"");
+  useEffect(()=>{
+    const t=searchParams.get("servico");
+    if(t==="COMPLETE"||t==="ESSENTIAL"||t==="BIN_ONLY"||t==="GRAVAME_ONLY"||t==="AUCTION_ONLY")setTier(t);
+  },[searchParams]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [needsPaymentCode, setNeedsPaymentCode] = useState<string | null>(null);
@@ -102,6 +108,7 @@ function ConsultarInner() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          requestId:crypto.randomUUID(),
           plate: targetPlate,
           tier: targetTier,
           revenda: searchParams.get("credito")==="revenda",
@@ -110,6 +117,7 @@ function ConsultarInner() {
         }),
       });
       const data = (await res.json()) as {
+        job?:string;
         id?: string;
         error?: string;
         requiresPayment?: boolean;
@@ -118,6 +126,7 @@ function ConsultarInner() {
         unavailable?: boolean;
       };
 
+      if(res.status===202 && data.job){setPedido(data.job);setLoading(false);return}
       if (res.status === 404 || res.status === 422 || res.status === 503) {
         setError(data.error || "Consulta indisponível agora. Nada foi cobrado.");
         setNeedsFipe(Boolean(data.needsFipe) || res.status === 422);
@@ -254,7 +263,7 @@ function ConsultarInner() {
           .
         </div>
       )}
-      {checkoutStatus==="success" && <p className="rounded-xl bg-emerald-50 p-4">Aguarde a confirmação do pagamento em Minha conta. Confira a placa e o nível da consulta antes de usar o crédito.</p>}
+      {pedido && <DeliveryStatus id={pedido}/>}
       {tab === "placa" && (
         <div className="space-y-6 rounded-xl border border-[#E2E6EA] bg-white p-6">
           <MercosulPlateInput

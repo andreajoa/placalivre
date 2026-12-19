@@ -1,3 +1,4 @@
+import {account} from "@/lib/deliveries";
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { permiteSemaforo } from "@/lib/cobertura-relatorio";
@@ -8,6 +9,7 @@ export async function GET() {
   if (!user) {
     return NextResponse.json({ user: null });
   }
+  const {tickets}=await account(user.id).catch(()=>({tickets:[]}));
   const [reports, monitored] = await Promise.all([
     store.listReports(user.id),
     store.listMonitoredVehicles(user.id),
@@ -21,8 +23,8 @@ export async function GET() {
       planTier: user.planTier,
       subscriptionStatus: user.subscriptionStatus,
       subscriptionEndsAt: user.subscriptionEndsAt,
-      essentialCredits: user.essentialCredits,
-      completeCredits: user.completeCredits,
+      essentialCredits: tickets.filter(t=>t.tier!=="COMPLETE").reduce((a,t)=>a+t.n,0),
+      completeCredits: tickets.find(t=>t.tier==="COMPLETE")?.n??0,
       extraDiscountPct: user.extraDiscountPct,
       referralCode: user.referralCode,
     },

@@ -147,7 +147,7 @@ function PlanosInner() {
           Escolha como consultar: Assinatura, Combo sem assinatura ou Consulta específica
         </h1>
         <p className="mt-2 text-base text-[#4B5563]">
-          A Tabela FIPE oficial, o Decodificador de Chassi e o Tradutor de Laudo são sempre grátis. Para puxar os birôs oficiais de Leilão, Sinistro, Renajud, Gravame e Multas, escolha o formato mais barato para você — cada consulta só fica disponível quando a base oficial dela está ligada.
+          A Tabela FIPE oficial, o Decodificador de Chassi e o Tradutor de Laudo são sempre grátis. Para puxar os birôs oficiais de Leilão, Sinistro, Renajud, Gravame e Multas, escolha o formato mais barato para você — a consulta começa após a confirmação do pagamento e da placa. Você pode acompanhar o pedido em Minha conta. Se houver demora, receberá uma atualização por e-mail em até 10 minutos.
         </p>
         <Link href="/servicos" className="mt-4 inline-block font-bold text-emerald-800 underline">Revendas, análise de anúncio e API para empresas →</Link>
         {plateParam && (

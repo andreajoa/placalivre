@@ -34,10 +34,15 @@ export interface RunVehicleConsultationInput {
   pricePaidBrl?: number;
   /** Só placas-vitrine (exemplo ilustrativo). Camada paga nunca sai do simulador para cliente. */
   allowDemo?: boolean;
+  delivery?: {
+    basic: BasicVehicleData; basicCost:number; providerCost:number;
+    medium?:MediumBureauData; short?:ShortBureauData;
+  };
 }
 
 export async function runVehicleConsultation(input: RunVehicleConsultationInput) {
   // Trava anti-laudo inventado: camada paga só com base oficial real.
+  const ready=input.delivery;
   const strictPaid = input.tier !== "FREE_XRAY" && !input.allowDemo;
   if (strictPaid) {
     const missing = missingSourcesForTier(input.tier);
@@ -67,7 +72,12 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
   const full = input.tier !== "FREE_XRAY";
   const avoidedCost = full ? COMPLETE_COST : BASIC_COST;
   const adequate = !full || hasBinIdentifier(cached?.basicData?.vin, cached?.basicData?.engineNumber);
-  if (cacheEval.basicFresh && cached?.basicData && (showcase || (adequate && !isDemoSource(cached.basicData.source)))) {
+  if(ready){
+    if(isDemoSource(ready.basic.source)||ready.basic.plate!==plate||input.allowDemo)throw new PaidDataUnavailableError(["CADASTRO"]);
+    basic=ready.basic;
+    basicFetchedAt=new Date().toISOString();
+    apiCostBrl=ready.basicCost+ready.providerCost;
+  } else if (cacheEval.basicFresh && cached?.basicData && (showcase || (adequate && !isDemoSource(cached.basicData.source)))) {
     basic = cached.basicData;
     cachedLayersUsed.push("PERMANENTE_CADASTRO");
     cacheSavedBrl += avoidedCost;
@@ -142,7 +152,15 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
     input.tier === "COMPLETE";
   const needsAuctionAndSinistro = input.tier === "AUCTION_ONLY" || input.tier === "COMPLETE";
 
-  if (needsPaidMedium) {
+  if(ready){
+    medium=ready.medium; short=ready.short;
+    mediumSource=medium?.source||null; shortSource=short?.source||null;
+    if((needsPaidMedium && (!medium?.validated||medium.source!=="CREDPRO_REAL"))||
+       (needsPaidShort && (!short?.validated||short.source!=="CREDPRO_REAL"))||
+       (needsAuctionAndSinistro && (medium?.auction.hasAuction==null||medium?.sinistro.hasSinistro==null))||
+       (input.tier==="COMPLETE" && short?.debts.totalDebtsBrl==null))throw new PaidDataUnavailableError(["CREDPRO"]);
+  }
+  if (!ready && needsPaidMedium) {
     const canReuseMedium =
       cacheEval.mediumFresh &&
       cached?.mediumData &&
@@ -194,7 +212,7 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
     }
   }
 
-  if (needsPaidShort && !demoLayersRefused.length) {
+  if (!ready && needsPaidShort && !demoLayersRefused.length) {
     if (
       cacheEval.shortFresh &&
       cached?.shortData &&
@@ -242,7 +260,7 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
   }
 
   // Atualiza saldo estimado de birô caso tenha havido chamada real paga
-  if (apiCostBrl > 0 && !isDemoBureau) {
+  if (!ready && apiCostBrl > 0 && !isDemoBureau) {
     const bureaus = await store.listBureaus();
     const targetCode = mediumSource==="GETBYTE" || shortSource==="GETBYTE" ? "GETBYTE" : mediumSource === "ANYCAR" ? "ANYCAR" : "DIRECT_DATA";
     const acct = bureaus.find((b) => b.code === targetCode);
@@ -258,8 +276,9 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
 
   // 3) PERSISTE NO CACHE DE 3 CAMADAS (para nunca pagar 2x pela mesma placa!)
   // Os resultados da getByte pertencem à consulta. Não formar uma base paralela.
-  const cacheMedium = medium?.source==="GETBYTE_REAL" ? undefined : medium;
-  const cacheShort = short?.source==="GETBYTE_REAL" ? undefined : short;
+  const cacheMedium = ready ? cached?.mediumData || undefined : medium?.source==="GETBYTE_REAL" ? undefined : medium;
+  const cacheShort = ready ? cached?.shortData || undefined : short?.source==="GETBYTE_REAL" ? undefined : short;
+  if(!ready){
   const permanentFlags = extractPermanentFlags(cached?.permanentFlags, cacheMedium, cacheShort);
   await store.upsertVehicleCache({
     plate,
@@ -306,6 +325,7 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
     });
   }
 
+  }
   // Camadas reais já pagas ficaram no cache (a próxima tentativa não paga de novo);
   // mas o laudo não sai com pedaço faltando nem inventado.
   if (demoLayersRefused.length && !showcase) throw new PaidDataUnavailableError(demoLayersRefused);

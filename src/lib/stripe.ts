@@ -1,3 +1,7 @@
+import {catalog,cost} from "./providers/credpro";
+import {configuredSources,tierForProduct} from "./providers/paid-readiness";
+import {grant} from "./deliveries";
+import {COMPLETE_COST} from "./providers/bureaus";
 import Stripe from "stripe";
 import { calculateStripeFee, getPlanByCode, type ProductPlanSpec } from "@/data/plans-pricing";
 import {
@@ -84,9 +88,16 @@ export async function createStripeCheckoutForProduct(input: {
     orderBumpBrl,
   });
 
+  const tier=tierForProduct(plan.code)!;
+  let estimated=plan.bureauCostExpectedBrl;
+  if(tier==="BIN_ONLY")estimated=COMPLETE_COST;
+  else if(configuredSources().credPro){
+    try{estimated=cost(plan,tier,await catalog())/100}
+    catch{estimated=-1} // Ausência de cotação não significa custo zero.
+  }
   const estFee = calculateStripeFee(split.finalPriceBrl, isSub ? "card" : "pix");
   const estNet = Number(
-    (split.finalPriceBrl - plan.bureauCostExpectedBrl - estFee - split.commissionBrl).toFixed(2)
+    (split.finalPriceBrl - estimated - estFee - split.commissionBrl).toFixed(2)
   );
 
   const order = await store.createOrder({
@@ -98,9 +109,9 @@ export async function createStripeCheckoutForProduct(input: {
     billingType: plan.billingType,
     plate: input.plate || null,
     amountBrl: split.finalPriceBrl,
-    estimatedCostBrl: plan.bureauCostExpectedBrl,
+    estimatedCostBrl: estimated,
     stripeFeeBrl: estFee,
-    netProfitBrl: estNet,
+    netProfitBrl: estimated<0?0:estNet,
     status: "PENDING",
     city: input.city || null,
     utmSource: input.utmSource || (activeAffiliate ? `ref:${activeAffiliate.code}` : null),
@@ -352,6 +363,7 @@ export async function fulfillPaidOrder(input: {
   stripeSubscriptionId?: string;
   stripeCustomerId?: string;
   customerEmail?: string;
+  actualFee?: number;
   paymentMethod?: "pix" | "card";
 }) {
   // Idempotência: nunca processa o mesmo evento Stripe 2x
@@ -375,10 +387,11 @@ export async function fulfillPaidOrder(input: {
   const settings = await store.getSettings();
   const plan = getPlanByCode(order.productCode, settings.plans);
   const method = input.paymentMethod || (order.billingType === "SUBSCRIPTION" ? "card" : "pix");
-  const fee = calculateStripeFee(order.amountBrl, method);
+  const fee = input.actualFee ?? calculateStripeFee(order.amountBrl, method);
   const affiliateComm = order.affiliateCommissionBrl || 0;
   const netProfit = Number((order.amountBrl - order.estimatedCostBrl - fee - affiliateComm).toFixed(2));
 
+  if(plan && order.userId)await grant(order.id,order.userId,plan,order.plate);
   await store.updateOrder(order.id, {
     status: "FULFILLED",
     stripeEventId: input.stripeEventId || undefined,
@@ -386,7 +399,7 @@ export async function fulfillPaidOrder(input: {
     stripeSubscriptionId: input.stripeSubscriptionId || undefined,
     paymentMethod: method,
     stripeFeeBrl: fee,
-    netProfitBrl: netProfit,
+    netProfitBrl: order.estimatedCostBrl<0?0:netProfit,
   });
 
   // Marca lead de carrinho abandonado como convertido
@@ -451,9 +464,6 @@ export async function fulfillPaidOrder(input: {
         stripeCustomerId: input.stripeCustomerId || user.stripeCustomerId,
         stripeSubscriptionId: input.stripeSubscriptionId || user.stripeSubscriptionId,
         subscriptionEndsAt: nextEnds,
-        completeCredits:
-          user.completeCredits + plan.includedCompleteQueries + (order.orderBump ? 1 : 0),
-        essentialCredits: user.essentialCredits + plan.includedEssentialQueries,
         extraDiscountPct:
           plan.code === "SUB_LOJISTA_PRO"
             ? 36
