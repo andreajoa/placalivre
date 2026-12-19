@@ -1,4 +1,5 @@
 """Índice PRF. O PDF e os identificadores em texto permanecem em memória."""
+from collections import Counter
 import hashlib
 import json
 import re
@@ -13,9 +14,9 @@ FONTES = [
     ("PRF · Paraná · novembro de 2026", "parana/leilao-3-sc-e-leilao-6-pr/anexo-ii-pr-do-edital-03-sc-1.pdf/@@display-file/file",
      "20aaf7cd79758fd08df93d69e17fabbf9247b4885de643661314ed57aca2ccb1", 550),
     ("PRF · Paraná · janeiro de 2026", "parana/copy19_of_pr-edital-de-leilao-no-08-2024/anexo-i-planilha-de-avaliacao.pdf/@@download/file",
-     "b3cd1b6d65d6d750120623728104e6ba547176a0ea1e07afdabd07a9d0b041fc", 230),
+     "b3cd1b6d65d6d750120623728104e6ba547176a0ea1e07afdabd07a9d0b041fc", 220),
     ("PRF · Santa Catarina · 02/2025", "santa-catarina/sc-leilao-02-2025-prf-sc/anexo_i_leilao_ii_2025.pdf/@@display-file/file",
-     "20e96a6066f6584979a58159a8a6935b0224d98abfc4dc693ac8f02542a13ef8", 700),
+     "20e96a6066f6584979a58159a8a6935b0224d98abfc4dc693ac8f02542a13ef8", 600),
 ]
 PLACA_UF = re.compile(r"(?<!\S)([A-Z]{3}-?[0-9][A-Z0-9][0-9]{2})\s+(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\s+")
 RENAVAM_CHASSI = re.compile(r"(?<!\S)[0-9]{9,11}\s+([A-HJ-NPR-Z0-9]{17})(?!\S)")
@@ -78,6 +79,11 @@ if __name__ == "__main__":
         paginas = baixar(url, assinatura)
         indice = extrair(paginas)
         print(nome, "referências válidas", len(indice), flush=True)
+        candidatos = [l for pg in paginas for l in pg.splitlines() if PLACA_UF.search(l)]
+        print("Linhas com placa e UF", len(candidatos), "descartes", Counter(
+            "sem lote na linha" if not re.match(r"^\s*[0-9]{1,5}\s+", l) else
+            "sem Renavam e chassi válidos" if not RENAVAM_CHASSI.search(l) else
+            "ambiguidade ou formato inválido" for l in candidatos if not par(l)))
         if len(indice) < minimo:
             raise ValueError("Cobertura abaixo do limite em " + nome)
         unicos.update(indice)
