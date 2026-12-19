@@ -47,6 +47,10 @@ export default function Page() {
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 text-sm leading-relaxed">
         <h2 className="text-xl font-bold">O que cada consulta permite conferir</h2>
         <p><strong>Gravame.</strong> Confira se há restrição financeira no cadastro. Peça à financeira o comprovante de quitação e confira a baixa no Detran.</p>
+        <div className="flex flex-wrap gap-4 font-semibold text-emerald-800 underline">
+          <a {...externo} href="https://servicos.sp.gov.br/fcarta/896B362B-15CF-44A5-8DCF-55BBE8D40B55">Pesquisar gravame em São Paulo ↗</a>
+          <a {...externo} href="https://www.detran.al.gov.br/veiculos/consulta-gravame/">Consultar gravame em Alagoas ↗</a>
+        </div>
         <p><strong>Renajud.</strong> Se houver restrição judicial, confirme com o órgão responsável quais operações estão bloqueadas.</p>
         <p><strong>Roubo e furto.</strong> Confira a placa e os dados do veículo no Sinesp. Um registro antigo, por si só, não indica alerta ativo.</p>
         <p><strong>Sinistro.</strong> O PlacaLivre não confirma automaticamente batidas ou perda total. Confira os documentos da seguradora e peça uma vistoria independente. Se já tiver um laudo, <Link className="font-bold text-emerald-800 underline" href="/tradutor-laudo">consulte os termos do laudo</Link>.</p>
