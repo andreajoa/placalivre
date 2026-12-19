@@ -37,7 +37,15 @@ assert.equal((await request(primeira,"",{"Content-Type":"application/json"})).st
 assert.equal((await servico.responder(new Request("https://placalivre.click/api/v1/editais"))).status,405);
 console.log("Editais verificados",todas.size,"pares distintos.");
 
-assert.equal(dados.fontes.length,8);
+assert.equal(dados.fontes.length,13);
+assert.ok(dados.paresDistintos>4500);
+for (const f of dados.fontes.slice(8)) {
+  assert.ok(f.referencias>0 && !f.ata);
+  for(const chave of Object.keys(f.indice)){
+    const m=servico.conferir(chave).mencoes.find(m=>m.url===f.url);
+    assert.equal(m.venda,undefined);
+  }
+}
 let pagos=0;
 for (const fonte of dados.fontes) {
   for (const chave of Object.keys(fonte.indice)) {
