@@ -149,7 +149,7 @@ export default function TradutorLaudoPage() {
                       : "bg-[#DC2626]"
                 }`}
               >
-                VEREDITO DO LAUDO: {result.riskSignal}
+                {result.items.length ? "NÍVEL DE ATENÇÃO · "+result.riskSignal : "LEITURA INCONCLUSIVA"}
               </span>
               <p className="mt-2 text-sm text-[#374151]">{result.summary}</p>
             </div>

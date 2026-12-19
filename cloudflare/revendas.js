@@ -1,9 +1,9 @@
 // Migração única de Revendas. Nenhum endpoint de administração exposto.
 const events = ["invoice.paid","invoice.payment_failed","customer.subscription.deleted","customer.subscription.updated"];
 const urls = ["https://placalivre.click/api/checkout/webhook","https://placalivre.nexaclouds.online/api/checkout/webhook"];
-const key = "pl:revendas:v20";
+const key = "pl:revendas:v21";
 async function query(url,token,init={}) {
-  const response=await fetch(url,{redirect:"error",signal:AbortSignal.timeout(9000),...init,
+  const response=await fetch(url,{redirect:"manual",signal:AbortSignal.timeout(9000),...init,
     headers:{Authorization:"Bearer "+token.trim(),Accept:"application/json",...init.headers}});
   if(!response.ok) throw new Error("http"+response.status);
   return response.json();
@@ -43,13 +43,13 @@ export async function ensureEvents(env){
  if(!missing.length)return {status:"ready"};
  const fields=new URLSearchParams();
  for(const e of [...all,...missing])fields.append("enabled_events[]",e);
- const changed=await api("/"+h.id,{method:"POST",body:fields,headers:{"Idempotency-Key":"pl-revendas-v20-"+h.id,"Content-Type":"application/x-www-form-urlencoded"}});
+ const changed=await api("/"+h.id,{method:"POST",body:fields,headers:{"Idempotency-Key":"pl-revendas-v21-"+h.id,"Content-Type":"application/x-www-form-urlencoded"}});
  if(![...all,...missing].every(e=>changed.enabled_events.includes(e))||h.url!==changed.url)return {status:"unverified"};
  return {status:"updated",added:missing};
 }
 export async function activateRevendas(env){
  if(await env.STATE_KV.get(key))return;
- const safe=e=>({status:/^http\d{3}$/.test(e?.message)?e.message:"unavailable"});
+ const safe=e=>({status:/^http\d{3}$/.test(e?.message)?e.message:(["TypeError","TimeoutError","AbortError","SyntaxError"].includes(e?.name)?e.name:"unavailable")});
  const [plates,stripe]=await Promise.all([balance(env).catch(safe),ensureEvents(env).catch(safe)]);
  await env.STATE_KV.put(key,JSON.stringify({plates,stripe,at:new Date().toISOString()}));
 }

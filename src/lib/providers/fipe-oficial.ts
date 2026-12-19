@@ -190,12 +190,12 @@ export async function fipePrice(
   yearCode: string,
   refCode?: number
 ): Promise<FipeOfficialPrice> {
-  const ref = refCode ?? (await currentRef());
+  const ref = refCode ?? "current";
   return cached(`price:${tipo}:${brand}:${model}:${yearCode}:${ref}`, async () => {
     const { year, fuel } = splitYear(yearCode);
     try {
       const d = await fipePost<FipeValorRaw>("ConsultarValorComTodosParametros", {
-        codigoTabelaReferencia: ref,
+        codigoTabelaReferencia: refCode ?? await currentRef(),
         codigoTipoVeiculo: TIPO_CODE[tipo],
         codigoMarca: brand,
         codigoModelo: model,
@@ -205,7 +205,9 @@ export async function fipePrice(
         modeloCodigoExterno: "",
         tipoConsulta: "tradicional",
       });
-      return fromRaw(d);
+      const price = fromRaw(d);
+      if (!price.fipeCode || !price.valueBrl || !price.referenceMonth) throw Error('Preço FIPE ausente');
+      return price;
     } catch (err) {
       if (refCode) throw err; // histórico: só a fonte oficial
       const d = await parallelumGet<{
@@ -219,6 +221,7 @@ export async function fipePrice(
       }>(
         `/${PARALLELUM_TIPO[tipo]}/brands/${encodeURIComponent(brand)}/models/${encodeURIComponent(model)}/years/${encodeURIComponent(yearCode)}`
       );
+      if (!d.codeFipe || !d.referenceMonth || !d.price || !parseBrl(d.price) || Number(d.modelYear)!==year) throw Error("Cotação FIPE incompleta");
       return {
         fipeCode: d.codeFipe,
         brand: d.brand,
@@ -284,4 +287,21 @@ export function realVariationPct(history: FipeHistoryPoint[]): number | undefine
   const last = history[history.length - 1].valueBrl;
   if (!first) return undefined;
   return Number((((last - first) / first) * 100).toFixed(1));
+}
+
+/** Se a tabela direta não respondeu, buscar o histórico da mesma versão no espelho. */
+export async function mirrorHistory(tipo: FipeTipo, price: FipeOfficialPrice, yearCode: string) {
+  if (!/^\d{6}-\d$/.test(price.fipeCode) || !/^\d{4,5}-\d+$/.test(yearCode)) return [];
+  const path = `/${PARALLELUM_TIPO[tipo]}/${price.fipeCode}/years/${yearCode}/history`;
+  return cached("history:"+path, async () => {
+    const result = await parallelumGet<{codeFipe:string;modelYear:number;priceHistory:{price:string;month:string;reference:string}[]}>(path);
+    if(result.codeFipe !== price.fipeCode || Number(result.modelYear)!==price.yearModel) return [];
+    const points = new Map<number,FipeHistoryPoint>();
+    for (const item of result.priceHistory) {
+      const id=Number(item.reference);
+      const valueBrl=typeof item.price==="string" ? parseBrl(item.price) : 0;
+      if(Number.isInteger(id)&&id>0&&item.month&&valueBrl>0) points.set(id,{month:item.month,valueBrl});
+    }
+    return [...points.entries()].sort(([a],[b])=>a-b).slice(-12).map(([,point])=>point);
+  });
 }

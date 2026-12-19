@@ -129,7 +129,7 @@ export function FipeOficialConsulta({
       <div>
         <h2 className="font-display text-xl font-bold text-[#0D1117]">{title}</h2>
         <p className="mt-1 text-sm text-[#4B5563]">
-          Preço do mês e histórico de 12 meses direto da tabela FIPE oficial. Escolha o tipo, a marca, o modelo e o ano.
+          Preço do mês e histórico de até 12 meses, conforme os dados publicados pela FIPE. Escolha o tipo, a marca, o modelo e o ano.
         </p>
       </div>
 
@@ -179,7 +179,7 @@ export function FipeOficialConsulta({
 
       {loading === "preco" && (
         <p className="inline-flex items-center gap-2 text-sm text-[#4B5563]">
-          <SpinnerGap size={16} className="animate-spin" /> Consultando a tabela FIPE oficial (12 meses)…
+          <SpinnerGap size={16} className="animate-spin" /> Consultando a tabela FIPE…
         </p>
       )}
       {erro && <p className="rounded-lg bg-[#FEF2F2] px-3 py-2 text-sm font-medium text-[#991B1B]">{erro}</p>}
