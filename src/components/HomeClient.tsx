@@ -1,5 +1,6 @@
 "use client";
 
+import { buscas } from "@/data/busca";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -105,6 +106,7 @@ export function HomeClient({
             <p className="max-w-xl text-base leading-relaxed text-slate-600">
               Confira se marca, modelo e ano batem com o anúncio. Compare a versão na Tabela FIPE e veja o que verificar antes de fechar a compra.
             </p>
+            <nav aria-label="Consultar por veículo" className="flex flex-wrap gap-2">{buscas.map(b=><Link key={b.slug} href={"/consultar/"+b.slug} className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-100">{b.nome}</Link>)}</nav>
             <Link href="/blog" className="inline-block text-sm font-bold text-emerald-700 underline">Guia de compra de veículos usados</Link>
 
             <MercosulPlateInput

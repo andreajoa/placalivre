@@ -1,6 +1,7 @@
 {
   "name": "placalivre",
   "main": "worker.js",
+  "build": {"command":"cd .. && APP_URL=https://placalivre.click node_modules/.bin/tsx scripts/edge-search.ts"},
   "compatibility_date": "2026-12-01",
   "routes": [
     { "pattern": "placalivre.click", "custom_domain": true },

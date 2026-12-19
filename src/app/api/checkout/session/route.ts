@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
 
     // Trava anti-laudo inventado: não vende o que a base oficial não consegue entregar agora.
     const tier = tierForProduct(parsed.data.productCode);
-    if (tier && (missingSourcesForTier(tier).length || !(await hasPlateBalance()))) {
+    if (!tier || parsed.data.orderBump || missingSourcesForTier(tier).length || !(await hasPlateBalance())) {
       return NextResponse.json(
         {
           error:
@@ -40,7 +40,8 @@ export async function POST(req: NextRequest) {
     }
 
     const user = await getSessionUser();
-    if (user?.role === "ADMIN") {
+    if (!user) return NextResponse.json({error:"Entre na sua conta para receber o crédito antes de pagar."},{status:401});
+    if (user.role === "ADMIN") {
       return NextResponse.json({ error: "Acesso gratuito de administrador. Consulte a placa em /dashboard." }, { status: 403 });
     }
     const geo = extractGeoAndClient(req);

@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     default: "Consultar placa de veículo grátis e Tabela FIPE | PlacaLivre",
     template: "%s · PlacaLivre",
   },
-  description: "Consulte a placa de um carro usado e confira a Tabela FIPE por modelo, ano e versão. Compare o preço do anúncio com o histórico mensal.",
+  description: "Consulte a placa de carro, moto ou caminhão e confira a Tabela FIPE por modelo, ano e versão. Compare o preço do anúncio com o histórico mensal.",
   alternates: {
     canonical: appUrl,
   },
@@ -48,6 +48,7 @@ export const metadata: Metadata = {
   },
   manifest: "/manifest.json",
   openGraph: {
+    url: appUrl, images:["/images/hero-carro-3d.jpg"],
     title: "Consultar placa grátis e preço na Tabela FIPE | PlacaLivre",
     description: "Confira dados do carro usado, compare versões e consulte o preço de referência por ano-modelo.",
     type: "website",

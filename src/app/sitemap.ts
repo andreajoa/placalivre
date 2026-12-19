@@ -1,3 +1,4 @@
+import { buscas } from "@/data/busca";
 import type { MetadataRoute } from "next";
 import { posts } from "@/data/blog";
 import { BRAZIL_IPVA_RULES } from "@/data/brazil-ipva";
@@ -49,5 +50,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.78,
   }));
 
-  return [...coreRoutes, {url:base+"/blog"}, ...posts.map(p=>({url:base+"/blog/"+p.slug,lastModified:new Date("2026-12-18")})), ...guideRoutes, ...modelRoutes, ...modelYearRoutes, ...ipvaRoutes];
+  return [...coreRoutes, ...buscas.map(b=>({url:base+"/consultar/"+b.slug})), {url:base+"/blog"}, ...posts.map(p=>({url:base+"/blog/"+p.slug,lastModified:new Date("2026-12-18")})), ...guideRoutes, ...modelRoutes, ...modelYearRoutes, ...ipvaRoutes];
 }

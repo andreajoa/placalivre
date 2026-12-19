@@ -16,7 +16,7 @@ interface QuickPlateCtaProps {
 
 export function QuickPlateCta({
   heading = "Puxe a placa grátis agora e descubra antes de pagar sinal",
-  subtitle = "Receba FIPE, problemas crônicos, consumo INMETRO, IPVA nos 27 estados e destrave Leilão/Sinistro/Renajud quando precisar.",
+  subtitle = "Confira os dados disponíveis e compare com o anúncio. Confirme eventuais restrições nos canais oficiais.",
   contextLabel = "CTA SEO Guia",
   defaultUf,
 }: QuickPlateCtaProps) {
@@ -82,7 +82,7 @@ export function QuickPlateCta({
               onChange={(e) => setPlate(e.target.value.toUpperCase())}
               placeholder="ABC1D23"
               aria-label="Digite a placa do veículo"
-              className="font-plate flex-1 rounded-lg border-2 border-white/20 bg-white px-4 py-3 text-lg font-extrabold uppercase tracking-widest text-[#0D1117] placeholder:text-[#9CA3AF] focus:border-[#10B981] focus:outline-none"
+              className="font-plate min-w-0 flex-1 rounded-lg border-2 border-white/20 bg-white px-4 py-3 text-lg font-extrabold uppercase tracking-widest text-[#0D1117] placeholder:text-[#9CA3AF] focus:border-[#10B981] focus:outline-none"
             />
             <button
               type="submit"

@@ -36,11 +36,13 @@ async function getJson<T>(url: string): Promise<T> {
 
 export function FipeOficialConsulta({
   title = "Tabela FIPE oficial",
+  tipoInicial = "carros",
   marcaInicial,
   modeloInicial,
   anoInicial,
 }: {
   title?: string;
+  tipoInicial?: Tipo;
   /** Nome da marca para já vir selecionada (ex.: "Chevrolet"). */
   marcaInicial?: string;
   /** Texto para filtrar a lista de modelos (ex.: "Onix"). */
@@ -48,7 +50,7 @@ export function FipeOficialConsulta({
   /** Ano-modelo para destacar na lista de anos. */
   anoInicial?: number;
 }) {
-  const [tipo, setTipo] = useState<Tipo>("carros");
+  const [tipo, setTipo] = useState<Tipo>(tipoInicial);
   const [marcas, setMarcas] = useState<Opt[]>([]);
   const [modelos, setModelos] = useState<Opt[]>([]);
   const [anos, setAnos] = useState<Opt[]>([]);

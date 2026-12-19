@@ -42,7 +42,6 @@ function ConsultarInner() {
   const abaParam = searchParams.get("aba");
   const initialTab = ((abaParam === "fipe" ? "modelo" : abaParam) as TabId) || "placa";
   const initialPlate = searchParams.get("placa") || "";
-  const checkoutOrderId = searchParams.get("orderId") || "";
   const checkoutStatus = searchParams.get("checkout") || "";
 
   const [tab, setTab] = useState<TabId>(initialTab);
@@ -51,7 +50,7 @@ function ConsultarInner() {
   const [askingKm, setAskingKm] = useState("");
   const [tier, setTier] = useState<
     "FREE_XRAY" | "BIN_ONLY" | "GRAVAME_ONLY" | "AUCTION_ONLY" | "ESSENTIAL" | "COMPLETE"
-  >("FREE_XRAY");
+  >(checkoutStatus==="success"?"BIN_ONLY":"FREE_XRAY");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [needsPaymentCode, setNeedsPaymentCode] = useState<string | null>(null);
@@ -85,7 +84,6 @@ function ConsultarInner() {
       | "AUCTION_ONLY"
       | "ESSENTIAL"
       | "COMPLETE" = tier,
-    orderIdOverride?: string
   ) {
     setLoading(true);
     setError(null);
@@ -107,7 +105,6 @@ function ConsultarInner() {
           tier: targetTier,
           askingPriceBrl: askingPrice ? Number(askingPrice.replace(/\D/g, "")) : undefined,
           askingKm: askingKm ? Number(askingKm.replace(/\D/g, "")) : undefined,
-          orderId: orderIdOverride || checkoutOrderId || undefined,
         }),
       });
       const data = (await res.json()) as {
@@ -145,14 +142,6 @@ function ConsultarInner() {
       setLoading(false);
     }
   }
-
-  // Dispara automaticamente o Dossiê Completo ao retornar da Stripe!
-  useEffect(() => {
-    if (checkoutStatus === "success" && checkoutOrderId && initialPlate) {
-      void runConsultation(initialPlate, "COMPLETE", checkoutOrderId);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [checkoutStatus, checkoutOrderId, initialPlate]);
 
   async function handleAnalyzeAd(e: React.FormEvent) {
     e.preventDefault();
@@ -259,6 +248,7 @@ function ConsultarInner() {
           .
         </div>
       )}
+      {checkoutStatus==="success" && <p className="rounded-xl bg-emerald-50 p-4">Aguarde a confirmação do pagamento em Minha conta. Confira a placa e o nível da consulta antes de usar o crédito.</p>}
       {tab === "placa" && (
         <div className="space-y-6 rounded-xl border border-[#E2E6EA] bg-white p-6">
           <MercosulPlateInput

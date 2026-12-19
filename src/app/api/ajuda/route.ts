@@ -40,7 +40,7 @@ export async function POST(req:NextRequest){
     if(link.url==="/planos")return "A FIPE é gratuita. "+(plans.length?"Consultas disponíveis em Planos: "+plans.map(([name,price,period])=>name+" por "+price+(period==="month"?"/mês":period==="year"?"/ano":"")).join(", ")+".":"As consultas pagas estão indisponíveis.")+" Confira a cobertura antes da compra.";
     if(link.url.startsWith("/carro/"))return "Abra "+link.title+" e escolha a versão e o combustível. Compare o preço do anúncio com o mês de referência da FIPE.";
     if(link.url.startsWith("/ipva/"))return "Selecione o estado do veículo e confira as informações no portal oficial indicado na página.";
-    if(link.url.startsWith("/blog/"))return sources.find(s=>s.startsWith(link.title+" — "))?.slice(link.title.length+3) || "Leia o artigo indicado abaixo.";
+    if(link.url.startsWith("/blog/")||link.url.startsWith("/consultar/"))return sources.find(s=>s.startsWith(link.title+" — "))?.slice(link.title.length+3) || "Leia o artigo indicado abaixo.";
     if(page)return "Abra "+page[1]+". "+page[2]+(link.url==="/consultar"&&!available?" A consulta por placa está indisponível no momento.":"");
     return "Acesse o guia “"+link.title+"” para conferir as orientações antes da compra.";
   });
