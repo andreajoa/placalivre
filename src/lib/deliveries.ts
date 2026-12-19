@@ -68,7 +68,8 @@ export async function processJob(id:string){
   let layers:ReturnType<typeof readResults>={medium:undefined,short:undefined};
   if(itemsFor(j.tier).length){
    if(!j.search_id){
-    const quoted=price(j.tier,await catalog());
+    let quoted:number;
+    try{quoted=price(j.tier,await catalog())}catch{await save({state:"aguardando_catalogo"},true,45000);return}
     await save({state:"enviando"});
     try{
      const d=await start(j.plate,j.tier);
@@ -78,7 +79,8 @@ export async function processJob(id:string){
      await save({state:err instanceof InsufficientFunds?"saldo_credpro":"revisao"},true);return;
     }
    }
-   const d=await poll(j.search_id,j.plate);
+   let d:Awaited<ReturnType<typeof poll>>;
+   try{d=await poll(j.search_id,j.plate)}catch{await save({state:"aguardando_resultado"},true,45000);return}
    if(d.status==="processando"){await save({state:"processando"},true);return}
    await save({provider_cost:cents(d.valor_cobrado)});
    try{layers=readResults(j.plate,j.tier,d.resultados)}

@@ -145,7 +145,15 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         run: |
           if [ "${{ steps.publicar.outputs.aguardar }}" = "true" ]; then
-            sleep 930
+            # A publicação autenticada do Worker pode terminar antes do reinício por inatividade.
+            for i in $(seq 1 65); do
+              if curl -fsS --max-time 12 https://placalivre.click/api/vehicle/disponibilidade | jq -e '.entregaAutomatica == true and .camadas.COMPLETE == true' >/dev/null; then
+                echo "Worker com fila de entrega confirmado"
+                break
+              fi
+              sleep 15
+            done
+            curl -fsS --max-time 25 https://placalivre.click/api/vehicle/disponibilidade | jq -e '.entregaAutomatica == true and .camadas.COMPLETE == true' >/dev/null
           fi
           for i in 1 2 3 4; do
             if curl -fsSL --max-time 50 https://placalivre.click/ -o "$RUNNER_TEMP/home.html" &&

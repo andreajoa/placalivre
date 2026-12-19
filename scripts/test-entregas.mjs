@@ -4,7 +4,7 @@ import {strict as assert} from "node:assert";
 import {delivery} from "../cloudflare/entregas.js";
 const db=new DatabaseSync(":memory:");
 db.exec(readFileSync("cloudflare/entregas.sql","utf8"));
-const d1={prepare(sql){return {bind(...args){const stmt=db.prepare(sql);return {
+const d1={prepare(sql){return {all:()=>({results:db.prepare(sql).all()}),bind(...args){const stmt=db.prepare(sql);return {
  first:()=>stmt.get(...args),run:()=>({meta:stmt.run(...args)}),all:()=>({results:stmt.all(...args)})}}}},batch:qs=>qs.map(q=>q.run())};
 const cmd=(action,b={},now=1000)=>delivery(d1,{action,user:"u",id:"o",plate:"ABC1D23",tier:"BIN_ONLY",...b},now);
 await cmd("grant",{tiers:["BIN_ONLY","ESSENTIAL"],sale:{product:"COMBO",received:1200,fee:50,commission:0}});

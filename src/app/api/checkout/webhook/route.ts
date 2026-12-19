@@ -41,10 +41,12 @@ export async function POST(req: NextRequest) {
         let paymentMethod:"pix"|"card"=session.payment_method_types?.length===1&&session.payment_method_types[0]==="pix"?"pix":"card";
         const pi=typeof session.payment_intent==="string"?session.payment_intent:session.payment_intent?.id;
         if(pi){
+          try{
           const intent=await stripe.paymentIntents.retrieve(pi,{expand:["latest_charge.balance_transaction"]});
           const charge=intent.latest_charge;
           if(charge && typeof charge!=="string" && charge.payment_method_details?.type==="pix")paymentMethod="pix";
           if(charge && typeof charge!=="string" && typeof charge.balance_transaction==="object" && charge.balance_transaction?.currency==="brl")actualFee=charge.balance_transaction.fee/100;
+          }catch{console.warn("Tarifa em conciliação. Prosseguindo com a entrega paga.")}
         }
         await fulfillPaidOrder({
           orderId: session.metadata?.orderId,
