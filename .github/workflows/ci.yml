@@ -20,6 +20,7 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: node scripts/test-commerce.mjs
+      - run: node scripts/test-indice.mjs
       - run: node scripts/test-revendas.mjs
       - run: npm run build
       - name: Preparar Worker na nuvem

@@ -60,6 +60,10 @@ export function Services({admin=false}:{admin?:boolean}){
  {s.owner||s.credits?.some(c=>c.product==="analise"&&c.units>0)?<><textarea className="block w-full rounded-lg border p-4" aria-label="Anúncio sem dados pessoais" rows={5} maxLength={3500} value={text} onChange={e=>edit(e.target.value)}/><button className={button} disabled={busy||text.trim().length<50} onClick={()=>run({action:"analise",text})}>{s.owner?"Analisar como administrador":"Analisar com 1 crédito"}</button></>:<Link className="underline" href="/consultar?aba=anuncio">Usar a leitura básica gratuita</Link>}</div>
  {answer&&<div role="status" className="whitespace-pre-wrap rounded-xl border bg-white p-6">{answer}</div>}
  <details className="rounded-xl border bg-white p-6"><summary className="cursor-pointer font-bold">API para empresas · documentação e token</summary>
+ <div className="my-4 space-y-2 text-sm">
+ <p><a className="font-bold text-emerald-800 underline" href="/api/v1/cobertura">GET /api/v1/cobertura</a> · Índice de leilões e faixas de ofertas sem cobrança ou token. Consulte sem parâmetros. Os valores estão em centavos e o resultado pode ficar em cache por 15 minutos.</p>
+ <p><code>GET /api/v1/saldo</code> · Use o mesmo cabeçalho de autorização do exemplo abaixo para ver <code>comparacoesDisponiveis</code> sem consumir créditos.</p>
+ </div>
  <p className="my-4">Compare o custo total com a referência informada pela sua empresa. A API não fornece dados de placa ou FIPE. Use valores inteiros em centavos. Um resultado negativo indica custo abaixo da referência.</p>
  <pre className="overflow-auto rounded-xl bg-slate-950 p-4 text-sm text-white">{'POST https://placalivre.click/api/v1/comparar\nAuthorization: Bearer SEU_TOKEN\nContent-Type: application/json\n\n{"precoCentavos":4750000,"referenciaCentavos":5000000,"reparosCentavos":200000}\n\nResposta de exemplo\n{"totalCentavos":4950000,"diferencaCentavos":-50000,"diferencaPercentual":-1}'}</pre>
  {s.logged&&<button disabled={busy} className={button} onClick={()=>{if(confirm("Substituir o token atual? Guarde o novo token em local seguro."))void run({action:"key"})}}>Gerar novo token</button>}

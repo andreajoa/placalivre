@@ -1,3 +1,4 @@
+import {cobertura,verificarBase} from "./indice.js";
 import {commerce} from "./commerce.js";
 import search from "./search.generated.json";
 import { DurableObject } from "cloudflare:workers";
@@ -185,7 +186,7 @@ export class PlacaLivreContainer extends DurableObject {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
     if ((["placalivre.nexaclouds.online", "www.placalivre.click"].includes(url.hostname) || url.protocol === "http:")
@@ -202,9 +203,32 @@ export default {
         "Cache-Control":"public, max-age=300", "X-Content-Type-Options":"nosniff"
       }});
     }
+    if(url.pathname==="/api/v1/cobertura"){
+      if(request.method!=="GET")return new Response(null,{status:405,headers:{Allow:"GET"}});
+      if(url.search)return Response.json({error:"A cobertura é geral. Não envie placas ou outros parâmetros."},{status:400});
+      const chave=new Request("https://placalivre.click/api/v1/cobertura");
+      const cache=caches.default;
+      try {
+        const anterior=await cache.match(chave);
+        if(anterior)return anterior;
+      } catch {}
+      try {
+        const res=Response.json(await cobertura(env.SALES),{headers:{
+          "Cache-Control":"public, max-age=900","X-Content-Type-Options":"nosniff"
+        }});
+        ctx.waitUntil(cache.put(chave,res.clone()).catch(()=>{}));
+        return res;
+      } catch {
+        return Response.json({error:"Índice temporariamente indisponível."},{status:503,headers:{"Cache-Control":"no-store"}});
+      }
+    }
     if(url.pathname==="/_internal/commerce"){
       if(request.method!=="POST"||!env.INTERNAL_STATE_SECRET||request.headers.get("x-internal-secret")!==env.INTERNAL_STATE_SECRET)return new Response(null,{status:404});
       const body=await request.json();
+      if(body.action==="verificar-base"){
+        const base=await verificarBase(env.SALES,body.mercosul,body.antiga);
+        return Response.json({base},{headers:{"Cache-Control":"no-store"}});
+      }
       if(body.action==="revendas-check-v21"){
         const key="pl:revendas:v21";
         const done=Boolean(await env.STATE_KV.get(key));
@@ -248,7 +272,7 @@ export default {
     }
 
     const forwarded = new Request(request, { headers });
-    const id = env.PLACALIVRE.idFromName("placalivre-prod-v22");
+    const id = env.PLACALIVRE.idFromName("placalivre-prod-v23");
     const stub = env.PLACALIVRE.get(id);
     return stub.fetch(forwarded);
   },
