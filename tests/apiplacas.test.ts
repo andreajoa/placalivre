@@ -32,3 +32,22 @@ it.each([[0,false],[2,false],[3,true],[4977,true]])("valida o saldo de %i centav
   vi.stubGlobal("fetch", async () => Response.json({saldo_centavos, preco_consulta_centavos:3}));
   expect(await hasPlateBalance()).toBe(expected);
 });
+
+it.each([[false,"basico",0.03],[true,"completa",0.20]] as const)("separa os custos por rota (%s)",async(full,route,price)=>{
+ const request=vi.fn(async()=>Response.json({basico:{dados:{marca:"VW",modelo:"Polo"}}}));
+ vi.stubGlobal("fetch",request);
+ const res=await fetchBasicPlateFromBureau("ABC1234",full);
+ expect(res.costBrl).toBe(price);
+ expect(request).toHaveBeenCalledWith("https://wdapi2.com.br/v3/"+route+"/ABC1234",expect.anything());
+});
+it("não troca BIN por consulta básica quando a completa falha",async()=>{
+ const request=vi.fn(async()=>new Response(null,{status:503}));
+ vi.stubGlobal("fetch",request);
+ await expect(fetchBasicPlateFromBureau("ABC1234",true)).rejects.toThrow(VehicleSourceUnavailableError);
+ expect(request).toHaveBeenCalledTimes(1);
+});
+it("não vende pacote de 50 com saldo para uma única consulta",async()=>{
+ vi.stubGlobal("fetch",async()=>Response.json({saldo_centavos:20,preco_consulta_centavos:3}));
+ expect(await hasPlateBalance(.20)).toBe(true);
+ expect(await hasPlateBalance(10)).toBe(false);
+});
