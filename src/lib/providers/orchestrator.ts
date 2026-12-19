@@ -146,7 +146,9 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
     const canReuseMedium =
       cacheEval.mediumFresh &&
       cached?.mediumData &&
-      (!needsAuctionAndSinistro || cached.mediumData.auction !== undefined) &&
+      (showcase || (cached.mediumData.validated && (cacheEval.mediumAgeDays ?? Infinity) <= settings.cacheTtl.mediumTtlDays &&
+        (!needsAuctionAndSinistro || (typeof cached.mediumData.auction?.hasAuction==="boolean" &&
+          typeof cached.mediumData.sinistro?.hasSinistro==="boolean")))) &&
       (showcase || !(isDemoSource(cached.mediumSource) || isDemoSource(cached.mediumData.source)));
 
     if (canReuseMedium && cached?.mediumData) {
@@ -192,10 +194,11 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
     }
   }
 
-  if (needsPaidShort) {
+  if (needsPaidShort && !demoLayersRefused.length) {
     if (
       cacheEval.shortFresh &&
       cached?.shortData &&
+      (showcase || (cached.shortData.validated && (input.tier!=="COMPLETE" || typeof cached.shortData.debts?.totalDebtsBrl==="number"))) &&
       (showcase || !(isDemoSource(cached.shortSource) || isDemoSource(cached.shortData.source)))
     ) {
       short = cached.shortData;
@@ -212,7 +215,7 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
         success: true,
       });
     } else {
-      const res = await fetchShortBureauData(plate).catch((err) => {
+      const res = await fetchShortBureauData(plate,input.tier==="COMPLETE").catch((err) => {
         if (err instanceof PaidDataUnavailableError) return null;
         throw err;
       });
@@ -241,7 +244,7 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
   // Atualiza saldo estimado de birô caso tenha havido chamada real paga
   if (apiCostBrl > 0 && !isDemoBureau) {
     const bureaus = await store.listBureaus();
-    const targetCode = mediumSource === "ANYCAR" ? "ANYCAR" : "DIRECT_DATA";
+    const targetCode = mediumSource==="GETBYTE" || shortSource==="GETBYTE" ? "GETBYTE" : mediumSource === "ANYCAR" ? "ANYCAR" : "DIRECT_DATA";
     const acct = bureaus.find((b) => b.code === targetCode);
     if (acct) {
       await store.updateBureau(acct.code, {
@@ -254,7 +257,10 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
   }
 
   // 3) PERSISTE NO CACHE DE 3 CAMADAS (para nunca pagar 2x pela mesma placa!)
-  const permanentFlags = extractPermanentFlags(cached?.permanentFlags, medium, short);
+  // Os resultados da getByte pertencem à consulta. Não formar uma base paralela.
+  const cacheMedium = medium?.source==="GETBYTE_REAL" ? undefined : medium;
+  const cacheShort = short?.source==="GETBYTE_REAL" ? undefined : short;
+  const permanentFlags = extractPermanentFlags(cached?.permanentFlags, cacheMedium, cacheShort);
   await store.upsertVehicleCache({
     plate,
     plateMercosul,
@@ -274,12 +280,12 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
     basicData: basic,
     basicFetchedAt,
     permanentFlags,
-    mediumData: medium || null,
-    mediumFetchedAt,
-    mediumSource,
-    shortData: short || null,
-    shortFetchedAt,
-    shortSource,
+    mediumData: cacheMedium || null,
+    mediumFetchedAt:cacheMedium?mediumFetchedAt:null,
+    mediumSource:cacheMedium?mediumSource:null,
+    shortData: cacheShort || null,
+    shortFetchedAt:cacheShort?shortFetchedAt:null,
+    shortSource:cacheShort?shortSource:null,
     hitCount: (cached?.hitCount || 0) + (cachedLayersUsed.length > 0 ? 1 : 0),
     totalSavedBrl: Number(((cached?.totalSavedBrl || 0) + cacheSavedBrl).toFixed(2)),
   });
@@ -289,11 +295,11 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
     await ingestRealPlateToOwnApi({
       plate,
       basic,
-      medium: medium && !isDemoSource(medium.source) ? medium : undefined,
-      short: short && !isDemoSource(short.source) ? short : undefined,
+      medium: cacheMedium && !isDemoSource(cacheMedium.source) ? cacheMedium : undefined,
+      short: cacheShort && !isDemoSource(cacheShort.source) ? cacheShort : undefined,
       basicProvider: basic.source,
-      mediumProvider: mediumSource || undefined,
-      shortProvider: shortSource || undefined,
+      mediumProvider: cacheMedium && mediumSource || undefined,
+      shortProvider: cacheShort && shortSource || undefined,
       km: input.askingKm,
       adPriceBrl: input.askingPriceBrl,
       kmSource: input.askingKm ? "ANUNCIO_PLACALIVRE" : undefined,
@@ -329,7 +335,8 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
   const showIdentifiers = showcase || input.tier === "BIN_ONLY" || input.tier === "COMPLETE";
   const visibleBasic = showIdentifiers ? basic : { ...basic, vin: undefined, engineNumber: undefined };
   const verdict = await generateHumanVerdict({
-    coberturaParcial: input.tier !== "COMPLETE" || isDemoBureau,
+    coberturaParcial: input.tier !== "COMPLETE" || isDemoBureau || typeof visibleShort?.theft.activeAlert!=="boolean" ||
+      typeof visibleShort?.debts.totalDebtsBrl!=="number" || typeof visibleShort?.debts.licensingOk!=="boolean",
     basic: visibleBasic,
     askingPriceBrl: input.askingPriceBrl,
     askingKm: input.askingKm,

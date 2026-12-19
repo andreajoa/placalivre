@@ -56,6 +56,7 @@ export interface BasicVehicleData {
 }
 
 export interface MediumBureauData {
+  validated?: boolean;
   gravame: {
     status: "LIVRE" | "ATIVO" | "BAIXADO";
     institution?: string;
@@ -63,8 +64,8 @@ export interface MediumBureauData {
     plainNote: string;
   };
   auction: {
-    hasAuction: boolean;
-    riskScore: number; // 0 = limpo, 100 = critico
+    hasAuction: boolean | null;
+    riskScore: number | null; // 0 = limpo, 100 = critico
     category?: "FINANCEIRO" | "SEGURADORA" | "FROTA" | "JUDICIAL";
     auctioneer?: string;
     lotNumber?: string;
@@ -74,7 +75,7 @@ export interface MediumBureauData {
     plainNote: string;
   };
   sinistro: {
-    hasSinistro: boolean;
+    hasSinistro: boolean | null;
     severity?: "PEQUENA_MONTA" | "MEDIA_MONTA" | "GRANDE_MONTA" | "INDICIO";
     date?: string;
     description?: string;
@@ -103,8 +104,9 @@ export interface MediumBureauData {
 }
 
 export interface ShortBureauData {
+  validated?: boolean;
   theft: {
-    activeAlert: boolean;
+    activeAlert: boolean | null;
     historicalAlert: boolean;
     plainNote: string;
   };
@@ -116,16 +118,18 @@ export interface ShortBureauData {
     plainNote: string;
   };
   adminRestrictions: {
-    hasRestriction: boolean;
+    hasRestriction: boolean | null;
     items: string[];
     plainNote: string;
   };
   debts: {
-    totalDebtsBrl: number;
-    ipvaPendingBrl: number;
-    finesBrl: number;
-    finesCount: number;
-    licensingOk: boolean;
+    totalDebtsBrl: number | null;
+    ipvaPendingBrl: number | null;
+    licensingDebtBrl?: number;
+    otherDebtsBrl?: number;
+    finesBrl: number | null;
+    finesCount: number | null;
+    licensingOk: boolean | null;
     items: Array<{
       type: string;
       description: string;

@@ -30,7 +30,7 @@ export default function CrlvDebitosPage() {
   async function handleQuickPlate(e: React.FormEvent) {
     e.preventDefault();
     const clean = normalizePlate(plate);
-    if (!isValidPlate(clean)) {
+    if (!/^[A-Z]{3}-?[0-9][A-Z0-9][0-9]{2}$/.test(plate.trim()) || !isValidPlate(clean)) {
       setError("Digite uma placa válida (ex.: BRA2E19 ou ABC1234).");
       return;
     }
@@ -101,29 +101,9 @@ export default function CrlvDebitosPage() {
             </select>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 text-center">
-            <div className="rounded-lg bg-[#F6F7F8] p-3">
-              <div className="text-[11px] text-[#6B7280]">IPVA Carro ({stateRule.uf})</div>
-              <div className="mt-1 font-mono text-xl font-extrabold text-[#0D1117]">
-                {stateRule.carRatePct}%
-              </div>
-            </div>
-            <div className="rounded-lg bg-[#F6F7F8] p-3">
-              <div className="text-[11px] text-[#6B7280]">IPVA Moto ({stateRule.uf})</div>
-              <div className="mt-1 font-mono text-xl font-extrabold text-[#0D1117]">
-                {stateRule.motoRatePct}%
-              </div>
-            </div>
-            <div className="rounded-lg bg-[#F6F7F8] p-3">
-              <div className="text-[11px] text-[#6B7280]">Isenção por idade</div>
-              <div className="mt-1 font-mono text-xl font-extrabold text-[#059669]">
-                {stateRule.exemptionAgeYears} anos
-              </div>
-            </div>
-          </div>
-
-          <p className="rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-xs text-[#065F46]">
-            <strong>Regra em {stateRule.name}:</strong> {stateRule.exemptionNote}
+          <p className="rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-4 py-3 text-sm text-[#065F46]">
+            Para conferir o saldo de IPVA em {stateRule.name}, acesse a Secretaria da Fazenda.
+            Para multas e licenciamento, acesse o Detran. Informe os dados do veículo somente no portal oficial.
           </p>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -160,23 +140,23 @@ export default function CrlvDebitosPage() {
               rel="noreferrer"
               className="inline-flex items-center justify-between rounded-lg border border-[#D1D5DB] bg-[#F6F7F8] px-4 py-3 text-xs font-bold text-[#0D1117] transition hover:border-[#059669]"
             >
-              <span>Desconto de 40% em Multas (SNE)</span>
+              <span>Ver condições do desconto em multas (SNE)</span>
               <ArrowSquareOut size={16} weight="bold" />
             </a>
           </div>
         </div>
 
-        {/* Caixa rápida: Puxar Raio-X + IPVA estimado pela Placa */}
+        {/* Caixa rápida: Consulta cadastral separada dos débitos */}
         <div className="flex flex-col justify-between rounded-xl border-2 border-[#0D1117] bg-[#0D1117] p-6 text-white lg:col-span-5">
           <div className="space-y-3">
             <span className="inline-block rounded bg-[#059669]/20 px-2.5 py-0.5 font-mono text-[11px] font-bold uppercase text-[#34D399]">
               ESTÁ COMPRANDO ESSE CARRO?
             </span>
             <h2 className="font-display text-2xl font-bold">
-              Puxe a placa grátis antes de pagar débitos ou dar sinal
+              Confira o cadastro do veículo pela placa
             </h2>
             <p className="text-xs leading-relaxed text-[#D1D5DB]">
-              O Detran gratuito NÃO mostra leilão de banco, histórico de KM voltada nem problemas crônicos. Digite a placa para ver o Raio-X + cálculo exato de IPVA em {stateRule.name} ({stateRule.uf}) agora.
+              A consulta básica mostra dados de identificação. Ela não verifica o saldo de IPVA, multas ou a emissão do CRLV.
             </p>
           </div>
 
@@ -197,12 +177,12 @@ export default function CrlvDebitosPage() {
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#059669] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#047857] disabled:opacity-60"
             >
               {loading ? <SpinnerGap size={18} className="animate-spin" /> : <ArrowRight size={18} weight="bold" />}
-              Puxar Raio-X + IPVA {stateRule.uf} Grátis
+              Consultar cadastro grátis
             </button>
             <div className="flex items-center justify-between pt-1 text-[11px] text-[#9CA3AF]">
-              <span>Quer puxar débitos + multas só pela placa?</span>
-              <Link href="/planos" className="font-bold text-[#34D399] hover:underline">
-                Ver Dossiê Completo →
+              <span>Quer conferir o histórico de leilão?</span>
+              <Link href="/leiloes#editais" className="font-bold text-[#34D399] hover:underline">
+                Conferir editais →
               </Link>
             </div>
           </form>
@@ -217,7 +197,7 @@ export default function CrlvDebitosPage() {
         <div className="flex items-center gap-2">
           <DeviceMobile size={22} weight="bold" className="text-[#059669]" />
           <h2 className="font-display text-2xl font-bold text-[#0D1117]">
-            Como baixar o CRLV Digital (CRLV-e) oficial grátis em 2 minutos
+            Como acessar o CRLV Digital (CRLV-e)
           </h2>
         </div>
 

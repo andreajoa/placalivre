@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Débitos do Veículo e Emissão do CRLV Digital Grátis · PlacaLivre",
     description:
-      "Atalho direto para os 27 Detrans, SEFAZ, SNE (40% de desconto em multas) e emissão gratuita do CRLV-e.",
+      "Atalho direto para os 27 Detrans, SEFAZ, SNE e emissão gratuita do CRLV-e.",
     type: "website",
     locale: "pt_BR",
   },

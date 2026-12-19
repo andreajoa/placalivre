@@ -1,10 +1,10 @@
 import {toMercosulPlate} from "./plate";
 
-export type Anexo = {nome:string;url:string;referencias:number};
-export type CoberturaPRF = {paresDistintos:number;anexos:Anexo[]};
+export type Anexo = {nome:string;url:string;referencias:number;ata?:{url:string;vendidosEPagos:number}};
+export type CoberturaPRF = {registrosVendidosEPagos?:number;paresDistintos:number;anexos:Anexo[]};
 export type ResultadoPRF = {
   situacao:"MENCIONADO_EM_EDITAL"|"INCONCLUSIVO";
-  mencoes:Array<{nome:string;url:string;pagina:number}>;
+  mencoes:Array<{nome:string;url:string;pagina:number;observacaoNoEdital?:string;venda?:{situacao:"VENDIDO_E_PAGO";url:string;pagina:number}}>;
   anexosConsultados:number;
 };
 

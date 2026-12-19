@@ -396,7 +396,7 @@ export function buildDeterministicVerdict(input: {
     score = Math.min(score, 28);
     discountPct = Math.max(discountPct, 28);
     topRisks.push({
-      title: `Sinistro registrado (${input.medium.sinistro.severity || "Seguradora"})`,
+      title: `Indício de sinistro (${input.medium.sinistro.severity || "Seguradora"})`,
       severity: "VERMELHO",
       explanation: input.medium.sinistro.plainNote,
       impactBrl: Math.round(input.basic.fipeValueBrl * 0.28),
@@ -431,7 +431,7 @@ export function buildDeterministicVerdict(input: {
     );
   }
 
-  if (input.short && input.short.debts.totalDebtsBrl > 0) {
+  if (input.short && typeof input.short.debts.totalDebtsBrl==="number" && input.short.debts.totalDebtsBrl > 0) {
     score -= 8;
     topRisks.push({
       title: `Débitos e multas em aberto (R$ ${input.short.debts.totalDebtsBrl.toFixed(2).replace(".", ",")})`,

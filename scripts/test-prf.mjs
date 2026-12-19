@@ -36,3 +36,24 @@ assert.equal((await request(primeira+"a")).status,400);
 assert.equal((await request(primeira,"",{"Content-Type":"application/json"})).status,415);
 assert.equal((await servico.responder(new Request("https://placalivre.click/api/v1/editais"))).status,405);
 console.log("Editais verificados",todas.size,"pares distintos.");
+
+assert.equal(dados.fontes.length,8);
+let pagos=0;
+for (const fonte of dados.fontes) {
+  for (const chave of Object.keys(fonte.indice)) {
+    const mencao=servico.conferir(chave).mencoes.find(m=>m.url===fonte.url);
+    const pagina=fonte.ata?.pagos[chave];
+    if (pagina) {
+      pagos++;
+      assert.deepEqual(mencao.venda,{situacao:"VENDIDO_E_PAGO",url:fonte.ata.url,pagina});
+    } else assert.equal(mencao.venda,undefined);
+    assert.equal(mencao.observacaoNoEdital,fonte.notas?.[chave]);
+  }
+}
+assert.equal(pagos,servico.cobertura.registrosVendidosEPagos);
+assert.ok(pagos>=1000);
+assert.ok(!JSON.stringify(servico.cobertura).match(/[a-f0-9]{64}/));
+const invalido=structuredClone(dados);
+invalido.fontes[2].ata.pagos["0".repeat(64)]=1;
+assert.throws(()=>servicoEditais(invalido));
+console.log("Registros em ata",pagos);

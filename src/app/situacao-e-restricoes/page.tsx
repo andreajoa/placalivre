@@ -44,6 +44,15 @@ export default function Page() {
           </section>
         </div>
       </div>
+      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 text-sm leading-relaxed">
+        <h2 className="text-xl font-bold">O que cada consulta permite conferir</h2>
+        <p><strong>Gravame.</strong> Confira se há restrição financeira no cadastro. Peça à financeira o comprovante de quitação e confira a baixa no Detran.</p>
+        <p><strong>Renajud.</strong> Se houver restrição judicial, confirme com o órgão responsável quais operações estão bloqueadas.</p>
+        <p><strong>Roubo e furto.</strong> Confira a placa e os dados do veículo no Sinesp. Um registro antigo, por si só, não indica alerta ativo.</p>
+        <p><strong>Sinistro.</strong> O PlacaLivre não confirma automaticamente batidas ou perda total. Confira os documentos da seguradora e peça uma vistoria independente. Se já tiver um laudo, <Link className="font-bold text-emerald-800 underline" href="/tradutor-laudo">consulte os termos do laudo</Link>.</p>
+        <p><strong>Leilão.</strong> A busca gratuita compara placa e chassi. Quando houver pagamento confirmado, mostramos também a página da ata.</p>
+        <p><strong>Multas, IPVA e licenciamento.</strong> Confira o saldo e o exercício no portal do estado. Uma estimativa de imposto não informa o valor em aberto.</p>
+      </section>
       <Indicadores />
       <Link href="/leiloes" className="block font-bold text-emerald-800 underline">Conferir placa e chassi em editais da PRF e ver ofertas de leilão →</Link>
       <Link href="/crlv-debitos" className="block rounded-xl bg-emerald-50 px-5 py-4 font-bold text-emerald-900 hover:underline">Ver IPVA, multas e licenciamento no seu estado →</Link>

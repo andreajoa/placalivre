@@ -12,7 +12,7 @@ export default function Leiloes(){
   return <div className="mx-auto max-w-5xl space-y-7 px-4 py-10 text-[#0D1117] sm:px-6">
     <header className="space-y-3">
       <Link href="/servicos" className="font-bold text-emerald-800 hover:underline">← Serviços</Link>
-      <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Editais da PRF e ofertas de leilão</h1>
+      <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Editais, atas da PRF e ofertas de leilão</h1>
     </header>
     <EditaisPRF/>
     <div className="space-y-2">
