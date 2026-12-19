@@ -11,8 +11,13 @@ const respond=(data:object,status=200)=>Response.json(data,{status,headers:{"Cac
 const error=(msg:string,status=400)=>respond({error:msg},status);
 export async function GET(){
  const user=await getSessionUser();
- const {sales,credits}=await commercial("status",{user:user?.id});
- return respond({sales,credits,logged:!!user,owner:isOwner(user)});
+ try {
+  const {sales,credits}=await commercial("status",{user:user?.id});
+  return respond({sales,credits,logged:!!user,owner:isOwner(user)});
+ } catch {
+  if(user)return error("Saldo temporariamente indisponível. Tente novamente em alguns minutos.",503);
+  return respond({sales:[],credits:[],logged:false,owner:false});
+ }
 }
 export async function POST(req:Request){
  if(req.headers.get("origin")!=="https://placalivre.click"||!req.headers.get("content-type")?.includes("application/json"))return error("Origem inválida",403);
