@@ -34,7 +34,7 @@ it.each([[0,false],[2,false],[3,true],[4977,true]])("valida o saldo de %i centav
 });
 
 it.each([[false,"basico",0.03],[true,"completa",0.20]] as const)("separa os custos por rota (%s)",async(full,route,price)=>{
- const request=vi.fn(async()=>Response.json({basico:{dados:{marca:"VW",modelo:"Polo"}}}));
+ const request=vi.fn(async()=>Response.json({basico:{dados:{marca:"VW",modelo:"Polo"}},motor:full?{dados:{motor:"ABC123"}}:undefined}));
  vi.stubGlobal("fetch",request);
  const res=await fetchBasicPlateFromBureau("ABC1234",full);
  expect(res.costBrl).toBe(price);
@@ -50,4 +50,27 @@ it("não vende pacote de 50 com saldo para uma única consulta",async()=>{
  vi.stubGlobal("fetch",async()=>Response.json({saldo_centavos:20,preco_consulta_centavos:3}));
  expect(await hasPlateBalance(.20)).toBe(true);
  expect(await hasPlateBalance(10)).toBe(false);
+});
+
+it.each([undefined, "0", "Não informado", "********", "   "])("rejeita BIN incompleto mesmo com HTTP 200 (%s)",async chassi=>{
+ const request=vi.fn(async()=>Response.json({
+   basico:{dados:{marca:"VW",modelo:"Polo"}},
+   chassi:{dados:{chassi}},motor:{error:true,dados:{motor:"ABC123"}}
+ }));
+ vi.stubGlobal("fetch",request);
+ await expect(fetchBasicPlateFromBureau("ABC1234",true)).rejects.toThrow(VehicleSourceUnavailableError);
+ expect(request).toHaveBeenCalledTimes(1);
+});
+
+it("ignora cadastro incompleto do cofre mesmo com etiqueta de consulta completa",async()=>{
+ vi.stubEnv("OWN_VEHICLE_API_URL","https://cofre.example");
+ vi.stubEnv("OWN_VEHICLE_API_KEY","teste");
+ const vehicle={brand:"VW",model:"Polo"};
+ const request=vi.fn()
+   .mockResolvedValueOnce(Response.json({ok:true,cacheHit:true,vehicle:{...vehicle,basic:{raw:{...vehicle,source:"API_PLACAS_COMPLETA"}}}}))
+   .mockResolvedValueOnce(Response.json({basico:{dados:{marca:"VW",modelo:"Polo"}},chassi:{dados:{chassi:"ABC123"}}}));
+ vi.stubGlobal("fetch",request);
+ const result=await fetchBasicPlateFromBureau("ABC1234",true);
+ expect(result.data.vin).toBe("ABC123");
+ expect(request).toHaveBeenCalledTimes(2);
 });

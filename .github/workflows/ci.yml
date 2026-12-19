@@ -21,6 +21,18 @@ jobs:
       - run: npm test
       - run: node scripts/test-commerce.mjs
       - run: npm run build
+      - name: Preparar Worker na nuvem
+        run: |
+          APP_URL=https://placalivre.click node_modules/.bin/tsx scripts/edge-search.ts
+          node_modules/.bin/esbuild cloudflare/worker.js --bundle --format=esm --platform=neutral --external:cloudflare:* --outfile="$RUNNER_TEMP/placalivre.mjs"
+          node --check "$RUNNER_TEMP/placalivre.mjs"
+          grep -q 'PlacaLivreContainer' "$RUNNER_TEMP/placalivre.mjs"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: placalivre-worker
+          path: ${{ runner.temp }}/placalivre.mjs
+          retention-days: 3
+          if-no-files-found: error
       - name: Package & publish cloud standalone bundle
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         env:

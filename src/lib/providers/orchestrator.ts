@@ -5,7 +5,7 @@ import { normalizePlate, toMercosulPlate } from "../plate";
 import { store } from "../store";
 import { decodeVinLocal } from "../vin-decoder";
 import {
-  BASIC_COST, COMPLETE_COST, fetchBasicPlateFromBureau,
+  BASIC_COST, COMPLETE_COST, fetchBasicPlateFromBureau, hasBinIdentifier,
   fetchMediumBureauData,
   fetchShortBureauData,
   ingestRealPlateToOwnApi,
@@ -66,8 +66,7 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
 
   const full = input.tier !== "FREE_XRAY";
   const avoidedCost = full ? COMPLETE_COST : BASIC_COST;
-  const adequate = !full || cached?.basicData?.vin || cached?.basicData?.engineNumber ||
-    cached?.basicData?.source === "API_PLACAS_COMPLETA";
+  const adequate = !full || hasBinIdentifier(cached?.basicData?.vin, cached?.basicData?.engineNumber);
   if (cacheEval.basicFresh && cached?.basicData && (showcase || (adequate && !isDemoSource(cached.basicData.source)))) {
     basic = cached.basicData;
     cachedLayersUsed.push("PERMANENTE_CADASTRO");

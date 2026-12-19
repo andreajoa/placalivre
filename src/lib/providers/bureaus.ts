@@ -10,6 +10,16 @@ export interface BureauFetchOutput<T> {
   latencyMs: number;
 }
 
+/** Uma etiqueta de origem não garante que a resposta incluiu dados do BIN. */
+export function hasBinIdentifier(...values: unknown[]): boolean {
+  return values.some(value => {
+    if (typeof value !== "string" && typeof value !== "number") return false;
+    const id = String(value).trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+    if (/^(NAO (IDENTIFICADO|INFORMADO|DISPONIVEL|CONSTA)|DESCONHECIDO|SEM INFORMACAO|NULL|UNDEFINED|N\/A|S\/N)$/.test(id)) return false;
+    return /[A-Z1-9]/.test(id) && !/^[X*0.\s-]+$/.test(id);
+  });
+}
+
 export function getConfiguredBureausStatus() {
   return {
     ownApi: Boolean(process.env.OWN_VEHICLE_API_URL && process.env.OWN_VEHICLE_API_KEY),
@@ -194,7 +204,7 @@ export async function fetchBasicPlateFromBureau(plate: string, full = true): Pro
         };
         if (json.ok && json.cacheHit && json.vehicle?.brand && json.vehicle?.model) {
           const rawBasic = json.vehicle.basic?.raw;
-          if (rawBasic && rawBasic.brand && rawBasic.model && (!full || rawBasic.vin || rawBasic.engineNumber || rawBasic.source === "API_PLACAS_COMPLETA")) {
+          if (rawBasic && rawBasic.brand && rawBasic.model && (!full || hasBinIdentifier(rawBasic.vin, rawBasic.engineNumber))) {
             return {
               provider: "OWN_PLACALIVRE_D1",
               costBrl: 0,
@@ -208,7 +218,7 @@ export async function fetchBasicPlateFromBureau(plate: string, full = true): Pro
               },
             };
           }
-          if (!full || json.vehicle.chassi || json.vehicle.motor) return {
+          if (!full || hasBinIdentifier(json.vehicle.chassi, json.vehicle.motor)) return {
             provider: "OWN_PLACALIVRE_D1",
             costBrl: 0,
             isDemo: false,
@@ -277,6 +287,7 @@ export async function fetchBasicPlateFromBureau(plate: string, full = true): Pro
           const t = str(v);
           return /^(nao identificado|desconhecido|0|0\.0)$/i.test(t) ? "" : t;
         };
+        if (full && !hasBinIdentifier(chassi?.chassi, motor?.motor)) continue;
         const yearFab = num(d.ano);
         return {
           provider: "API_PLACAS",
@@ -296,8 +307,8 @@ export async function fetchBasicPlateFromBureau(plate: string, full = true): Pro
             category: clean(d.segmento) || clean(d.tipoVeiculo) || clean(d.especie),
             city: str(d.municipio),
             uf: str(d.uf).toUpperCase().slice(0, 2),
-            vin: chassi?.chassi ? str(chassi.chassi) : undefined,
-            engineNumber: motor?.motor ? clean(motor.motor) || undefined : undefined,
+            vin: hasBinIdentifier(chassi?.chassi) ? str(chassi?.chassi) : undefined,
+            engineNumber: hasBinIdentifier(motor?.motor) ? clean(motor?.motor) : undefined,
             fipeCode: fipe0?.codigo_fipe,
             fipeValueBrl: typeof fipe0?.valor === "string" && fipe0.valor.includes(",") ? num(fipe0.valor.replace(/[^\d,]/g, "").replace(",", ".")) : num(fipe0?.valor),
             fipeHistory: [],
@@ -327,7 +338,7 @@ export async function fetchBasicPlateFromBureau(plate: string, full = true): Pro
       if (res.ok) {
         const json = (await res.json()) as Record<string, unknown>;
         if (!str(json.marca) && !str(json.modelo)) answeredNotFound = true;
-        if ((!full || str(json.chassi)) && (str(json.marca) || str(json.modelo))) {
+        if ((!full || hasBinIdentifier(json.chassi)) && (str(json.marca) || str(json.modelo))) {
           return {
             provider: "SIMPLES_API",
             costBrl: 0.1,
