@@ -2,9 +2,9 @@ import {afterEach,expect,it,vi} from "vitest";
 import {NextRequest} from "next/server";
 import {POST as ad} from "@/app/api/vehicle/analyze-ad/route";
 import {GET as fipe} from "@/app/api/vehicle/fipe-oficial/route";
-import {translateLaudoContent} from "@/lib/ai/gemini";
+import {extractPlateFromImage,translateLaudoContent} from "@/lib/ai/gemini";
 
-afterEach(()=>vi.unstubAllGlobals());
+afterEach(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs()});
 it("resolve preço e histórico mesmo sem a tabela de referência direta",async()=>{
   vi.stubGlobal("fetch",vi.fn(async (url:string)=>{
     if(url.includes("veiculos.fipe.org.br"))throw Error("indisponível");
@@ -34,4 +34,14 @@ it("não trata negativa como restrição ativa e não dá sinal verde sem dados"
  expect(result.items).toHaveLength(0);
  expect(result.riskSignal).toBe("AMARELO");
  expect((await translateLaudoContent({text:"GRAVAME ATIVO"})).items.length).toBeGreaterThan(0);
+});
+
+it("lê câmera pela integração de visão e aceita resposta em choices",async()=>{
+ vi.stubEnv("GEMINI_API_KEY","");
+ vi.stubEnv("CLOUDFLARE_ACCOUNT_ID","account");
+ vi.stubEnv("CLOUDFLARE_API_TOKEN","mock");
+ const request=vi.fn(async()=>Response.json({result:{choices:[{message:{content:JSON.stringify({plate:"BRA2E19",confidence:"ALTA",note:""})}}]}}));
+ vi.stubGlobal("fetch",request);
+ expect((await extractPlateFromImage("mock","image/png")).plate).toBe("BRA2E19");
+ expect(request).toHaveBeenCalledTimes(1);
 });

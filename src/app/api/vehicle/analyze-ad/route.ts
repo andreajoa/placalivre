@@ -13,9 +13,10 @@ function extractDetailsFromText(raw: string) {
   // Siglas de versão seguidas de ano (TSI 2024, EXL 2020) não identificam o veículo.
   const upper = raw.toUpperCase();
   const labeled = upper.match(/\bPLACA\s*[:#-]?\s*([A-Z]{3}[- ]?\d[A-Z0-9]\d{2})\b/);
-  const plate = labeled?.[1] ?? [...upper.matchAll(/\b([A-Z]{3}[- ]?\d[A-Z0-9]\d{2})\b/g)]
+  const candidate = labeled?.[1] ?? [...upper.matchAll(/\b([A-Z]{3}[- ]?\d[A-Z0-9]\d{2})\b/g)]
     .map(m => m[1]).find(v => !/^(?:[A-Z]{3} |(?:TSI|EXL|TDI|MPI|GTS|SUV|GNV|GLI|XEI|GLS|SED|TFS|XLS)-?)(?:19|20)\d{2}$/.test(v));
 
+  const plate = candidate ? normalizePlate(candidate) : undefined;
   const priceMatch = raw.match(/R\$\s*([\d.]{4,10})(?:,\d{2})?/i);
   const askingPriceBrl = priceMatch
     ? Number.parseInt(priceMatch[1].replace(/\./g, ""), 10)

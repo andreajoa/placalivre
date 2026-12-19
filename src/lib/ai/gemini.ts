@@ -40,7 +40,7 @@ export function getAiProvidersStatus(): AiProviderStatus {
   const activeVisionProvider = gemini
     ? `Google Gemini Vision (${process.env.GEMINI_MODEL || "gemini-2.5-flash"})`
     : cloudflareLlama
-      ? `Cloudflare Vision (${process.env.CLOUDFLARE_VISION_MODEL || "@cf/meta/llama-3.2-11b-vision-instruct"})`
+      ? `Cloudflare Vision (${process.env.CLOUDFLARE_VISION_MODEL || "@cf/google/gemma-4-26b-a4b-it"})`
       : groqLlama
         ? `Groq Vision (${process.env.GROQ_VISION_MODEL || "meta-llama/llama-4-scout-17b-16e-instruct"})`
         : "Leitura Assistida Local";
@@ -121,7 +121,7 @@ async function callCloudflareWorkersAiVision(
   const token = process.env.CLOUDFLARE_API_TOKEN?.trim();
   if (!accountId || !token) return null;
 
-  const model = process.env.CLOUDFLARE_VISION_MODEL?.trim() || "@cf/meta/llama-3.2-11b-vision-instruct";
+  const model = process.env.CLOUDFLARE_VISION_MODEL?.trim() || "@cf/google/gemma-4-26b-a4b-it";
   const cleanB64 = imageBase64.replace(/^data:[^;]+;base64,/, "");
   const dataUrl = `data:${mimeType};base64,${cleanB64}`;
 
@@ -136,7 +136,7 @@ async function callCloudflareWorkersAiVision(
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({
+        body: JSON.stringify(model.endsWith('llama-3.2-11b-vision-instruct') ? {prompt,image:dataUrl,max_tokens:1000} : {
           messages: [
             {
               role: "user",
@@ -146,7 +146,8 @@ async function callCloudflareWorkersAiVision(
               ],
             },
           ],
-          max_tokens: 1000,
+          temperature: 0,
+          max_tokens: 1500,
         }),
         signal: controller.signal,
       }
@@ -154,9 +155,10 @@ async function callCloudflareWorkersAiVision(
     clearTimeout(timer);
     if (!res.ok) return null;
     const json = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
       result?: { response?: string; choices?: Array<{ message?: { content?: string } }> };
     };
-    return json.result?.response || json.result?.choices?.[0]?.message?.content || null;
+    return json.result?.response || json.result?.choices?.[0]?.message?.content || json.choices?.[0]?.message?.content || null;
   } catch {
     return null;
   }
@@ -242,7 +244,7 @@ async function callGeminiTextOrVision(
 /**
  * Roteador Multi-IA Unificado (Ordem gratuita na nuvem):
  * Texto: Cloudflare Llama 3.3 70B -> Groq Llama 3.3 -> Google Gemini -> OpenAI-Compatible -> Motor Determinístico
- * Visão: Gemini Vision -> Cloudflare Llama 3.2 Vision -> Groq Llama 4 Scout Vision -> Fallback local
+ * Visão: Gemini Vision -> Cloudflare Vision -> Groq Llama 4 Scout Vision -> Fallback local
  */
 async function runUnifiedAiJson<T>(input: {
   systemPrompt: string;
@@ -319,7 +321,7 @@ async function runUnifiedAiJson<T>(input: {
   );
   if (cfVision) {
     const parsed = safeJsonParse<T>(cfVision);
-    if (parsed) return { data: parsed, provider: "CLOUDFLARE_LLAMA_VISION" };
+    if (parsed) return { data: parsed, provider: "CLOUDFLARE_VISION" };
   }
 
   const groqKey = process.env.GROQ_API_KEY?.trim();
