@@ -1,3 +1,4 @@
+import { placaEstrita } from "./placadata";
 import { toMercosulPlate } from "../plate";
 import { PaidDataUnavailableError, VehicleNotFoundError, VehicleSourceUnavailableError } from "./paid-readiness";
 import type { BasicVehicleData, MediumBureauData, ShortBureauData } from "./types";
@@ -278,7 +279,9 @@ export async function fetchBasicPlateFromBureau(plate: string, full = true): Pro
         const d = (part("basico") || raw.dados || raw) as Record<string, unknown>;
         const brand = str(d.marca);
         const model = str(d.modelo);
-        if (!brand && !model) continue;
+        if (!brand || !model || raw.error || raw.erro || raw.success===false || raw.demo) continue;
+        const placas = [raw.placa, d.placa, ...["chassi","motor"].map(k=>(part(k) as {placa?:unknown}|undefined)?.placa)];
+        if (placas.some(p=>p!=null && toMercosulPlate(placaEstrita(p) || "")!==mercosul)) continue;
         const chassi = part("chassi") as { chassi?: string } | undefined;
         const motor = part("motor") as { motor?: string } | undefined;
         const fipeList = (part("fipe") as Array<{ codigo_fipe?: string; valor?: string | number }> | undefined) || [];

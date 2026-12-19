@@ -1,5 +1,6 @@
 "use client";
 
+import { ResultadoEditais } from "./EditaisPRF";
 import Link from "next/link";
 import { useState } from "react";
 import type { BasePropria } from "@/lib/commerce";
@@ -34,7 +35,8 @@ export function BasePropriaCard(){
       {resultado.atualizado&&<p>Data do cadastro na base · {resultado.atualizado}</p>}
       <p>{resultado.situacao==="INDICIO_DE_OFERTA"?
         "Ofertas com identificador correspondente · "+resultado.lotesIdentificados+". Verifique a origem. Uma oferta não comprova arremate.":
-        "Histórico de leilão inconclusivo. Nenhuma oferta com identificador correspondente foi encontrada nesta base."}</p>
+        "Nenhuma oferta da Superbid com identificador correspondente foi encontrada nesta base."}</p>
+      {resultado.editais?<ResultadoEditais dados={resultado.editais}/>:<p>Editais da PRF não consultados. <Link href="/leiloes#editais" className="underline">Informe a placa e o chassi para conferir</Link>.</p>}
       <p>A consulta não verifica gravames nem restrições oficiais.</p>
     </div>}
     <Link className="inline-block font-bold text-emerald-900 underline" href="/leiloes">Ver cobertura e valores de ofertas</Link>

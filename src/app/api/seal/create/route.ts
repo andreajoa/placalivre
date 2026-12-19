@@ -5,7 +5,7 @@ import { store } from "@/lib/store";
 
 const sealSchema = z.object({
   reportId: z.string().min(2).max(80),
-  dealerName: z.string().min(2).max(80).default("Vendedor Verificado PlacaLivre"),
+  dealerName: z.string().min(2).max(80).default("Anunciante"),
   dealerWhatsapp: z.string().max(30).optional(),
   dealerCity: z.string().max(60).optional(),
 });
@@ -24,6 +24,7 @@ export async function POST(req: NextRequest) {
     }
 
     const r = report.payload;
+    if(r.cacheMeta.isDemoBureau) return NextResponse.json({error:"Exemplo fictício não permite gerar selo."},{status:400});
     const seal = await store.createVerifiedSeal({
       plate: r.plate,
       plateMercosul: r.plateMercosul,

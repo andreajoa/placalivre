@@ -1,3 +1,4 @@
+import {mensagemParcial} from "@/lib/cobertura-relatorio";
 import { GoogleGenAI } from "@google/genai";
 import { matchGlossaryTerms } from "@/data/laudo-glossary";
 import { buildGroundedRagContext } from "@/lib/rag-engine";
@@ -351,6 +352,7 @@ export function buildDeterministicVerdict(input: {
   chronicIssues: ChronicIssue[];
   medium?: MediumBureauData;
   short?: ShortBureauData;
+  coberturaParcial?: boolean;
 }): HumanVerdictAI {
   let score = 92;
   let discountPct = 0;
@@ -479,7 +481,8 @@ export function buildDeterministicVerdict(input: {
   }
 
   score = Math.max(0, Math.min(98, Math.round(score)));
-  const signal: RiskSignal = score >= 75 ? "VERDE" : score >= 48 ? "AMARELO" : "VERMELHO";
+  const parcial = !input.medium || !input.short || input.medium.source==="DIRECT_DATA_REAL" || input.coberturaParcial;
+  const signal: RiskSignal = score < 48 ? "VERMELHO" : parcial || score < 75 || topRisks.length ? "AMARELO" : "VERDE";
   const fairPrice = Math.max(
     5000,
     Math.round(
@@ -489,7 +492,7 @@ export function buildDeterministicVerdict(input: {
 
   const headline =
     signal === "VERDE"
-      ? "Sinal Verde: Histórico saudável e compra segura seguindo a vistoria física"
+      ? "Sem alertas nos dados consultados. Confirme os documentos e faça uma vistoria."
       : signal === "AMARELO"
         ? "Sinal Amarelo: Pontos importantes para checar e negociar desconto antes de fechar"
         : "Sinal Vermelho: Riscos graves detectados — não pague sinal antes de resolver";
@@ -514,14 +517,14 @@ export function buildDeterministicVerdict(input: {
   return {
     signal,
     score,
-    headline,
-    plainSummary,
+    headline: parcial && !topRisks.length ? "Consulta parcial" : headline,
+    plainSummary: parcial && !topRisks.length ? "Os dados disponíveis não permitem avaliar o histórico completo nem a segurança da compra." : plainSummary,
     topRisks,
     falsePositiveWarnings,
     recommendedDiscountPct: discountPct,
     recommendedFairPriceBrl: fairPrice,
     questionsForSeller: questions.slice(0, 5),
-    negotiationScript,
+    negotiationScript: parcial ? mensagemParcial : negotiationScript,
     generatedBy: "RULE_ENGINE",
   };
 }
@@ -533,8 +536,10 @@ export async function generateHumanVerdict(input: {
   chronicIssues: ChronicIssue[];
   medium?: MediumBureauData;
   short?: ShortBureauData;
+  coberturaParcial?: boolean;
 }): Promise<HumanVerdictAI> {
   const baseline = buildDeterministicVerdict(input);
+  if (input.coberturaParcial || !input.medium || !input.short || input.medium.source==="DIRECT_DATA_REAL") return baseline;
   const ragContext = buildGroundedRagContext(
     `${input.basic.brand} ${input.basic.model} ${input.basic.uf} ${baseline.topRisks.map((r) => r.title).join(" ")}`,
     3

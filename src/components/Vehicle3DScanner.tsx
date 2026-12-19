@@ -207,7 +207,7 @@ export function Vehicle3DScanner() {
 
   return (
     <div className="overflow-hidden rounded-2xl border-2 border-[#0D1117] bg-[#080B10] text-white shadow-2xl">
-      {/* Barra superior HUD */}
+      <p className="bg-slate-800 px-4 py-2 text-xs font-semibold text-white">Simulação com dados fictícios · sem consulta ao veículo</p>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#0D1117] px-3.5 py-2.5">
         <div className="flex items-center gap-1.5">
           <button
@@ -466,7 +466,7 @@ export function Vehicle3DScanner() {
               href={mode === "car" ? "/placa/LEI4F88" : "/consultar"}
               className="inline-flex items-center gap-1 font-bold text-[#34D399] hover:underline"
             >
-              {mode === "car" ? "Abrir exemplo real" : "Consultar placa de moto"}
+              {mode === "car" ? "Abrir exemplo fictício" : "Consultar placa de moto"}
               <ArrowRight size={13} weight="bold" />
             </Link>
           </div>

@@ -1,6 +1,7 @@
 import {createHash,randomUUID} from "node:crypto";
 import type {Produto} from "@/data/servicos";
 export interface BasePropria {
+  editais?:import("./editais").ResultadoPRF|null;
   cadastro:boolean;
   atualizado:string|null;
   lotesIdentificados:number;

@@ -24,6 +24,7 @@ interface AccountPayload {
     tier: string;
     score: number;
     signal: string;
+    mostrarNota?: boolean;
     vehicleName: string;
     createdAt: string;
   }>;
@@ -308,14 +309,14 @@ export default function MinhaContaPage() {
                 </div>
                 <span
                   className={`rounded-lg px-2.5 py-1 font-mono text-xs font-bold text-white ${
-                    rep.signal === "VERDE"
+                    !rep.mostrarNota ? "bg-slate-600" : rep.signal === "VERDE"
                       ? "bg-[#059669]"
                       : rep.signal === "AMARELO"
                         ? "bg-[#D97706]"
                         : "bg-[#DC2626]"
                   }`}
                 >
-                  {rep.signal} · {rep.score}/100
+                  {rep.mostrarNota ? rep.signal+" · "+rep.score+"/100" : "Sem avaliação global"}
                 </span>
               </Link>
             ))}

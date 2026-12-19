@@ -74,3 +74,13 @@ it("ignora cadastro incompleto do cofre mesmo com etiqueta de consulta completa"
  expect(result.data.vin).toBe("ABC123");
  expect(request).toHaveBeenCalledTimes(2);
 });
+
+it("recusa placa divergente e aceita uma equivalência Mercosul", async()=>{
+  const dados={marca:"VW",modelo:"Polo"};
+  const request=vi.fn()
+    .mockResolvedValueOnce(Response.json({basico:{dados:{...dados,placa:"ABC1235"}}}))
+    .mockResolvedValueOnce(Response.json({basico:{dados:{...dados,placa:"ABC1C34"}}}));
+  vi.stubGlobal("fetch",request);
+  await expect(fetchBasicPlateFromBureau("ABC1234",false)).rejects.toThrow(VehicleSourceUnavailableError);
+  expect((await fetchBasicPlateFromBureau("ABC1234",false)).data.model).toBe("Polo");
+});

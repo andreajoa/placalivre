@@ -2,7 +2,7 @@ import {commercial,take} from "@/lib/commerce";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
-import { isValidPlate, normalizePlate } from "@/lib/plate";
+import { placaEstrita } from "@/lib/providers/placadata";
 import { runVehicleConsultation } from "@/lib/providers/orchestrator";
 import {
   PaidDataUnavailableError,
@@ -48,8 +48,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Verifique a placa informada (ex.: BRA2E19 ou ABC1234)." }, { status: 400 });
     }
 
-    const cleanPlate = normalizePlate(parsed.data.plate);
-    if (!isValidPlate(cleanPlate)) {
+    const cleanPlate = placaEstrita(parsed.data.plate);
+    if (!cleanPlate) {
       return NextResponse.json(
         { error: "Placa inválida. Use formato Mercosul (ABC1D23) ou antigo (ABC1234)." },
         { status: 400 }

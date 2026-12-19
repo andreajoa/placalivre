@@ -329,6 +329,7 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
   const showIdentifiers = showcase || input.tier === "BIN_ONLY" || input.tier === "COMPLETE";
   const visibleBasic = showIdentifiers ? basic : { ...basic, vin: undefined, engineNumber: undefined };
   const verdict = await generateHumanVerdict({
+    coberturaParcial: input.tier !== "COMPLETE" || isDemoBureau,
     basic: visibleBasic,
     askingPriceBrl: input.askingPriceBrl,
     askingKm: input.askingKm,

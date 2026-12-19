@@ -10,6 +10,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: python3 scripts/test-editais.py
+      - uses: actions/cache@v4
+        id: editais
+        with:
+          path: cloudflare/editais.generated.json
+          key: prf-${{ hashFiles('scripts/indexar-editais.py') }}
+      - name: Conferir referências da PRF
+        if: steps.editais.outputs.cache-hit != 'true'
+        run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+          fi
+          python3 scripts/indexar-editais.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prf-referencias
+          path: cloudflare/editais.generated.json
+          retention-days: 1
+          if-no-files-found: error
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -21,6 +40,7 @@ jobs:
       - run: npm test
       - run: node scripts/test-commerce.mjs
       - run: node scripts/test-indice.mjs
+      - run: node scripts/test-prf.mjs
       - run: node scripts/test-revendas.mjs
       - run: npm run build
       - name: Preparar Worker na nuvem

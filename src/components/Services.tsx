@@ -62,6 +62,7 @@ export function Services({admin=false}:{admin?:boolean}){
  <details className="rounded-xl border bg-white p-6"><summary className="cursor-pointer font-bold">API para empresas · documentação e token</summary>
  <div className="my-4 space-y-2 text-sm">
  <p><a className="font-bold text-emerald-800 underline" href="/api/v1/cobertura">GET /api/v1/cobertura</a> · Índice de leilões e faixas de ofertas sem cobrança ou token. Consulte sem parâmetros. Os valores estão em centavos e o resultado pode ficar em cache por 15 minutos.</p>
+ <p><code>POST /api/v1/editais</code> · Gratuito, sem token. Envie no corpo <code>text/plain</code> os 64 caracteres hexadecimais minúsculos do SHA-256 de <code>placalivre:edital:v1|PLACA|CHASSI</code> em UTF-8, sem quebra de linha. Use placa Mercosul e chassi de 17 caracteres, em maiúsculas e sem separadores. Para placa antiga converta o segundo algarismo de 0 a 9 em A a J. A resposta traz as páginas encontradas em <code>mencoes</code> ou resultado inconclusivo. A cobertura parcial está em <code>editais</code> na rota acima. Nunca envie os identificadores na URL.</p>
  <p><code>GET /api/v1/saldo</code> · Use o mesmo cabeçalho de autorização do exemplo abaixo para ver <code>comparacoesDisponiveis</code> sem consumir créditos.</p>
  </div>
  <p className="my-4">Compare o custo total com a referência informada pela sua empresa. A API não fornece dados de placa ou FIPE. Use valores inteiros em centavos. Um resultado negativo indica custo abaixo da referência.</p>

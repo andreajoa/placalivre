@@ -31,7 +31,7 @@ export function SemaforoGauge({
           badge: "bg-[#059669] text-white",
           text: "text-[#065F46]",
           bar: "bg-[#059669]",
-          label: "SINAL VERDE · SEGURO",
+          label: "SINAL VERDE · DADOS CONSULTADOS",
           Icon: CheckCircle,
         }
       : signal === "AMARELO"

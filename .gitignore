@@ -9,3 +9,4 @@ out
 coverage
 .DS_Store
 cloudflare/search.generated.json
+cloudflare/editais.generated.json

@@ -10,6 +10,7 @@ import {
   WarningOctagon,
   WhatsappLogo,
 } from "@phosphor-icons/react/dist/ssr";
+import { permiteSemaforo } from "@/lib/cobertura-relatorio";
 import { store } from "@/lib/store";
 import { QuickPlateCta } from "@/components/QuickPlateCta";
 
@@ -22,8 +23,8 @@ export async function generateMetadata(context: {
   const seal = await store.getVerifiedSeal(codigo);
   if (!seal) return { title: "Selo não encontrado · PlacaLivre" };
   return {
-    title: `Selo Placa Verificada ${seal.plateMercosul} (${seal.vehicleLabel}) · PlacaLivre`,
-    description: `Verificação oficial PlacaLivre para ${seal.vehicleLabel} (${seal.plateMercosul}) · Semáforo ${seal.signal} (${seal.score}/100) · Anunciado por ${seal.dealerName}.`,
+    title: `Relatório da placa ${seal.plateMercosul} (${seal.vehicleLabel}) · PlacaLivre`,
+    description: `Consulta PlacaLivre para ${seal.vehicleLabel} (${seal.plateMercosul}) · Anunciado por ${seal.dealerName}.`,
   };
 }
 
@@ -34,6 +35,8 @@ export default async function SeloVerificadoPage(context: {
   const seal = await store.getVerifiedSeal(codigo);
   if (!seal) notFound();
 
+  const report = await store.getReport(seal.reportId);
+  const mostrarNota = report && permiteSemaforo(report.payload);
   await store.incrementSealScan(seal.code);
   const baseUrl = (process.env.APP_URL || "https://placalivre.click").replace(/\/$/, "");
   const publicUrl = `${baseUrl}/verificado/${seal.code}`;
@@ -56,10 +59,10 @@ export default async function SeloVerificadoPage(context: {
             <ShieldCheck size={24} weight="fill" className="text-[#34D399]" />
             <div>
               <div className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#34D399]">
-                SELO OFICIAL DE PROCEDÊNCIA · PLACALIVRE
+                RELATÓRIO · PLACALIVRE
               </div>
               <h1 className="font-display text-xl font-extrabold sm:text-2xl">
-                Placa Verificada: {seal.plateMercosul}
+                Placa consultada {seal.plateMercosul}
               </h1>
             </div>
           </div>
@@ -71,7 +74,7 @@ export default async function SeloVerificadoPage(context: {
         <div className="grid grid-cols-1 gap-6 p-6 md:grid-cols-12 md:items-center">
           <div className="space-y-4 md:col-span-8">
             <div>
-              <div className="text-xs font-semibold uppercase text-[#6B7280]">Veículo Auditado</div>
+              <div className="text-xs font-semibold uppercase text-[#6B7280]">Veículo consultado</div>
               <div className="font-display text-2xl font-extrabold text-[#0D1117]">
                 {seal.vehicleLabel}
               </div>
@@ -82,12 +85,12 @@ export default async function SeloVerificadoPage(context: {
                 </span>
                 <span>Anunciante: <strong>{seal.dealerName}</strong></span>
                 <span className="font-mono">
-                  FIPE ref.: <strong>R$ {seal.fipeValueBrl.toLocaleString("pt-BR")}</strong>
+                  FIPE · <strong>{seal.fipeValueBrl>0?"R$ "+seal.fipeValueBrl.toLocaleString("pt-BR"):"Não informada"}</strong>
                 </span>
               </div>
             </div>
 
-            <div className={`rounded-xl border-2 p-4 ${signalColor}`}>
+            {mostrarNota ? <div className={`rounded-xl border-2 p-4 ${signalColor}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="inline-flex items-center gap-2 font-display text-lg font-extrabold">
                   {isGreen ? (
@@ -110,7 +113,7 @@ export default async function SeloVerificadoPage(context: {
                     ? "Placa auditada com pontos de atenção registrados no relatório completo — abra o laudo para conferir os detalhes antes de negociar."
                     : "Atenção: constam alertas graves registrados para esta placa. Leia o relatório completo antes de qualquer pagamento."}
               </p>
-            </div>
+            </div> : <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">{report?.payload.cacheMeta.isDemoBureau?"Exemplo fictício. ":""}Este código identifica a consulta. Ele não comprova procedência, ausência de restrições ou segurança da compra.</p>}
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
@@ -138,7 +141,7 @@ export default async function SeloVerificadoPage(context: {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={qrSrc}
-              alt={`QR Code Selo Placa Verificada ${seal.plateMercosul}`}
+              alt={`QR Code Relatório da placa ${seal.plateMercosul}`}
               width={180}
               height={180}
               className="rounded-lg border border-[#E2E6EA] bg-white p-1.5"
