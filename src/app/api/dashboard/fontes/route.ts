@@ -66,6 +66,7 @@ export async function GET() {
         nivel,
         recarregarEm: "https://apiplacas.com.br/comprar",
       },
+      placadataConfigurada: Boolean(process.env.PLACADATA_API_KEY?.trim()),
       outrasFontes: {
         directData: fontes.directData,
         anyCar: fontes.anyCar,

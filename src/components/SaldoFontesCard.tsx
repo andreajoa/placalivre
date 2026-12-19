@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowClockwise, Warning, Wallet } from "@phosphor-icons/react";
 
+import { TesteRestricoes } from "./TesteRestricoes";
 import type { resumo } from "@/lib/margens";
 interface Fontes {
+  placadataConfigurada: boolean;
   periodos: ReturnType<typeof resumo>;
   verificadoEm: string;
   apiPlacas: {
@@ -94,6 +96,7 @@ export function SaldoFontesCard() {
       </div>
 
       {d && <>
+        <TesteRestricoes configurada={d.placadataConfigurada} />
         <form className="flex flex-wrap items-end gap-3" onSubmit={async e=>{
           e.preventDefault(); if(busy)return;
           setBusy(true); setAviso("");

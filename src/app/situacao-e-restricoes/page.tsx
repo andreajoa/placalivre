@@ -1,0 +1,51 @@
+import Link from "next/link";
+import { Indicadores } from "./Indicadores";
+
+export const metadata = {
+  title: "Situação e restrições do veículo na Senatran",
+  description: "Como verificar restrições financeiras, judiciais, administrativas e de circulação na Senatran. Veja também como consultar roubo e furto pela placa.",
+  alternates: { canonical: "https://placalivre.click/situacao-e-restricoes" },
+};
+
+const guia = "https://www.gov.br/pt-br/servicos/consultar-informacoes-sobre-restricoes-e-indicadores-de-veiculos";
+const externo = { target: "_blank", rel: "noopener noreferrer" };
+
+export default function Page() {
+  return (
+    <div className="mx-auto max-w-5xl space-y-7 px-4 py-9 text-[#0D1117] sm:px-6">
+      <header className="space-y-3">
+        <Link href="/consultar" className="text-sm font-bold text-emerald-800 hover:underline">← Central de consulta</Link>
+        <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Situação e restrições do veículo</h1>
+        <p className="max-w-3xl leading-relaxed text-slate-600">
+          A consulta gratuita acontece na Senatran. Abra o portal em outra aba e volte aqui para entender os indicadores. O PlacaLivre não recebe os dados do gov.br.
+        </p>
+      </header>
+      <div className="grid gap-4 md:grid-cols-5">
+        <section className="space-y-4 rounded-2xl bg-[#0D1117] p-6 text-white md:col-span-3">
+          <h2 className="text-xl font-bold">Consultar pelo portal</h2>
+          <ol className="list-decimal space-y-3 pl-5 text-sm leading-relaxed text-slate-200 marker:font-bold marker:text-emerald-300">
+            <li>Entre com sua conta gov.br. Em <strong>Veículo</strong>, escolha <strong>Consultar Veículo</strong>.</li>
+            <li>Informe a placa, o Renavam e o CPF ou CNPJ do proprietário somente no portal oficial.</li>
+            <li>Avance e abra <strong>Indicadores de Situação do Veículo</strong>.</li>
+          </ol>
+          <a {...externo} href="https://portalservicos.senatran.serpro.gov.br/" className="inline-flex rounded-lg bg-emerald-300 px-5 py-3 font-bold text-slate-950 hover:bg-emerald-200">Abrir portal da Senatran ↗</a>
+          <p className="text-xs text-slate-300">A Senatran informa um limite de cinco consultas por usuário.</p>
+        </section>
+        <div className="grid gap-4 md:col-span-2">
+          <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 className="text-lg font-bold">O veículo é seu?</h2>
+            <p className="text-sm leading-relaxed text-slate-600">No app de trânsito, abra <strong>Veículos</strong>, selecione o seu e toque em <strong>Restrições e indicadores</strong>.</p>
+            <a {...externo} href={guia} className="inline-block text-sm font-bold text-emerald-800 underline">Ver o passo a passo no gov.br ↗</a>
+          </section>
+          <section className="space-y-2 rounded-2xl border border-slate-200 bg-white p-5">
+            <h2 className="text-lg font-bold">Só tem a placa?</h2>
+            <p className="text-sm leading-relaxed text-slate-600">O aplicativo Sinesp Cidadão permite verificar registros de roubo ou furto pela placa.</p>
+            <a {...externo} href="https://www.gov.br/pt-br/servicos/consultar-veiculo" className="inline-block text-sm font-bold text-emerald-800 underline">Ver como consultar no Sinesp ↗</a>
+          </section>
+        </div>
+      </div>
+      <Indicadores />
+      <Link href="/crlv-debitos" className="block rounded-xl bg-emerald-50 px-5 py-4 font-bold text-emerald-900 hover:underline">Ver IPVA, multas e licenciamento no seu estado →</Link>
+    </div>
+  );
+}

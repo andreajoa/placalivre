@@ -329,6 +329,7 @@ export default function RelatorioPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Link href="/situacao-e-restricoes" target="_blank" rel="noreferrer" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-900 hover:underline">Conferir restrições na Senatran ↗</Link>
           <button
             type="button"
             disabled={creatingSeal}
