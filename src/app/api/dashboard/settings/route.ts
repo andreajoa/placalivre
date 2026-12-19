@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getPanelUser } from "@/lib/panel";
 import { store } from "@/lib/store";
 
 export async function POST(req: NextRequest) {
-  const user = await getSessionUser();
+  const user = await getPanelUser();
   if (!user || user.role !== "ADMIN") {
     return NextResponse.json({ error: "Acesso restrito ao administrador." }, { status: 403 });
   }

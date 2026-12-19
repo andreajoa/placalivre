@@ -1,6 +1,6 @@
 import { resumo } from "@/lib/margens";
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getPanelUser } from "@/lib/panel";
 import { store } from "@/lib/store";
 import { calculateStripeFee } from "@/data/plans-pricing";
 import { fetchApiPlacasLiveBalance } from "@/lib/providers/bureaus";
@@ -16,7 +16,7 @@ const SOURCE_COST_BRL = { apiPlacasPorConsulta: 0.03 };
  * Só mostra custo de fonte que existe; produto sem fonte aparece como "não vendido".
  */
 export async function GET() {
-  const user = await getSessionUser();
+  const user = await getPanelUser();
   if (!user || user.role !== "ADMIN") {
     return NextResponse.json({ error: "Acesso restrito ao administrador." }, { status: 403 });
   }

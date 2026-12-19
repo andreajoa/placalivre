@@ -91,6 +91,7 @@ export async function setSessionCookie(user: StoredUser): Promise<void> {
     role: user.role,
   });
   const cookieStore = await cookies();
+  cookieStore.delete("__Host-pl-panel");
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -103,6 +104,7 @@ export async function setSessionCookie(user: StoredUser): Promise<void> {
 export async function clearSessionCookie(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE_NAME);
+  cookieStore.delete("__Host-pl-panel");
 }
 
 export function generateReferralCode(name: string): string {

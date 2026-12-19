@@ -24,6 +24,7 @@ const KV_STATE_KEY = "placalivre-db-v1";
 const PASSTHROUGH_ENV_KEYS = [
   "DATABASE_URL",
   "JWT_SECRET",
+  "PANEL_HASH",
   "PL_OWNER_ID",
   "PL_OWNER_EMAIL",
   "ADMIN_EMAIL",
@@ -223,7 +224,7 @@ export default {
     }
 
     const forwarded = new Request(request, { headers });
-    const id = env.PLACALIVRE.idFromName("placalivre-prod-v15");
+    const id = env.PLACALIVRE.idFromName("placalivre-prod-v16");
     const stub = env.PLACALIVRE.get(id);
     return stub.fetch(forwarded);
   },

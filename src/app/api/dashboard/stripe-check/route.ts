@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getPanelUser } from "@/lib/panel";
 import { getStripeClient } from "@/lib/stripe";
 
 export async function GET() {
-  const admin = await getSessionUser();
+  const admin = await getPanelUser();
   if (!admin || admin.role !== "ADMIN") {
     return NextResponse.json({ error: "Acesso restrito ao administrador." }, { status: 403 });
   }
