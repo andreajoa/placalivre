@@ -9,27 +9,5 @@ jobs:
   fontes:
     runs-on: ubuntu-latest
     steps:
-      - run: |
-          pip install pypdf==7.4.1
-          python - <<'PY'
-          import re, io, urllib.request, hashlib, logging, time
-          from pypdf import PdfReader
-          logging.disable(logging.CRITICAL)
-          for i,p in enumerate(["mato-grosso/mt-edital-n-01-2025-patio-mt-leilao-de-veiculos-recolhidos-de-terceiros-conservado-e-sucata/anexo-i-do-edital-n-01-2025.pdf","espirito-santo/edital-de-leilao-no-3-2025/sei_69275145_anexo_anexo_i___relacao_de_veiculos.pdf","espirito-santo/edital-de-leilao-01-2025/edital-1-2025-e-anexo-i-relacao-de-veiculos.pdf","distrito-federal/edital-no-3-2025-leilao-df-leilao-de-veiculos-de-terceiros/edital_3_2025_e_anexo_2025_1.pdf","pernambuco/pe-edital-de-leilao-01-2025-conservados/edital-de-leilao-01-de-2025-conservados.pdf","bahia/ba-edital-de-leilao-no-2-2025-sprf-ba/edital-ndeg-02-2025.pdf"]):
-              try:
-                  time.sleep(1)
-                  url="https://www.gov.br/prf/pt-br/assuntos/leiloes-prf/"+p+"/@@display-file/file"
-                  pdf=urllib.request.urlopen(url,timeout=25).read(25000000)
-                  pages=PdfReader(io.BytesIO(pdf)).pages
-                  n=0
-                  for j,page in enumerate(pages,1):
-                      for l in page.extract_text(extraction_mode="layout").upper().splitlines():
-                          line=' '.join(l.split())
-                          if re.search(r'\b[A-Z]{3}-?\d[A-Z0-9]\d\d\b',line) and re.search(r'\b[A-HJ-NPR-Z0-9]{17}\b',line):
-                              if n<2:
-                                  print("LAYOUT",i,j,' '.join(''.join('9' if c.isdigit() else 'A' if c.isalpha() else c for c in t) for t in line.split())[:230])
-                              n+=1
-                  print("DOC",i,hashlib.sha256(pdf).hexdigest(),len(pages),n,flush=True)
-              except Exception as e:
-                  print("DOC",i,type(e).__name__,flush=True)
-          PY
+      - uses: actions/checkout@v4
+      - run: pip install pypdf==7.4.1 && python scripts/novos_anexos.py
