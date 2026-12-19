@@ -11,9 +11,13 @@ export function Mercado(){
   const [texto,setTexto]=useState("");
   useEffect(()=>{
     const ctrl=new AbortController();
-    fetch("/api/v1/cobertura",{signal:ctrl.signal}).then(async r=>{
+    Promise.all(["/api/v1/cobertura","/api/v2/editais"].map(async url=>{
+      const r=await fetch(url,{signal:ctrl.signal,cache:"no-store"});
       if(!r.ok)throw Error();
-      const data=await r.json();
+      return r.json();
+    })).then(([data,editais])=>{
+      if(!Array.isArray(editais.anexos))throw Error();
+      data.editais=editais;
       if(!Array.isArray(data.grupos))throw Error();
       setDados(data);
     }).catch(()=>{if(!ctrl.signal.aborted)setErro(true);});
