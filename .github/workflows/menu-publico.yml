@@ -9,12 +9,29 @@ jobs:
     steps:
       - run: |
           python3 - <<'PY'
-          import html, re, subprocess
-          for path in ["/","/sobre","/consultar","/servicos","/sitemap.xml"]:
-            try:
-              if True:
-                s=subprocess.check_output(["curl","-sSL","--max-time","45","-w","%{http_code}","https://placalivre.click"+path]).decode()
-                labels=[html.unescape(re.sub("<[^>]*>","",x)).strip() for x in re.findall(r'<a [^>]*href="/copiloto-vistoria"[^>]*>(.*?)</a>',s,re.S)]
-                print("Publico",path, s[-3:],len(s),re.findall('<title>(.*?)</title>',s)[:1], [x[:55] for x in labels[:4]],"sobre", "/sobre" in s)
-            except Exception as e: print("Publico",path,str(e)[:90])
+          import html, re, subprocess, json, xml.etree.ElementTree as ET
+          def get(path,*args):
+            data=subprocess.check_output(["curl","-fsSL","--retry","2","--max-time","60",*args,"https://placalivre.click"+path]).decode()
+            print("OK",path,len(data),flush=True)
+            return data
+          words=r'\b(?:IA|AI|Gemini|ChatGPT|OpenAI|Llama|inteligência artificial)\b'
+          for path in ["/","/sobre","/consultar","/servicos","/copiloto-vistoria","/planos","/consultar/placa-de-carro","/consultar/placa-de-moto","/consultar/placa-de-caminhao"]:
+            s=get(path)
+            links=[html.unescape(re.sub("<[^>]*>","",x)).strip() for x in re.findall(r'<a [^>]*href="/copiloto-vistoria"[^>]*>(.*?)</a>',s,re.S)]
+            print("Menu",path,links[:1])
+            assert links[0]=="VISTORIA" and 'href="/llms.txt"' not in s
+            visible=html.unescape(re.sub("<[^>]*>"," ",re.sub("<script.*?</script>","",s,flags=re.S)))
+            assert not re.search(words,visible,re.I)
+          for path in ["/llms.txt","/llms-full.txt"]:
+            doc=get(path)
+            assert "/sobre" in doc and not re.search(words,doc,re.I)
+          urls=[e.text for e in ET.fromstring(get("/sitemap.xml")).findall(".//{*}loc")]
+          print("URLs",len(urls))
+          assert len(urls)==len(set(urls)) and all("https://placalivre.click/"+p in urls for p in ["sobre","servicos"])
+          assert "https://placalivre.click/sitemap.xml" in get("/robots.txt")
+          a=json.loads(get("/api/ajuda","-H","Content-Type: application/json","--data",json.dumps({"question":"O PlacaLivre é confiável?"})))
+          print("Ajuda",a["links"][0]["url"])
+          assert a["links"][0]["url"]=="/sobre" and not re.search(words,a["answer"],re.I)
+          print("Vendas novas",json.loads(get("/api/servicos"))["sales"])
+          print("BIN",json.loads(get("/api/vehicle/disponibilidade"))["camadas"]["BIN_ONLY"])
           PY
