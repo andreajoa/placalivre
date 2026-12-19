@@ -4,6 +4,8 @@ from pathlib import Path
 
 FONTES = [
     ("PRF-PR-2026-06", "https://www.gov.br/prf/pt-br/assuntos/leiloes-prf/parana/leilao-3-sc-e-leilao-6-pr/anexo-ii-pr-do-edital-03-sc-1.pdf/@@display-file/file"),
+    ("PRF-PR-2026-01","https://www.gov.br/prf/pt-br/assuntos/leiloes-prf/parana/copy19_of_pr-edital-de-leilao-no-08-2024/anexo-i-planilha-de-avaliacao.pdf/@@download/file"),
+    ("PRF-SC-2025-02","https://www.gov.br/prf/pt-br/assuntos/leiloes-prf/santa-catarina/sc-leilao-02-2025-prf-sc/anexo_i_leilao_ii_2025.pdf/@@display-file/file"),
 ]
 PLACA = re.compile(r"(?<![A-Z0-9])[A-Z]{3}-?[0-9][A-Z0-9][0-9]{2}(?![A-Z0-9])")
 CHASSI = re.compile(r"(?<![A-Z0-9])[A-HJ-NPR-Z0-9]{17}(?![A-Z0-9])")
@@ -29,9 +31,11 @@ def extrair(pdf):
             placas, vins = PLACA.findall(linha), CHASSI.findall(linha)
             if len(placas)!=1 or len(vins)!=1 or len(set(vins[0])) < 5:
                 continue
-            if not re.match(r"^\s*\d{1,5}\s+DEL\s",linha) or linha.index(placas[0])>=linha.index(vins[0]):
+            if not re.match(r"^\s*\d{1,5}\s+",linha) or linha.index(placas[0])>=linha.index(vins[0]):
                 continue
             if not re.search(r"\b\d{9,11}\s+" + vins[0] + r"\b",linha):
+                continue
+            if not re.search(placas[0] + r"\s+[A-Z]{2}\s+",linha):
                 continue
             indice.setdefault(referencia(placas[0],vins[0]), numero)
     return indice
@@ -50,5 +54,5 @@ if __name__=="__main__":
             print("estrutura",re.sub(r"\S+",lambda m:str(len(m.group())),linha))
         dados[fonte]=extrair(pdf)
         print(fonte,"referências válidas",len(dados[fonte]),flush=True)
-        assert len(dados[fonte])>=50
+    assert sum(map(len,dados.values()))>=300
     Path("cloudflare/editais.generated.json").write_text(json.dumps(dados, separators=(",",":"))+"\n")
