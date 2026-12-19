@@ -15,14 +15,18 @@ jobs:
         id: editais
         with:
           path: cloudflare/editais.generated.json
-          key: prf-${{ hashFiles('scripts/indexar-editais.py') }}
+          key: prf-${{ hashFiles('scripts/indexar-editais.py', 'scripts/conferir_atas_prf.py', 'scripts/anexos_prf.py') }}
       - name: Conferir referências da PRF
         if: steps.editais.outputs.cache-hit != 'true'
         run: |
           if ! command -v pdftotext >/dev/null; then
             sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
           fi
+          python3 -m venv "$RUNNER_TEMP/prf"
+          "$RUNNER_TEMP/prf/bin/pip" install pypdf==7.4.1
           python3 scripts/indexar-editais.py
+          "$RUNNER_TEMP/prf/bin/python" scripts/conferir_atas_prf.py
+          "$RUNNER_TEMP/prf/bin/python" scripts/anexos_prf.py
       - uses: actions/upload-artifact@v4
         with:
           name: prf-referencias

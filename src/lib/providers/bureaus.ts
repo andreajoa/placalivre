@@ -1,6 +1,7 @@
+import { consultarCurta, consultarMedia, semDebitosConsultados } from "./getbyte";
 import { placaEstrita } from "./placadata";
 import { toMercosulPlate } from "../plate";
-import { PaidDataUnavailableError, VehicleNotFoundError, VehicleSourceUnavailableError } from "./paid-readiness";
+import { configuredSources, PaidDataUnavailableError, VehicleNotFoundError, VehicleSourceUnavailableError } from "./paid-readiness";
 import type { BasicVehicleData, MediumBureauData, ShortBureauData } from "./types";
 
 export interface BureauFetchOutput<T> {
@@ -30,7 +31,7 @@ export function getConfiguredBureausStatus() {
         process.env.SIMPLES_API_TOKEN ||
         process.env.SIMPLESAPI_TOKEN
     ),
-    getByte: Boolean(process.env.GETBYTE_API_KEY),
+    getByte: configuredSources().getByte,
     directData: Boolean(process.env.DIRECT_DATA_TOKEN || process.env.DIRECTDATA_TOKEN),
     anyCar: Boolean(process.env.ANYCAR_API_KEY),
     checktudo: Boolean(
@@ -390,128 +391,12 @@ export async function fetchMediumBureauData(
   const cleanPlate = plate.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const now = new Date().toISOString();
 
-  // 0) Conector real getByte (https://api.getbyte.co — pré-pago sem mensalidade)
-  const getByteKey = (process.env.GETBYTE_API_KEY || "").trim();
-  if (getByteKey) {
+  if (configuredSources().getByte) {
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 14000);
-      const headers = {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${getByteKey}`,
-      };
-      const body = JSON.stringify({ plate: cleanPlate });
-      const gravameRes = await fetch("https://api.getbyte.co/api/v1/vehicles/gravame", {
-        method: "POST",
-        headers,
-        body,
-        signal: controller.signal,
-      });
-
-      let hasAuction = false;
-      let auctioneer: string | undefined;
-      let auctionCondition: string | undefined;
-      let auctionScore = 0;
-      let hasSinistro = false;
-      let sinistroDesc: string | undefined;
-      let cost = 2.9;
-      let auctionOk = !includeAuctionAndSinistro;
-      let sinistroOk = !includeAuctionAndSinistro;
-
-      if (includeAuctionAndSinistro) {
-        const [auctionRes, sinistroRes] = await Promise.all([
-          fetch("https://api.getbyte.co/api/v1/vehicles/auction", {
-            method: "POST",
-            headers,
-            body,
-            signal: controller.signal,
-          }),
-          fetch("https://api.getbyte.co/api/v1/vehicles/sinistro", {
-            method: "POST",
-            headers,
-            body,
-            signal: controller.signal,
-          }),
-        ]);
-        if (auctionRes.ok) {
-          auctionOk = true;
-          const aj = (await auctionRes.json()) as {
-            data?: {
-              consta?: boolean;
-              leiloes?: Array<{ comitente?: string; tipo_monta?: string; leiloeiro?: string }>;
-              score?: { aceitacao_percentual?: number };
-            };
-          };
-          hasAuction = Boolean(aj.data?.consta);
-          auctioneer = aj.data?.leiloes?.[0]?.leiloeiro || aj.data?.leiloes?.[0]?.comitente || undefined;
-          auctionCondition = aj.data?.leiloes?.[0]?.tipo_monta || undefined;
-          auctionScore = hasAuction ? Math.max(40, 100 - Number(aj.data?.score?.aceitacao_percentual || 50)) : 0;
-          cost += 14.9;
-        }
-        if (sinistroRes.ok) {
-          sinistroOk = true;
-          const sj = (await sinistroRes.json()) as {
-            data?: { consta?: boolean; descricao?: string; tipo?: string };
-          };
-          hasSinistro = Boolean(sj.data?.consta);
-          sinistroDesc = sj.data?.descricao || sj.data?.tipo || undefined;
-          cost += 14.9;
-        }
-      }
-      clearTimeout(timer);
-
-      if (gravameRes.ok && auctionOk && sinistroOk) {
-        const gj = (await gravameRes.json()) as {
-          data?: { consta?: boolean; ativo?: boolean; agente_financeiro?: string; financeira?: string };
-        };
-        const gravameAtivo = Boolean(gj.data?.consta || gj.data?.ativo);
-        const institution = gj.data?.agente_financeiro || gj.data?.financeira || undefined;
-        return {
-          provider: "GETBYTE",
-          costBrl: Number(cost.toFixed(2)),
-          isDemo: false,
-          latencyMs: Date.now() - start,
-          data: {
-            gravame: {
-              status: gravameAtivo ? "ATIVO" : "LIVRE",
-              institution,
-              plainNote: gravameAtivo
-                ? `Consta financiamento/gravame ativo (${institution || "instituição financeira"}).`
-                : "Sem gravame financeiro ativo.",
-            },
-            auction: {
-              hasAuction,
-              riskScore: auctionScore,
-              auctioneer,
-              condition: auctionCondition,
-              plainNote: hasAuction
-                ? `Passagem por leilão localizada (${auctioneer || "leiloeiro oficial"}${auctionCondition ? ` · ${auctionCondition}` : ""}).`
-                : "Nenhuma passagem por leilão localizada na base oficial.",
-            },
-            sinistro: {
-              hasSinistro,
-              severity: hasSinistro ? "INDICIO" : undefined,
-              description: sinistroDesc,
-              plainNote: hasSinistro
-                ? `Indício de sinistro identificado (${sinistroDesc || "seguradora"}).`
-                : "Sem indício de sinistro registrado.",
-            },
-            owners: {
-              totalOwners: 0,
-              hasCompanyOwner: false,
-              statesHistory: [],
-              plainNote: "Consulta oficial sem exposição de dados pessoais (LGPD).",
-            },
-            kmHistory: [],
-            kmTamperingAlert: false,
-            recallsBureau: [],
-            source: "GETBYTE_REAL",
-            fetchedAt: now,
-          },
-        };
-      }
+      const data = await consultarMedia(cleanPlate, process.env.GETBYTE_API_KEY!.trim(), includeAuctionAndSinistro);
+      return { provider:"GETBYTE",data,latencyMs:Date.now()-start,isDemo:false,costBrl:includeAuctionAndSinistro?32.70:2.90 };
     } catch {
-      // Continua para o próximo provedor oficial
+      throw new PaidDataUnavailableError([includeAuctionAndSinistro?"LEILAO_SINISTRO":"GRAVAME"]);
     }
   }
 
@@ -533,9 +418,12 @@ export async function fetchMediumBureauData(
       clearTimeout(timer);
       if (res.ok) {
         const json = (await res.json()) as Record<string, unknown>;
-        const leilao = Boolean(json.possui_leilao || json.leilao);
-        const sinistro = Boolean(json.possui_sinistro || json.sinistro);
-        const gravameAtivo = Boolean(json.gravame_ativo);
+        const leilao = json.possui_leilao ?? json.leilao;
+        const sinistro = json.possui_sinistro ?? json.sinistro;
+        const gravameAtivo = json.gravame_ativo;
+        if (json.error || json.erro || json.demo || json.success===false || placaEstrita(json.placa)!==cleanPlate ||
+            typeof leilao!=="boolean" || typeof sinistro!=="boolean" || typeof gravameAtivo!=="boolean")
+          throw Error("Dados incompletos");
         return {
           provider: "ANYCAR",
           costBrl: 39.99,
@@ -551,7 +439,7 @@ export async function fetchMediumBureauData(
             },
             auction: {
               hasAuction: leilao,
-              riskScore: leilao ? 72 : 0,
+              riskScore: null,
               auctioneer: json.leiloeiro ? String(json.leiloeiro) : undefined,
               plainNote: leilao
                 ? "Registro de passagem por leilão encontrado na base oficial."
@@ -573,7 +461,7 @@ export async function fetchMediumBureauData(
             kmHistory: [],
             kmTamperingAlert: false,
             recallsBureau: [],
-            source: "ANYCAR_REAL",
+            source: "ANYCAR_REAL", validated:true,
             fetchedAt: now,
           },
         };
@@ -584,6 +472,8 @@ export async function fetchMediumBureauData(
   }
 
   // 2) Conector real Direct Data modular
+  // Direct Data não entrega sinistro neste conector.
+  if (includeAuctionAndSinistro) throw new PaidDataUnavailableError(["LEILAO_SINISTRO"]);
   const directDataToken = (process.env.DIRECT_DATA_TOKEN || process.env.DIRECTDATA_TOKEN || "").trim();
   if (directDataToken) {
     try {
@@ -593,52 +483,29 @@ export async function fetchMediumBureauData(
         `https://apiv3.directd.com.br/api/Gravame?PLACA=${cleanPlate}&TOKEN=${directDataToken}`,
         { signal: controller.signal }
       );
-      let hasAuction = false;
-      let auctioneer: string | undefined;
-      let cost = 1.8;
-
-      if (includeAuctionAndSinistro) {
-        const leilaoRes = await fetch(
-          `https://apiv3.directd.com.br/api/Leilao?PLACA=${cleanPlate}&TOKEN=${directDataToken}`,
-          { signal: controller.signal }
-        );
-        if (leilaoRes.ok) {
-          const leilaoJson = (await leilaoRes.json()) as { retorno?: { possuiLeilao?: boolean; leiloeiro?: string } };
-          hasAuction = Boolean(leilaoJson.retorno?.possuiLeilao);
-          auctioneer = leilaoJson.retorno?.leiloeiro;
-          cost += 12.0;
-        }
-      }
       clearTimeout(timer);
-
       if (gravameRes.ok) {
-        const gJson = (await gravameRes.json()) as { retorno?: { status?: string; agenteFinanceiro?: string } };
-        const isAtivo = /ativo|inclus/i.test(gJson.retorno?.status || "");
+        const gJson = await gravameRes.json();
+        const status = String(gJson?.retorno?.status || "").toUpperCase().trim();
+        if (gJson.erro || gJson.error || gJson.demo || gJson.success===false ||
+            placaEstrita(gJson.retorno?.placa)!==cleanPlate ||
+            !["ATIVO","INATIVO","BAIXADO","LIVRE"].includes(status)) throw Error("Gravame inconclusivo");
+        const isAtivo = status === "ATIVO";
         return {
           provider: "DIRECT_DATA",
-          costBrl: cost,
+          costBrl: 1.80,
           isDemo: false,
           latencyMs: Date.now() - start,
           data: {
             gravame: {
-              status: isAtivo ? "ATIVO" : "LIVRE",
+              status: isAtivo ? "ATIVO" : status==="BAIXADO"?"BAIXADO":"LIVRE",
               institution: gJson.retorno?.agenteFinanceiro,
               plainNote: isAtivo
                 ? `Financiamento ativo encontrado (${gJson.retorno?.agenteFinanceiro || "banco"}).`
                 : "Veículo livre de alienação fiduciária ativa.",
             },
-            auction: {
-              hasAuction,
-              riskScore: hasAuction ? 70 : 0,
-              auctioneer,
-              plainNote: hasAuction
-                ? `Passagem por leilão localizada (${auctioneer || "base nacional"}).`
-                : "Nenhuma passagem por leilão encontrada.",
-            },
-            sinistro: {
-              hasSinistro: false,
-              plainNote: "Sinistro não consultado nesta fonte (Direct Data entrega só gravame e leilão).",
-            },
+            auction: {hasAuction:null,riskScore:null,plainNote:"Leilão não consultado."},
+            sinistro: {hasSinistro:null,plainNote:"Sinistro não consultado."},
             owners: {
               totalOwners: 0,
               hasCompanyOwner: false,
@@ -648,7 +515,7 @@ export async function fetchMediumBureauData(
             kmHistory: [],
             kmTamperingAlert: false,
             recallsBureau: [],
-            source: "DIRECT_DATA_REAL",
+            source: "DIRECT_DATA_REAL", validated:true,
             fetchedAt: now,
           },
         };
@@ -665,89 +532,20 @@ export async function fetchMediumBureauData(
 /**
  * Conector real: Camada Curta (Roubo/Furto atual, Renajud atual, Débitos/Multas/IPVA)
  */
-export async function fetchShortBureauData(plate: string): Promise<BureauFetchOutput<ShortBureauData>> {
+export async function fetchShortBureauData(plate: string, incluirDebitos=false): Promise<BureauFetchOutput<ShortBureauData>> {
   const start = Date.now();
   const cleanPlate = plate.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const now = new Date().toISOString();
 
-  // 0) Conector real getByte (Roubo/Furto + RENAJUD)
-  const getByteKey = (process.env.GETBYTE_API_KEY || "").trim();
-  if (getByteKey) {
+  if (configuredSources().getByte) {
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 14000);
-      const headers = {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${getByteKey}`,
-      };
-      const body = JSON.stringify({ plate: cleanPlate });
-      const [rouboRes, renajudRes] = await Promise.all([
-        fetch("https://api.getbyte.co/api/v1/vehicles/roubo-furto", {
-          method: "POST",
-          headers,
-          body,
-          signal: controller.signal,
-        }),
-        fetch("https://api.getbyte.co/api/v1/vehicles/renajud", {
-          method: "POST",
-          headers,
-          body,
-          signal: controller.signal,
-        }),
-      ]);
-      clearTimeout(timer);
-
-      if (rouboRes.ok && renajudRes.ok) {
-        const rj = (await rouboRes.json()) as { data?: { consta?: boolean; alerta?: boolean } };
-        const nj = (await renajudRes.json()) as {
-          data?: { consta?: boolean; total?: number; restricoes?: unknown[] };
-        };
-        const activeTheft = Boolean(rj.data?.consta || rj.data?.alerta);
-        const hasRenajud = Boolean(nj.data?.consta);
-        const blocksCount = Number(nj.data?.total || nj.data?.restricoes?.length || (hasRenajud ? 1 : 0));
-        return {
-          provider: "GETBYTE",
-          costBrl: 5.8,
-          isDemo: false,
-          latencyMs: Date.now() - start,
-          data: {
-            theft: {
-              activeAlert: activeTheft,
-              historicalAlert: activeTheft,
-              plainNote: activeTheft
-                ? "PERIGO: Alerta ativo de roubo ou furto na base nacional!"
-                : "Sem alerta ativo de roubo ou furto.",
-            },
-            renajud: {
-              hasBlock: hasRenajud,
-              blocksCount,
-              plainNote: hasRenajud
-                ? `BLOQUEIO JUDICIAL ATIVO no Renajud (${blocksCount} ocorrência(s)) — não transfira sem baixa judicial.`
-                : "Zero bloqueios judiciais ativos no Renajud.",
-            },
-            adminRestrictions: {
-              hasRestriction: false,
-              items: [],
-              plainNote: "Sem restrições administrativas retornadas.",
-            },
-            debts: {
-              totalDebtsBrl: 0,
-              ipvaPendingBrl: 0,
-              finesBrl: 0,
-              finesCount: 0,
-              licensingOk: true,
-              items: [],
-              plainNote: "Confirme débitos estaduais do dia no portal SEFAZ/Detran do estado.",
-            },
-            source: "GETBYTE_REAL",
-            fetchedAt: now,
-          },
-        };
-      }
+      const data = await consultarCurta(cleanPlate, process.env.GETBYTE_API_KEY!.trim(), incluirDebitos);
+      return { provider:"GETBYTE",data,latencyMs:Date.now()-start,isDemo:false,costBrl:incluirDebitos?(data.debts.finesCount===null?18.70:23.60):5.80 };
     } catch {
-      // Continua para o próximo provedor oficial
+      throw new PaidDataUnavailableError(["ROUBO_RENAJUD",...(incluirDebitos?["DEBITOS"]:[])]);
     }
   }
+  if (incluirDebitos) throw new PaidDataUnavailableError(["DEBITOS"]);
 
   const directDataToken = (process.env.DIRECT_DATA_TOKEN || process.env.DIRECTDATA_TOKEN || "").trim();
   if (directDataToken) {
@@ -765,10 +563,14 @@ export async function fetchShortBureauData(plate: string): Promise<BureauFetchOu
       clearTimeout(timer);
 
       if (rouboRes.ok && renajudRes.ok) {
-        const rouboJson = (await rouboRes.json()) as { retorno?: { possuiAlerta?: boolean } };
-        const renajudJson = (await renajudRes.json()) as { retorno?: { possuiRestricao?: boolean; quantidade?: number } };
-        const activeTheft = Boolean(rouboJson.retorno?.possuiAlerta);
-        const hasRenajud = Boolean(renajudJson.retorno?.possuiRestricao);
+        const rouboJson = await rouboRes.json();
+        const renajudJson = await renajudRes.json();
+        const activeTheft = rouboJson?.retorno?.possuiAlerta;
+        const hasRenajud = renajudJson?.retorno?.possuiRestricao;
+        const quantidade = renajudJson?.retorno?.quantidade;
+        if ([rouboJson,renajudJson].some(j=>j?.erro || j?.error || j?.demo || j?.success===false || placaEstrita(j?.retorno?.placa)!==cleanPlate) ||
+            typeof activeTheft!=="boolean" || typeof hasRenajud!=="boolean" ||
+            !Number.isSafeInteger(quantidade) || quantidade<0 || hasRenajud!==(quantidade>0)) throw Error("Resposta inconclusiva");
         return {
           provider: "DIRECT_DATA",
           costBrl: 3.35,
@@ -784,26 +586,14 @@ export async function fetchShortBureauData(plate: string): Promise<BureauFetchOu
             },
             renajud: {
               hasBlock: hasRenajud,
-              blocksCount: Number(renajudJson.retorno?.quantidade || (hasRenajud ? 1 : 0)),
+              blocksCount: quantidade,
               plainNote: hasRenajud
                 ? "BLOQUEIO JUDICIAL ATIVO no Renajud — não transfira sem baixa judicial."
                 : "Zero bloqueios judiciais no Renajud.",
             },
-            adminRestrictions: {
-              hasRestriction: false,
-              items: [],
-              plainNote: "Sem restrições administrativas retornadas.",
-            },
-            debts: {
-              totalDebtsBrl: 0,
-              ipvaPendingBrl: 0,
-              finesBrl: 0,
-              finesCount: 0,
-              licensingOk: true,
-              items: [],
-              plainNote: "Confirme débitos estaduais do dia direto no portal SEFAZ/Detran do estado.",
-            },
-            source: "DIRECT_DATA_REAL",
+            adminRestrictions: {hasRestriction:null,items:[],plainNote:"Restrições administrativas não consultadas."},
+            debts: semDebitosConsultados(),
+            source: "DIRECT_DATA_REAL", validated:true,
             fetchedAt: now,
           },
         };

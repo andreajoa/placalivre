@@ -4,15 +4,30 @@ export function servicoEditais({fontes, paresDistintos}) {
       fontes.some(f => !f.referencias || Object.keys(f.indice).length !== f.referencias)) {
     throw Error("Índice de editais incompleto");
   }
+  for (const {ata,indice,notas} of fontes) {
+    if (ata && (!ata.url.startsWith("https://www.gov.br/prf/") ||
+        !Object.keys(ata.pagos).length || Object.entries(ata.pagos).some(([k,p]) =>
+          !Object.hasOwn(indice,k) || !Number.isSafeInteger(p) || p < 1 || p > ata.paginas))) {
+      throw Error("Ata sem referência válida");
+    }
+    if (Object.keys(notas || {}).some(k => !Object.hasOwn(indice,k))) throw Error("Nota sem referência");
+  }
   const cobertura = {
+    registrosVendidosEPagos: fontes.reduce((n,f)=>n+Object.keys(f.ata?.pagos || {}).length,0),
     paresDistintos,
-    anexos: fontes.map(({nome, url, referencias}) => ({nome, url, referencias})),
-    aviso: "Apenas os anexos listados. Uma menção não comprova arremate, sinistro ou restrição atual."
+    anexos: fontes.map(({nome, url, referencias, ata}) => ({
+      nome, url, referencias, ...(ata && {ata: {url:ata.url, vendidosEPagos:Object.keys(ata.pagos).length}})
+    })),
+    aviso: "Cobertura parcial. Somente a ata indica venda e pagamento do lote. Os documentos não confirmam transferência, quitação ou situação atual."
   };
   function conferir(chave) {
     if (typeof chave !== "string" || !/^[a-f0-9]{64}$/.test(chave)) throw Error("Chave inválida");
-    const mencoes = fontes.flatMap(({nome,url,indice}) =>
-      Object.hasOwn(indice,chave) ? [{nome,url,pagina:indice[chave]}] : []);
+    const mencoes = fontes.flatMap(({nome,url,indice,ata,notas}) =>
+      Object.hasOwn(indice,chave) ? [{
+        nome,url,pagina:indice[chave],
+        ...(ata?.pagos[chave] && {venda:{situacao:"VENDIDO_E_PAGO",url:ata.url,pagina:ata.pagos[chave]}}),
+        ...(notas?.[chave] && {observacaoNoEdital:notas[chave]})
+      }] : []);
     return {
       situacao: mencoes.length ? "MENCIONADO_EM_EDITAL" : "INCONCLUSIVO",
       mencoes, anexosConsultados:fontes.length, creditosConsumidos:0,

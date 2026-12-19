@@ -36,8 +36,10 @@ export function Mercado(){
     </section>
     {dados.editais && <details className="rounded-xl border bg-white p-4 text-sm">
       <summary className="cursor-pointer font-semibold">Fontes da PRF · {dados.editais.paresDistintos.toLocaleString("pt-BR")} combinações distintas de placa e chassi</summary>
-      <p className="mt-2">Um veículo pode aparecer em mais de um anexo. Os editais não entram nas faixas de preço.</p>
-      {dados.editais.anexos.map(a=><a key={a.url} className="mt-2 block text-emerald-800 underline" href={a.url} target="_blank" rel="noreferrer">{a.nome} · {a.referencias} referências (PDF) ↗</a>)}
+      <p className="mt-2">{dados.editais.registrosVendidosEPagos != null && <strong>{dados.editais.registrosVendidosEPagos.toLocaleString("pt-BR")} registros de venda e pagamento em ata. </strong>}Um veículo pode aparecer em mais de um anexo. Os editais não entram nas faixas de preço.</p>
+      {dados.editais.anexos.map(a=><div key={a.url}><a className="mt-2 block text-emerald-800 underline" href={a.url} target="_blank" rel="noreferrer">{a.nome} · {a.referencias} referências (PDF) ↗</a>
+        {a.ata && <a className="block text-emerald-800 underline" href={a.ata.url} target="_blank" rel="noreferrer">Ata · {a.ata.vendidosEPagos} lotes vendidos e pagos identificados ↗</a>}
+      </div>)}
     </details>}
     <div className="flex flex-wrap items-end justify-between gap-3">
       <label className="grid w-full max-w-md gap-1 text-sm font-semibold">Filtrar por marca, modelo ou ano

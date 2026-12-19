@@ -119,7 +119,7 @@ export default function RelatorioPage() {
         {
           section: "Situação Legal",
           label: "Roubo e Furto",
-          value: `${r.short.theft.activeAlert ? "ALERTA ATIVO" : "Sem alerta na fonte consultada"} — ${r.short.theft.plainNote}`,
+          value: `${r.short.theft.activeAlert == null ? (r.short.theft.historicalAlert ? "Registro encontrado · confirme no Sinesp" : "Alerta atual não verificado") : r.short.theft.activeAlert ? "ALERTA ATIVO" : "Sem alerta na fonte consultada"} — ${r.short.theft.plainNote}`,
           anchor: "#bloco-legal",
         },
         {
@@ -131,7 +131,7 @@ export default function RelatorioPage() {
         {
           section: "Situação Legal",
           label: "Débitos, Multas e IPVA Estadual",
-          value: r.short.debts.totalDebtsBrl > 0 ? `R$ ${r.short.debts.totalDebtsBrl.toFixed(2).replace(".", ",")} — ${r.short.debts.plainNote}` : "Consulte os débitos no Detran ou na Sefaz",
+          value: typeof r.short.debts.totalDebtsBrl==="number" ? `R$ ${r.short.debts.totalDebtsBrl.toFixed(2).replace(".", ",")} — ${r.short.debts.plainNote}` : "Consulte os débitos no Detran ou na Sefaz",
           anchor: "#bloco-legal",
         },
         {
@@ -150,7 +150,7 @@ export default function RelatorioPage() {
         {
           section: "Situação Legal",
           label: "Histórico de Leilão e Score",
-          value: `${r.medium.auction.hasAuction ? `Sim (${r.medium.auction.category || "Registrado"} · Score ${r.medium.auction.riskScore})` : "Histórico inconclusivo"} — ${r.medium.auction.plainNote}`,
+          value: `${r.medium.auction.hasAuction ? `Sim (${r.medium.auction.category || "Registrado"})` : "Histórico inconclusivo"} — ${r.medium.auction.plainNote}`,
           anchor: "#bloco-legal",
         },
         {
@@ -295,7 +295,7 @@ export default function RelatorioPage() {
   const maxFipe = Math.max(...r.basic.fipeHistory.map((h) => h.valueBrl), r.basic.fipeValueBrl);
 
   const hasLegalIssues = Boolean(
-    r.short?.theft.activeAlert ||
+    r.short?.theft.activeAlert || r.short?.theft.historicalAlert ||
       r.short?.renajud.hasBlock ||
       r.short?.adminRestrictions.hasRestriction ||
       (r.short?.debts.totalDebtsBrl ?? 0) > 0 ||
@@ -613,7 +613,7 @@ export default function RelatorioPage() {
                   >
                     <div className="text-xs font-bold uppercase text-[#6B7280]">Roubo e Furto</div>
                     <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
-                      {r.short.theft.activeAlert ? "ALERTA ATIVO" : "Sem alerta na fonte consultada"}
+                      {r.short.theft.activeAlert == null ? (r.short.theft.historicalAlert ? "Registro encontrado · confirme no Sinesp" : "Alerta atual não verificado") : r.short.theft.activeAlert ? "ALERTA ATIVO" : "Sem alerta na fonte consultada"}
                     </div>
                     <p className="mt-1 text-xs text-[#4B5563]">{r.short.theft.plainNote}</p>
                   </div>
@@ -634,7 +634,7 @@ export default function RelatorioPage() {
 
                   <div
                     className={`rounded-lg border p-4 ${
-                      r.short.debts.totalDebtsBrl > 0
+                      (r.short.debts.totalDebtsBrl ?? 0) > 0
                         ? "border-[#D97706] bg-[#FFFBEB]"
                         : "border-[#E2E6EA]"
                     }`}
@@ -643,9 +643,18 @@ export default function RelatorioPage() {
                       Débitos, Multas & IPVA
                     </div>
                     <div className="mt-1 font-mono text-base font-bold text-[#0D1117]">
-                      {r.short.debts.totalDebtsBrl > 0 ? "R$ "+r.short.debts.totalDebtsBrl.toFixed(2).replace(".", ",") : "Confirme no Detran ou na Sefaz"}
+                      {typeof r.short.debts.totalDebtsBrl==="number" ? "R$ "+r.short.debts.totalDebtsBrl.toFixed(2).replace(".", ",") : "Confirme no Detran ou na Sefaz"}
                     </div>
                     <p className="mt-1 text-xs text-[#4B5563]">{r.short.debts.plainNote}</p>
+                    {r.short.source==="GETBYTE_REAL" && r.short.debts.finesCount!=null && (
+                      <details className="mt-3 text-xs">
+                        <summary className="cursor-pointer font-semibold">Registros do Renainf ({r.short.debts.finesCount})</summary>
+                        <p className="my-2">Podem incluir multas pagas. Não some estes valores ao saldo em aberto.</p>
+                        {r.short.debts.items.map((m,i)=><p key={i} className="border-t py-2">
+                          {m.date?.split("-").reverse().join("/")} · {m.description} · {m.amountBrl.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}
+                        </p>)}
+                      </details>
+                    )}
                   </div>
 
                   <div
@@ -682,7 +691,7 @@ export default function RelatorioPage() {
                     </div>
                     <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
                       {r.medium.auction.hasAuction
-                        ? `Sim · ${r.medium.auction.category || "Registrado"} (Score ${r.medium.auction.riskScore})`
+                        ? `Sim · ${r.medium.auction.category || "Registrado"}`
                         : "Histórico inconclusivo"}
                     </div>
                     <p className="mt-1 text-xs text-[#4B5563]">{r.medium.auction.plainNote}</p>

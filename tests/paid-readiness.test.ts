@@ -47,9 +47,9 @@ describe("Trava anti-laudo inventado", () => {
     expect(missingSourcesForTier("COMPLETE")).toContain("ROUBO_RENAJUD");
     process.env.ANYCAR_API_KEY = "x";
     expect(missingSourcesForTier("AUCTION_ONLY")).toEqual([]);
-    expect(missingSourcesForTier("COMPLETE")).toEqual(["ROUBO_RENAJUD"]);
+    expect(missingSourcesForTier("COMPLETE")).toEqual(["ROUBO_RENAJUD","DEBITOS"]);
     process.env.DIRECT_DATA_TOKEN = "x";
-    expect(missingSourcesForTier("COMPLETE")).toEqual([]);
+    expect(missingSourcesForTier("COMPLETE")).toEqual(["DEBITOS"]);
   });
 
   it("todo produto vendido mapeia para uma camada paga", () => {
