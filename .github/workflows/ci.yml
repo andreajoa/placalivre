@@ -45,6 +45,11 @@ jobs:
           python3 scripts/indexar-editais.py
           "$RUNNER_TEMP/prf/bin/python" scripts/conferir_atas_prf.py
           "$RUNNER_TEMP/prf/bin/python" scripts/anexos_prf.py
+      - name: Verificar novos editais de BA, ES, MT e PE
+        run: |
+          python3 -m venv "$RUNNER_TEMP/prf"
+          "$RUNNER_TEMP/prf/bin/pip" install pypdf==7.4.1
+          "$RUNNER_TEMP/prf/bin/python" scripts/novos_anexos.py
       - uses: actions/upload-artifact@v4
         with:
           name: prf-referencias
