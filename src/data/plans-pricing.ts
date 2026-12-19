@@ -486,14 +486,14 @@ export const DEFAULT_PLANS: ProductPlanSpec[] = [
     extraCompletePriceBrl: 54.9,
     monitoredPlatesLimit: 1,
     whiteLabelReports: false,
-    bureauCostWorstCaseBrl: 1.18,
-    bureauCostExpectedBrl: 0.95,
-    bureauCostVolumeB2BBrl: 0.86,
+    bureauCostWorstCaseBrl: 0.20,
+    bureauCostExpectedBrl: 0.20,
+    bureauCostVolumeB2BBrl: 0.20,
     stripeFeePixBrl: 0.12,
     stripeFeeCardBrl: 0.79,
-    netProfitWorstCaseCardBrl: 7.93,
-    netProfitExpectedBrl: 8.83,
-    netProfitVolumeB2BBrl: 8.92,
+    netProfitWorstCaseCardBrl: 8.91,
+    netProfitExpectedBrl: 9.58,
+    netProfitVolumeB2BBrl: 9.58,
     netProfitRetentionMonthBrl: 9.78,
     features: [
       "Validação na Base Nacional Oficial (BIN)",
@@ -506,7 +506,10 @@ export const DEFAULT_PLANS: ProductPlanSpec[] = [
 
 export function getPlanByCode(code: string, customPlans?: ProductPlanSpec[]): ProductPlanSpec | undefined {
   const source = customPlans && customPlans.length > 0 ? customPlans : DEFAULT_PLANS;
-  return source.find((p) => p.code === code);
+  const plan = source.find((p) => p.code === code);
+  if (plan?.code !== "BIN_1") return plan;
+  const reference = DEFAULT_PLANS.find(p=>p.code==="BIN_1")!;
+  return {...plan,bureauCostExpectedBrl:reference.bureauCostExpectedBrl};
 }
 
 export function calculateStripeFee(amountBrl: number, method: "pix" | "card"): number {
