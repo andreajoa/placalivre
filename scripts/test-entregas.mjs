@@ -1,0 +1,27 @@
+import {DatabaseSync} from "node:sqlite";
+import {readFileSync} from "node:fs";
+import {strict as assert} from "node:assert";
+import {delivery} from "../cloudflare/entregas.js";
+const db=new DatabaseSync(":memory:");
+db.exec(readFileSync("cloudflare/entregas.sql","utf8"));
+const d1={prepare(sql){return {bind(...args){const stmt=db.prepare(sql);return {
+ first:()=>stmt.get(...args),run:()=>({meta:stmt.run(...args)}),all:()=>({results:stmt.all(...args)})}}}},batch:qs=>qs.map(q=>q.run())};
+const cmd=(action,b={},now=1000)=>delivery(d1,{action,user:"u",id:"o",plate:"ABC1D23",tier:"BIN_ONLY",...b},now);
+await cmd("grant",{tiers:["BIN_ONLY","ESSENTIAL"]});
+await cmd("grant",{tiers:["BIN_ONLY","ESSENTIAL"]});
+assert.equal((await cmd("account")).jobs.length,1);
+assert.equal((await cmd("account")).tickets.length,1);
+assert.equal((await cmd("reserve",{id:"outro",tier:"COMPLETE"})).id,undefined);
+assert.equal((await cmd("reserve",{id:"seguinte",tier:"ESSENTIAL"})).id,"seguinte");
+assert.equal((await cmd("reserve",{id:"again",tier:"ESSENTIAL"})).id,"seguinte");
+assert.equal((await cmd("reserve",{id:"outro",user:"outro"})).id,undefined);
+assert.ok((await cmd("lock",{lease:"a"})).job);
+assert.ok(!(await cmd("lock",{lease:"b"})).job);
+await cmd("save",{lease:"a",release:true,delay:100,patch:{state:"saldo_credpro"}});
+assert.equal((await cmd("due")).jobs.length,1);
+assert.equal((await cmd("due",{},1200)).jobs.length,2);
+assert.ok((await cmd("lock",{lease:"c"},1200)).job);
+await assert.rejects(cmd("save",{lease:"a",release:true,delay:0,patch:{state:"pronto"}},1201));
+await cmd("save",{lease:"c",release:true,delay:0,patch:{state:"entregue",report:"r",emailed:1}},1202);
+assert.equal((await cmd("due",{},1400)).jobs.length,1);
+console.log("Fila D1 validada com isolamento, idempotência e retomada.");

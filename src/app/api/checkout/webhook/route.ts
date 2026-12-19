@@ -71,6 +71,7 @@ export async function POST(req: NextRequest) {
           const settings = await store.getSettings();
           const plan = settings.plans.find((p) => p.code === subscriber.planTier);
           if (plan) {
+            if(!invoice.id)throw Error("Fatura sem identificador");
             await grant(invoice.id,subscriber.id,plan);
             if(await store.findOrderByStripeEventOrSession(event.id,undefined))return NextResponse.json({received:true});
             await store.updateUser(subscriber.id,{subscriptionStatus:"ACTIVE"});

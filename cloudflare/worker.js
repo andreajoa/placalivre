@@ -239,6 +239,15 @@ export default {
         return Response.json({error:"Índice temporariamente indisponível."},{status:503,headers:{"Cache-Control":"no-store"}});
       }
     }
+    if(url.pathname==="/api/alertas-operacionais"){
+      const h={"Cache-Control":"private,no-store"};
+      if(!env.PL_ALERT_DEVICE||request.headers.get("Authorization")!=="Bearer "+env.PL_ALERT_DEVICE)
+        return new Response(null,{status:404,headers:h});
+      const result=await delivery(env.SALES,{action:"alerts"});
+      const states=result.rows.map(x=>x.state);
+      return Response.json({credpro:states.includes("saldo_credpro"),placas:states.includes("saldo_placas"),
+        revisar:states.includes("revisao")||states.includes("email_pendente")||result.rows.some(x=>Date.now()-x.oldest>600000)}, {headers:h});
+    }
     if(url.pathname==="/_internal/entregas"){
       if(request.method!=="POST"||!env.INTERNAL_STATE_SECRET||request.headers.get("x-internal-secret")!==env.INTERNAL_STATE_SECRET)return new Response(null,{status:404});
       const b=await request.json();

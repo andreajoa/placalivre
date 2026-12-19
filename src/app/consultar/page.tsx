@@ -71,12 +71,14 @@ function ConsultarInner() {
   // Aba Chassi
   const [vinInput, setVinInput] = useState("");
   const [needsFipe, setNeedsFipe] = useState(false);
+  const [precos,setPrecos]=useState<Record<string,number>>({});
+  const fee=(code:string)=>precos[code]?.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})||"ver planos";
   const [disponivel, setDisponivel] = useState<Record<string, boolean> | null>(null);
 
   useEffect(() => {
     fetch("/api/vehicle/disponibilidade")
       .then((r) => r.json())
-      .then((d: { camadas: Record<string, boolean> }) => setDisponivel(d.camadas))
+      .then(d => {setDisponivel(d.camadas);setPrecos(d.precos||{})})
       .catch(() => setDisponivel(null));
   }, []);
   const off = (t: string) => disponivel !== null && disponivel[t] === false;
@@ -275,13 +277,13 @@ function ConsultarInner() {
               tier === "FREE_XRAY"
                 ? "Consultar placa grátis"
                 : tier === "BIN_ONLY"
-                  ? "Consultar BIN Oficial (R$ 9,90)"
+                  ? "Consultar BIN Oficial ("+fee("BIN_1")+")"
                   : tier === "GRAVAME_ONLY"
-                    ? "Consultar Gravame (R$ 12,90)"
+                    ? "Consultar Gravame · "+fee("GRAVAME_1")
                     : tier === "AUCTION_ONLY"
-                      ? "Consultar Leilão + Dados (R$ 29,90)"
+                      ? "Consultar Leilão + Dados · "+fee("AUCTION_1")
                       : tier === "ESSENTIAL"
-                        ? "Gerar Checagem Jurídica (R$ 24,90)"
+                        ? "Gerar Checagem Jurídica · "+fee("ESSENTIAL_1")
                         : "Gerar Dossiê Completo"
             }
           />
@@ -310,19 +312,19 @@ function ConsultarInner() {
                   {off("FREE_XRAY") ? "(em breve) " : ""}Cadastro da placa — grátis
                 </option>
                 <option value="BIN_ONLY" disabled={off("BIN_ONLY")}>
-                  {off("BIN_ONLY") ? "(em breve) " : ""}Dados Cadastrais Oficiais BIN {searchParams.get("credito")==="revenda"?"(1 crédito de revenda)":"(R$ 9,90)"}
+                  {off("BIN_ONLY") ? "(em breve) " : ""}Dados Cadastrais Oficiais BIN {searchParams.get("credito")==="revenda"?"(1 crédito de revenda)":fee("BIN_1")}
                 </option>
                 <option value="GRAVAME_ONLY" disabled={off("GRAVAME_ONLY")}>
-                  {off("GRAVAME_ONLY") ? "(em breve) " : ""}Só Gravame / Financiamento (R$ 12,90)
+                  {off("GRAVAME_ONLY") ? "(em breve) " : ""}Só Gravame / Financiamento · {fee("GRAVAME_1")}
                 </option>
                 <option value="ESSENTIAL" disabled={off("ESSENTIAL")}>
-                  {off("ESSENTIAL") ? "(em breve) " : ""}Checagem Jurídica Completa (R$ 24,90)
+                  {off("ESSENTIAL") ? "(em breve) " : ""}Checagem Jurídica Completa · {fee("ESSENTIAL_1")}
                 </option>
                 <option value="AUCTION_ONLY" disabled={off("AUCTION_ONLY")}>
-                  {off("AUCTION_ONLY") ? "(em breve) " : ""}Leilão + Dados do Veículo (R$ 29,90)
+                  {off("AUCTION_ONLY") ? "(em breve) " : ""}Leilão + Dados do Veículo · {fee("AUCTION_1")}
                 </option>
                 <option value="COMPLETE" disabled={off("COMPLETE")}>
-                  {off("COMPLETE") ? "(em breve) " : ""}Dossiê Completo Blindado (Clube R$ 49,90 / Avulso R$ 54,90)
+                  {off("COMPLETE") ? "(em breve) " : ""}Dossiê Completo · {fee("COMPLETE_1")}
                 </option>
               </select>
             </div>

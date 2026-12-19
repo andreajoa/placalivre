@@ -150,7 +150,7 @@ export function readResults(plate:string,tier:ReportTier,results:unknown){
    Object.assign(debts,{totalDebtsBrl:(ipva+lic+multas+dpvat)/100,ipvaPendingBrl:ipva/100,finesBrl:multas/100,licensingDebtBrl:lic/100,otherDebtsBrl:dpvat/100,
     plainNote:"IPVA "+brl(ipva)+" · Licenciamento "+brl(lic)+" · Multas pendentes "+brl(multas)+" · DPVAT "+brl(dpvat)+". Confira a emissão do CRLV. O histórico Renainf pode incluir multas pagas."});
   }
-  short={...meta,theft:{activeAlert:current,historicalAlert:history,plainNote:(history?"Há histórico de roubo ou furto. ":"")+"Restrição na base nacional. Confirme a situação atual no Sinesp."},
+  short={...meta,theft:{activeAlert:current,historicalAlert:history,plainNote:(history?"Há histórico de roubo ou furto. ":"")+(current?"A base nacional indica restrição. ":"")+"Confirme a situação atual no Sinesp."},
    renajud:{hasBlock:blocked,blocksCount:n,plainNote:blocked?"Restrição judicial indicada pela fonte. Consulte o Detran.":"Nenhum bloqueio informado pelo Renajud."},
    adminRestrictions:{hasRestriction:null,items:[],plainNote:"Confira outras restrições no Detran."},debts};
  }
