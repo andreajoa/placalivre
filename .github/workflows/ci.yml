@@ -5,6 +5,7 @@ on:
   pull_request:
 permissions:
   contents: write
+  actions: read
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -16,8 +17,24 @@ jobs:
         with:
           path: cloudflare/editais.generated.json
           key: prf-${{ hashFiles('scripts/indexar-editais.py', 'scripts/conferir_atas_prf.py', 'scripts/anexos_prf.py') }}
-      - name: Conferir referências da PRF
+      # O cache do PR não é visível na main. Reutilizar o índice conferido na nuvem
+      # apenas enquanto os três leitores forem idênticos e o artefato estiver disponível.
+      - name: Recuperar índice da revisão validada
+        id: revisao
         if: steps.editais.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(git rev-parse HEAD:scripts/indexar-editais.py)" = "a92acb11cb46cb0f6e4b4fe488a4c4368b5f4e83" || exit 0
+          test "$(git rev-parse HEAD:scripts/conferir_atas_prf.py)" = "e822fce9ae56baa99c04c543a0f2e1a404232185" || exit 0
+          test "$(git rev-parse HEAD:scripts/anexos_prf.py)" = "9de34a5e0956d54f41918c91c53b22fcb96e0a89" || exit 0
+          archive="$RUNNER_TEMP/prf.zip"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/17293855005/zip" > "$archive" || exit 0
+          echo "4c84a54f17a6c509ea4e4f1c722b53be79856a54131aa0b4b53c901250b5e857  $archive" | sha256sum -c -
+          unzip -p "$archive" editais.generated.json > cloudflare/editais.generated.json
+          echo "restaurado=true" >> "$GITHUB_OUTPUT"
+      - name: Conferir referências da PRF
+        if: steps.editais.outputs.cache-hit != 'true' && steps.revisao.outputs.restaurado != 'true'
         run: |
           if ! command -v pdftotext >/dev/null; then
             sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
@@ -106,3 +123,33 @@ jobs:
           done
           echo "::error::Não foi possível confirmar o novo menu no domínio"
           exit 1
+      - name: Validar editais, atas e cobertura publicados
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const {fontes,paresDistintos}=JSON.parse(fs.readFileSync('cloudflare/editais.generated.json'));
+          const site='https://placalivre.click';
+          const cobertura=await (await fetch(site+'/api/v1/cobertura')).json();
+          assert.equal(cobertura.editais.paresDistintos,paresDistintos);
+          const pagos=fontes.filter(f=>f.ata);
+          for(const f of pagos){
+            const chave=Object.keys(f.ata.pagos)[0];
+            const r=await fetch(site+'/api/v1/editais',{method:'POST',body:chave});
+            assert.equal(r.status,200);
+            assert.match(r.headers.get('cache-control'),/no-store/);
+            const d=await r.json();
+            assert.equal(d.creditosConsumidos,0);
+            const m=d.mencoes.find(m=>m.url===f.url);
+            assert.equal(m.pagina,f.indice[chave]);
+            assert.deepEqual(m.venda,{situacao:'VENDIDO_E_PAGO',url:f.ata.url,pagina:f.ata.pagos[chave]});
+          }
+          const ausente=await (await fetch(site+'/api/v1/editais',{method:'POST',body:'0'.repeat(64)})).json();
+          assert.equal(ausente.situacao,'INCONCLUSIVO');
+          for(const [url,termo] of [['/leiloes','duas atas'],['/crlv-debitos','Consultar cadastro grátis'],['/situacao-e-restricoes','Renajud']]){
+            const r=await fetch(site+url);
+            assert.ok(r.ok && (await r.text()).toLowerCase().includes(termo.toLowerCase()),url);
+          }
+          console.log('Produção verificada',paresDistintos,'pares',cobertura.editais.registrosVendidosEPagos,'pagamentos');
+          NODE
