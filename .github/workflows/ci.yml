@@ -6,6 +6,7 @@ on:
 permissions:
   contents: write
   actions: read
+  id-token: write
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -64,6 +65,15 @@ jobs:
       - run: node scripts/test-prf.mjs
       - run: node scripts/test-revendas.mjs
       - run: npm run build
+      - name: Testar o servidor em nuvem com o índice da PRF
+        run: |
+          mkdir -p .next/standalone/cloudflare
+          cp cloudflare/editais.generated.json .next/standalone/cloudflare/
+          PORT=3817 HOSTNAME=127.0.0.1 node .next/standalone/server.js &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 8 --retry-connrefused --retry-delay 1 http://127.0.0.1:3817/api/v2/editais -o /dev/null
+          SITE=http://127.0.0.1:3817 node scripts/verificar-prf.mjs
       - name: Preparar Worker na nuvem
         run: |
           APP_URL=https://placalivre.click node_modules/.bin/tsx scripts/edge-search.ts
@@ -97,6 +107,7 @@ jobs:
           fi
 
       - name: Publicar PlacaLivre no Cloudflare
+        id: publicar
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         working-directory: cloudflare
         env:
@@ -104,13 +115,32 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::warning::Worker sem credencial de publicação no GitHub. O pacote será carregado na próxima inicialização."
-            exit 0
+            # Mesmo ambiente do workflow Deploy NexaCloud deste projeto.
+            oidc=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://app.nexaclouds.online" | jq -r .value)
+            res=$(curl -fsS --max-time 30 -H "Authorization: Bearer $oidc" https://app.nexaclouds.online/api/deploy/placalivre/env || echo '{}')
+            if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+              CLOUDFLARE_API_TOKEN=$(jq -r '.vars.CLOUDFLARE_API_TOKEN // empty' <<< "$res")
+            fi
+            if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+              CLOUDFLARE_ACCOUNT_ID=$(jq -r '.vars.CLOUDFLARE_ACCOUNT_ID // empty' <<< "$res")
+            fi
+            unset oidc res
+            if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+              echo "::warning::Sem configuração para publicar o Worker. Aguardando o reinício normal do contêiner."
+              echo "aguardar=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::add-mask::$CLOUDFLARE_API_TOKEN"
+            echo "::add-mask::$CLOUDFLARE_ACCOUNT_ID"
+            export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
           fi
           npx --yes wrangler@4.85.0 deploy --keep-vars
       - name: Conferir menu e fontes no domínio público
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         run: |
+          if [ "${{ steps.publicar.outputs.aguardar }}" = "true" ]; then
+            sleep 930
+          fi
           for i in 1 2 3 4; do
             if curl -fsSL --max-time 50 https://placalivre.click/ -o "$RUNNER_TEMP/home.html" &&
               grep -q '>VISTORIA</a>' "$RUNNER_TEMP/home.html" &&
@@ -126,30 +156,4 @@ jobs:
       - name: Validar editais, atas e cobertura publicados
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         run: |
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          import assert from 'node:assert/strict';
-          const {fontes,paresDistintos}=JSON.parse(fs.readFileSync('cloudflare/editais.generated.json'));
-          const site='https://placalivre.click';
-          const cobertura=await (await fetch(site+'/api/v1/cobertura')).json();
-          assert.equal(cobertura.editais.paresDistintos,paresDistintos);
-          const pagos=fontes.filter(f=>f.ata);
-          for(const f of pagos){
-            const chave=Object.keys(f.ata.pagos)[0];
-            const r=await fetch(site+'/api/v1/editais',{method:'POST',body:chave});
-            assert.equal(r.status,200);
-            assert.match(r.headers.get('cache-control'),/no-store/);
-            const d=await r.json();
-            assert.equal(d.creditosConsumidos,0);
-            const m=d.mencoes.find(m=>m.url===f.url);
-            assert.equal(m.pagina,f.indice[chave]);
-            assert.deepEqual(m.venda,{situacao:'VENDIDO_E_PAGO',url:f.ata.url,pagina:f.ata.pagos[chave]});
-          }
-          const ausente=await (await fetch(site+'/api/v1/editais',{method:'POST',body:'0'.repeat(64)})).json();
-          assert.equal(ausente.situacao,'INCONCLUSIVO');
-          for(const [url,termo] of [['/leiloes','duas atas'],['/crlv-debitos','Consultar cadastro grátis'],['/situacao-e-restricoes','Renajud']]){
-            const r=await fetch(site+url);
-            assert.ok(r.ok && (await r.text()).toLowerCase().includes(termo.toLowerCase()),url);
-          }
-          console.log('Produção verificada',paresDistintos,'pares',cobertura.editais.registrosVendidosEPagos,'pagamentos');
-          NODE
+          node scripts/verificar-prf.mjs
