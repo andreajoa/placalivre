@@ -43,6 +43,9 @@ jobs:
           cp -r .next/standalone/. dist-bundle/
           cp -r .next/static dist-bundle/.next/static
           cp -r public dist-bundle/public
+          cp cloudflare/revendas.js dist-bundle/revendas.mjs
+          cp cloudflare/revendas-start.mjs dist-bundle/
+          node --check dist-bundle/revendas-start.mjs
           tar -czf placalivre-standalone.tar.gz -C dist-bundle .
           ls -lh placalivre-standalone.tar.gz
           if gh release view live-build >/dev/null 2>&1; then

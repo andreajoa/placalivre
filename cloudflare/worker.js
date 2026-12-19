@@ -1,4 +1,3 @@
-import {activateRevendas} from "./revendas.js";
 import {commerce} from "./commerce.js";
 import search from "./search.generated.json";
 import { DurableObject } from "cloudflare:workers";
@@ -18,6 +17,7 @@ const BOOT_SCRIPT = [
   '  curl -fsS -H "x-internal-secret: $INTERNAL_STATE_SECRET" "$STATE_SYNC_URL" -o /app/.placalivre-local-db.json || rm -f /app/.placalivre-local-db.json',
   "fi",
   "cd /app",
+  'if [ -f /app/revendas-start.mjs ]; then node /app/revendas-start.mjs & fi',
   "exec node server.js",
 ].join("\n");
 
@@ -107,7 +107,6 @@ export class PlacaLivreContainer extends DurableObject {
             const ping = await tcp.fetch("http://127.0.0.1:3000/robots.txt");
             if (ping.status > 0) {
               this.ready = true;
-              this.ctx.waitUntil(activateRevendas(this.env).catch(()=>console.error("Falha ao verificar Revendas")));
               return;
             }
           } catch {
@@ -204,7 +203,16 @@ export default {
     }
     if(url.pathname==="/_internal/commerce"){
       if(request.method!=="POST"||!env.INTERNAL_STATE_SECRET||request.headers.get("x-internal-secret")!==env.INTERNAL_STATE_SECRET)return new Response(null,{status:404});
-      return Response.json(await commerce(env.SALES,await request.json()),{headers:{"Cache-Control":"no-store"}});
+      const body=await request.json();
+      if(body.action==="revendas-check-v21"){
+        const key="pl:revendas:v21";
+        const done=Boolean(await env.STATE_KV.get(key));
+        if(!done && body.report && typeof body.report==="string" && body.report.length<2048){
+          await env.STATE_KV.put(key,body.report);
+        }
+        return Response.json({done},{headers:{"Cache-Control":"no-store"}});
+      }
+      return Response.json(await commerce(env.SALES,body),{headers:{"Cache-Control":"no-store"}});
     }
     // Persistência permanente na Cloudflare KV (usuarios, pedidos Stripe, cache de placas e /dashboard)
     if (url.pathname === "/_internal/state") {
@@ -239,7 +247,7 @@ export default {
     }
 
     const forwarded = new Request(request, { headers });
-    const id = env.PLACALIVRE.idFromName("placalivre-prod-v20");
+    const id = env.PLACALIVRE.idFromName("placalivre-prod-v21");
     const stub = env.PLACALIVRE.get(id);
     return stub.fetch(forwarded);
   },

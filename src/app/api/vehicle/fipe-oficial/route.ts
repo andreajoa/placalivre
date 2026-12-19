@@ -4,6 +4,7 @@ import {
   fipeBrands,
   fipeHistory,
   fipeModels,
+  mirrorHistory,
   fipePrice,
   fipeYears,
   realVariationPct,
@@ -38,12 +39,12 @@ export async function GET(req: NextRequest) {
     const atual = await fipePrice(tipo, marca, modelo, ano);
     let historico: Awaited<ReturnType<typeof fipeHistory>> = [];
     try {
-      historico = await fipeHistory((ref) => fipePrice(tipo, marca, modelo, ano, ref), 12);
+      historico = atual.source === "PARALLELUM_FIPE" ? await mirrorHistory(tipo, atual, ano) : await fipeHistory((ref) => fipePrice(tipo, marca, modelo, ano, ref), 12);
     } catch {
       historico = [];
     }
     return NextResponse.json(
-      { atual, historico, variacao12mPct: realVariationPct(historico), fonte: "Tabela FIPE oficial (veiculos.fipe.org.br)" },
+      { atual, historico, variacao12mPct: realVariationPct(historico), fonte: atual.source === "PARALLELUM_FIPE" ? "Tabela FIPE" : "Tabela FIPE oficial (veiculos.fipe.org.br)" },
       { headers: { "Cache-Control": "public, max-age=3600" } }
     );
   } catch (error) {
