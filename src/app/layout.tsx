@@ -71,6 +71,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         "@type": "Organization",
         "@id": `${siteUrl}/#organization`,
         name: "PlacaLivre",
+        email: "contato@placalivre.click",
+        logo: siteUrl+"/icon-512.png",
+        mainEntityOfPage: siteUrl+"/sobre",
         url: siteUrl,
         description:
           "Consulta de veículos usados por placa e pesquisa da Tabela FIPE por marca, modelo, versão e ano.",

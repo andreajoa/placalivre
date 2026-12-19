@@ -31,7 +31,7 @@ export function Footer() {
             <li><Link href="/consultar" className="hover:text-white">Consultar Placa & Chassi</Link></li>
             <li><Link href="/consultar?aba=anuncio" className="hover:text-white">Analisar Link OLX / Webmotors</Link></li>
             <li><Link href="/tradutor-laudo" className="hover:text-white">Tradutor de Laudos PDF</Link></li>
-            <li><Link href="/copiloto-vistoria" className="hover:text-white">Copiloto de Vistoria IA</Link></li>
+            <li><Link href="/copiloto-vistoria" className="hover:text-white">Copiloto de Vistoria</Link></li>
             <li><Link href="/comparar" className="hover:text-white">Comparar veículos</Link></li>
             <li><Link href="/crlv-debitos" className="hover:text-white">Débitos & CRLV Digital (27 UFs)</Link></li>
           </ul>
@@ -54,7 +54,7 @@ export function Footer() {
         <div>
           <h3 className="mb-3 text-sm font-semibold text-white">Contato e privacidade</h3>
           <p className="text-xs leading-relaxed text-[#9CA3AF]">
-            Não exibimos CPF, endereço ou dados pessoais de proprietários, em conformidade com a LGPD. Dados oficiais de FIPE, INMETRO e Recall são públicos; nenhuma consulta online substitui vistoria mecânica presencial.
+            A consulta por placa não exibe CPF, telefone ou endereço do proprietário. Confira o documento e faça uma vistoria antes da compra.
           </p>
           <a href="mailto:contato@placalivre.click?subject=Ajuda%20com%20o%20PlacaLivre" className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-emerald-400 hover:underline">
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
@@ -64,10 +64,11 @@ export function Footer() {
             contato@placalivre.click
           </a>
           <div className="mt-4 flex flex-wrap gap-3 text-xs">
+            <Link href="/sobre" className="text-emerald-400 hover:underline">Sobre o PlacaLivre e fontes</Link>
+            <Link href="/servicos" className="text-emerald-400 hover:underline">Serviços e API</Link>
             <Link href="/planos" className="text-[#10B981] hover:underline">Planos</Link>
             <Link href="/afiliados" className="text-[#10B981] hover:underline">Afiliados (20%)</Link>
             <Link href="/minha-conta" className="text-[#10B981] hover:underline">Minha Conta</Link>
-            <a href="/llms.txt" className="text-[#9CA3AF] hover:text-white">llms.txt</a>
           </div>
         </div>
       </div>

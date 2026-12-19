@@ -9,7 +9,7 @@ const HOME_FAQS = [
   {
     question: "O que consigo consultar grátis pela placa no PlacaLivre?",
     answer:
-      "Sem cadastrar cartão, você consulta o preço da Tabela FIPE oficial do mês por marca, modelo e ano, com o histórico real dos últimos 12 meses e o código de autenticação da FIPE. Também pode conferir o chassi (VIN), ler um anúncio e traduzir um laudo.",
+      "Digite a placa para conferir os dados básicos disponíveis, como marca, modelo e ano. Para comparar o preço, selecione a versão e o ano-modelo na pesquisa gratuita da FIPE. A consulta cadastral BIN é vendida à parte.",
   },
   {
     question: "Como saber se o carro é de leilão, sinistro ou tem Renajud pela placa?",
@@ -17,9 +17,9 @@ const HOME_FAQS = [
       "A consulta cadastral não comprova ausência de leilão, sinistro ou restrição judicial. Confira a cobertura em Planos e procure os canais oficiais do Detran do estado do veículo.",
   },
   {
-    question: "O PlacaLivre inventa ou estima algum dado?",
+    question: "De onde vêm os dados do PlacaLivre?",
     answer:
-      "Não. O PlacaLivre só mostra dado com fonte: o preço vem da Tabela FIPE oficial e as informações de placa vêm das bases oficiais contratadas. Quando uma base não está disponível, a consulta não é oferecida e nada é cobrado.",
+      "O cadastro vem de fornecedores de dados veiculares. Para comparar preços, confira a versão e o ano-modelo na Tabela FIPE. Custos de reparo são estimativas e precisam de orçamento na oficina.",
   },
   {
     question: "O PlacaLivre mostra CPF, telefone ou endereço do dono do carro?",

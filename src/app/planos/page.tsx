@@ -149,6 +149,7 @@ function PlanosInner() {
         <p className="mt-2 text-base text-[#4B5563]">
           A Tabela FIPE oficial, o Decodificador de Chassi e o Tradutor de Laudo são sempre grátis. Para puxar os birôs oficiais de Leilão, Sinistro, Renajud, Gravame e Multas, escolha o formato mais barato para você — cada consulta só fica disponível quando a base oficial dela está ligada.
         </p>
+        <Link href="/servicos" className="mt-4 inline-block font-bold text-emerald-800 underline">Revendas, análise de anúncio e API para empresas →</Link>
         {plateParam && (
           <div className="mt-3 inline-flex items-center gap-2 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] px-3.5 py-2 text-xs font-bold text-[#065F46]">
             Placa selecionada para liberação imediata após o pagamento:{" "}

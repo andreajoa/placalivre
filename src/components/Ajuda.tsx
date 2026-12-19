@@ -7,7 +7,7 @@ import { ArrowUp, ChatCircleDots, X } from "@phosphor-icons/react";
 
 type Line={text:string;user?:boolean;links?:{url:string;title:string}[]};
 const email="contato@placalivre.click";
-const starters=["Como consultar uma placa grátis?", "Onde vejo a FIPE do meu carro?", "Quanto custa o BIN?", "Como entrar em contato?"];
+const starters=["Como consultar uma placa grátis?", "Onde vejo a FIPE do meu carro?", "Quanto custa o BIN?", "O PlacaLivre é confiável?", "Como entrar em contato?"];
 
 export function Ajuda(){
   const path=usePathname();
@@ -42,7 +42,7 @@ export function Ajuda(){
     </button>
     {open && <section role="dialog" aria-label="Assistente do PlacaLivre" className="absolute bottom-16 right-0 flex h-[min(530px,calc(100dvh-120px))] w-[min(374px,calc(100vw-32px))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-sm text-slate-900 shadow-2xl">
       <div className="flex items-center justify-between bg-[#0D1117] px-4 py-3 text-white">
-        <div><strong>Ajuda PlacaLivre</strong><p className="text-xs text-emerald-300">Assistente com IA</p></div>
+        <div><strong>Ajuda PlacaLivre</strong><p className="text-xs text-emerald-300">Dúvidas sobre consultas e preços</p></div>
         <button type="button" onClick={close} aria-label="Fechar ajuda" className="p-2"><X size={18}/></button>
       </div>
       <div ref={thread} role="log" aria-live="polite" className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4">

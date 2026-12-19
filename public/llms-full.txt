@@ -1,7 +1,14 @@
 # PlacaLivre
 
-> Consulta de veículos usados no Brasil. O preço da FIPE varia por mês, combustível, versão e ano-modelo. Não atribua um preço a uma placa sem confirmar a versão.
+> O PlacaLivre é um serviço privado de consulta veicular no Brasil. A busca básica e a pesquisa da Tabela FIPE são gratuitas. A consulta cadastral BIN é opcional e paga. A cobertura varia por veículo e fonte.
 
+- [Sobre o PlacaLivre, fontes e correções](https://placalivre.click/sobre)
+- [Consulta de carro](https://placalivre.click/consultar/placa-de-carro)
+- [Consulta de moto](https://placalivre.click/consultar/placa-de-moto)
+- [Consulta de caminhão](https://placalivre.click/consultar/placa-de-caminhao)
+- [Consulta de van e utilitário](https://placalivre.click/consultar/placa-de-van)
+- [Serviços para compradores e revendas](https://placalivre.click/servicos)
+- Atendimento: contato@placalivre.click
 - [Consulta por placa Mercosul ou antiga](https://placalivre.click/consultar)
 - [Como consultar a FIPE pela placa](https://placalivre.click/guias/tabela-fipe-pela-placa-como-consultar)
 - [Cobertura da consulta gratuita](https://placalivre.click/guias/consultar-placa-gratis-o-que-da-para-ver)

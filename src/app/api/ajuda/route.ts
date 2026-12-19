@@ -22,14 +22,18 @@ export async function POST(req:NextRequest){
   if(!data.success)return reply({error:"Digite uma pergunta de até 400 caracteres."},400);
   const {question,previous}=data.data;
   const direct=localAnswer(question);
-  if(direct)return reply({answer:direct,links:direct.startsWith("Para proteger")?[{url:"/consultar",title:"Consultar"}]:[],mode:"orientação"});
+  if(direct)return reply({answer:direct,links:direct.startsWith("Para proteger")?[{url:"/consultar",title:"Consultar"}]:[]});
+  if(/confiavel|reputacao|seguro usar|sobre o placalivre|de onde vem os dados|como funciona o placalivre/.test(question.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()))return reply({
+    answer:"O PlacaLivre é um serviço privado de consulta veicular. Você pode começar grátis e conferir a referência diretamente na FIPE. Antes de pagar pelo BIN, veja quais campos estão incluídos. Para corrigir uma informação, escreva para contato@placalivre.click.",
+    links:[{url:"/sobre",title:"Fontes e limites da consulta"},{url:"/planos",title:"Preços e cobertura"}]
+  });
   const prior=previous&&!localAnswer(previous)?previous:"";
   let found;
   try { found=references(question); }
-  catch { return reply({answer:limite,links:[{url:"/guias",title:"Guias"}],mode:"orientação"}); }
+  catch { return reply({answer:limite,links:[{url:"/guias",title:"Guias"}]}); }
   const {links,sources}=found;
   if(!links.length && prior)links.push(...references(prior).links);
-  if(!links.length)return reply({answer:limite,links:[{url:"/guias",title:"Guias de compra"}],mode:"orientação"});
+  if(!links.length)return reply({answer:limite,links:[{url:"/guias",title:"Guias de compra"}]});
   const available=links.some(l=>l.url==="/planos"||l.url==="/consultar") && await hasPlateBalance().catch(()=>false);
   const plans=DEFAULT_PLANS.filter(p=>{
     const tier=tierForProduct(p.code);
@@ -48,5 +52,5 @@ export async function POST(req:NextRequest){
   const raw=await callCloudflareWorkersAiText(system,JSON.stringify({anterior:prior,pergunta:question}),8);
   const answer=chooseAnswer(typeof raw==="string"?raw:null,options);
   const idx=options.indexOf(answer);
-  return reply({answer,links:idx<0?[]:[links[idx],...links.filter((_,i)=>i!==idx)],mode:raw?"ia":"busca"});
+  return reply({answer,links:idx<0?[]:[links[idx],...links.filter((_,i)=>i!==idx)]});
 }

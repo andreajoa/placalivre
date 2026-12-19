@@ -19,6 +19,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      - run: node scripts/test-commerce.mjs
       - run: npm run build
       - name: Package & publish cloud standalone bundle
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'

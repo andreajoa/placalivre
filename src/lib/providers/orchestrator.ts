@@ -103,7 +103,7 @@ export async function runVehicleConsultation(input: RunVehicleConsultationInput)
   if (!showcase && basic.fipeCode && basic.yearModel) {
     for (const fuelCode of [5, 1, 3, 2]) {
       try {
-        const tipo = /moto/i.test(basic.category) ? "motos" : "carros";
+        const tipo = /caminh|ônibus|onibus/i.test(basic.category) ? "caminhoes" : /moto/i.test(basic.category) ? "motos" : "carros";
         const atual = await fipePriceByCode(tipo, basic.fipeCode, basic.yearModel, fuelCode);
         basic.fipeValueBrl = atual.valueBrl;
         basic.fipeHistory = await fipeHistory(

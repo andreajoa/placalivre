@@ -910,6 +910,10 @@ function readLocalDb(): LocalDbShape {
       const parsed = JSON.parse(raw) as LocalDbShape;
       // Garante que novos planos/combos adicionados em updates apareçam no estado restaurado
       const existingCodes = new Set((parsed.settings?.plans || []).map((p) => p.code));
+      for (const plan of parsed.settings?.plans || []) {
+        if (Array.isArray(plan.features)) plan.features = plan.features.map(feature =>
+          feature.replace(/ IA\b/g, "").replace(/Semáforo humano/gi, "Semáforo de risco").replace("Tradução humana","Tradução em linguagem simples"));
+      }
       const missingPlans = DEFAULT_PLANS.filter((p) => !existingCodes.has(p.code));
       if (parsed.settings && missingPlans.length > 0) {
         parsed.settings.plans = [...parsed.settings.plans, ...missingPlans];

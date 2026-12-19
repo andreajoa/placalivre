@@ -50,5 +50,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.78,
   }));
 
-  return [...coreRoutes, ...buscas.map(b=>({url:base+"/consultar/"+b.slug})), {url:base+"/blog"}, ...posts.map(p=>({url:base+"/blog/"+p.slug,lastModified:new Date("2026-12-18")})), ...guideRoutes, ...modelRoutes, ...modelYearRoutes, ...ipvaRoutes];
+  return [...coreRoutes, {url:base+"/sobre"}, {url:base+"/servicos"}, ...buscas.map(b=>({url:base+"/consultar/"+b.slug})), {url:base+"/blog"}, ...posts.map(p=>({url:base+"/blog/"+p.slug,lastModified:new Date("2026-12-18")})), ...guideRoutes, ...modelRoutes, ...modelYearRoutes, ...ipvaRoutes];
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Services } from "@/components/Services";
 import { SaldoFontesCard } from "@/components/SaldoFontesCard";
 import {
   ArrowsClockwise,
@@ -373,7 +374,7 @@ export default function DashboardPage() {
               {data.storageEngine}
             </span>
             <span className="rounded bg-white/10 px-2 py-0.5 font-mono text-[#D1D5DB]">
-              IA Texto: {data.integrations.ai.activeTextProvider}
+              Análise de texto {data.integrations.ai.cloudflareLlama || data.integrations.ai.gemini || data.integrations.ai.groqLlama ? "configurada" : "local"}
             </span>
             <span
               className={`rounded px-2 py-0.5 font-mono font-bold ${
@@ -458,6 +459,7 @@ export default function DashboardPage() {
       {tab === "visao" && (
         <div className="space-y-6">
           <SaldoFontesCard />
+          <Services admin/>
           <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <div className="rounded-xl border border-[#E2E6EA] bg-white p-5">
               <div className="text-xs font-semibold text-[#6B7280]">Visitantes Rastreados</div>
@@ -1331,10 +1333,10 @@ export default function DashboardPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-display text-lg font-bold text-[#0D1117]">
-                  Monetização dos 95% Usuários Gratuitos (Links de Parceiros Afiliados)
+                  Seguro, financiamento e outros parceiros
                 </h2>
                 <p className="text-xs text-[#4B5563]">
-                  Cole seus links de afiliado (use <code className="font-mono">{`{plate}`}</code> para preencher a placa automaticamente). Cliques totais:{" "}
+                  Use links HTTPS de indicação contratados. A placa não é enviada. Cliques não representam vendas. Cliques totais:{" "}
                   <strong>{data.partnerClickSummary?.total || 0}</strong> (Seguro: {data.partnerClickSummary?.insurance || 0} · Multas/Zapay: {data.partnerClickSummary?.debts || 0} · Financiamento: {data.partnerClickSummary?.financing || 0} · Vistoria: {data.partnerClickSummary?.inspection || 0}).
                 </p>
               </div>
@@ -1350,17 +1352,22 @@ export default function DashboardPage() {
             <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-bold text-[#374151]">
-                  URL Afiliado · Seguro Auto (Cliques: {data.partnerClickSummary?.insurance || 0})
+                  Link · Seguro Auto (Cliques: {data.partnerClickSummary?.insurance || 0})
                 </label>
                 <input
                   value={partnerLinks.insuranceUrl}
-                  onChange={(e) => setPartnerLinks((p) => ({ ...p, insuranceUrl: e.target.value }))}
+                  onChange={(e) => setPartnerLinks((p) => ({ ...p, insuranceUrl: e.target.value, insuranceCommission:false }))}
                   className="font-mono w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs"
                 />
+                <label className="mt-2 flex gap-2 text-xs">
+                  <input type="checkbox" checked={partnerLinks.insuranceCommission === true}
+                    onChange={e=>setPartnerLinks(p=>({...p,insuranceCommission:e.target.checked}))}/>
+                  Link com comissão contratada
+                </label>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-bold text-[#374151]">
-                  URL Afiliado · Parcelar Multas/IPVA Zapay (Cliques: {data.partnerClickSummary?.debts || 0})
+                  Link · Parcelar Multas/IPVA Zapay (Cliques: {data.partnerClickSummary?.debts || 0})
                 </label>
                 <input
                   value={partnerLinks.debtsInstallmentUrl}
@@ -1372,17 +1379,22 @@ export default function DashboardPage() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-bold text-[#374151]">
-                  URL Afiliado · Financiamento Auto (Cliques: {data.partnerClickSummary?.financing || 0})
+                  Link · Financiamento Auto (Cliques: {data.partnerClickSummary?.financing || 0})
                 </label>
                 <input
                   value={partnerLinks.financingUrl}
-                  onChange={(e) => setPartnerLinks((p) => ({ ...p, financingUrl: e.target.value }))}
+                  onChange={(e) => setPartnerLinks((p) => ({ ...p, financingUrl: e.target.value, financingCommission:false }))}
                   className="font-mono w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-xs"
                 />
+                <label className="mt-2 flex gap-2 text-xs">
+                  <input type="checkbox" checked={partnerLinks.financingCommission === true}
+                    onChange={e=>setPartnerLinks(p=>({...p,financingCommission:e.target.checked}))}/>
+                  Link com comissão contratada
+                </label>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-bold text-[#374151]">
-                  URL Afiliado · Vistoria Cautelar Presencial (Cliques: {data.partnerClickSummary?.inspection || 0})
+                  Link · Vistoria Cautelar Presencial (Cliques: {data.partnerClickSummary?.inspection || 0})
                 </label>
                 <input
                   value={partnerLinks.inspectionUrl}
@@ -1562,25 +1574,25 @@ export default function DashboardPage() {
             {/* Status IA na Nuvem + Crons */}
             <div className="space-y-4 rounded-xl border border-[#E2E6EA] bg-white p-6">
               <h2 className="font-display text-lg font-bold text-[#0D1117]">
-                IA na Nuvem & Sincronização de Dados Abertos
+                Análises e sincronização de dados abertos
               </h2>
               <div className="space-y-2 text-xs">
                 <div className="flex justify-between rounded bg-[#F6F7F8] px-3 py-2">
-                  <span>Cloudflare Workers AI (Llama 3.3 70B)</span>
+                  <span>Processamento principal</span>
                   <strong className={data.integrations.ai.cloudflareLlama ? "text-[#059669]" : "text-[#6B7280]"}>
                     {data.integrations.ai.cloudflareLlama ? "ATIVA" : "Configurar CLOUDFLARE_API_TOKEN"}
                   </strong>
                 </div>
                 <div className="flex justify-between rounded bg-[#F6F7F8] px-3 py-2">
-                  <span>Groq (Llama 3.3 70B / Vision)</span>
+                  <span>Processamento secundário</span>
                   <strong className={data.integrations.ai.groqLlama ? "text-[#059669]" : "text-[#6B7280]"}>
-                    {data.integrations.ai.groqLlama ? "ATIVA" : "Configurar GROQ_API_KEY"}
+                    {data.integrations.ai.groqLlama ? "ATIVA" : "Não configurado"}
                   </strong>
                 </div>
                 <div className="flex justify-between rounded bg-[#F6F7F8] px-3 py-2">
-                  <span>Google Gemini (2.5 Flash)</span>
+                  <span>Processamento alternativo</span>
                   <strong className={data.integrations.ai.gemini ? "text-[#059669]" : "text-[#6B7280]"}>
-                    {data.integrations.ai.gemini ? "ATIVA" : "Configurar GEMINI_API_KEY"}
+                    {data.integrations.ai.gemini ? "ATIVA" : "Não configurado"}
                   </strong>
                 </div>
               </div>

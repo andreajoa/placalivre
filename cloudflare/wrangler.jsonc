@@ -11,6 +11,7 @@
       "zone_name": "nexaclouds.online"
     }
   ],
+  "d1_databases":[{"binding":"SALES","database_name":"placalivre-api-db","database_id":"f1695939-c9fc-40a2-b494-92c718470ea4"}],
   "kv_namespaces": [
     {
       "binding": "STATE_KV",
