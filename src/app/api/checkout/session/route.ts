@@ -1,4 +1,4 @@
-import { hasPlateBalance } from "@/lib/providers/bureaus";
+import { COMPLETE_COST, hasPlateBalance } from "@/lib/providers/bureaus";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { extractGeoAndClient } from "@/lib/analytics-server";
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
 
     // Trava anti-laudo inventado: não vende o que a base oficial não consegue entregar agora.
     const tier = tierForProduct(parsed.data.productCode);
-    if (!tier || parsed.data.orderBump || missingSourcesForTier(tier).length || !(await hasPlateBalance())) {
+    if (!tier || parsed.data.orderBump || missingSourcesForTier(tier).length || !(await hasPlateBalance(COMPLETE_COST))) {
       return NextResponse.json(
         {
           error:
