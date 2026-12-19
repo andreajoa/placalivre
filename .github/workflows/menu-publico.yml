@@ -1,0 +1,20 @@
+name: Verificar menu publicado
+on:
+  push:
+    branches: [verifica-menu-publico]
+permissions: {}
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          python3 - <<'PY'
+          import html, re, urllib.request as u
+          for path in ["/","/sobre","/consultar","/servicos","/sitemap.xml"]:
+            try:
+              with u.urlopen("https://placalivre.click"+path,timeout=45) as resp:
+                s=resp.read().decode()
+                labels=[html.unescape(re.sub("<[^>]*>","",x)).strip() for x in re.findall(r'<a [^>]*href="/copiloto-vistoria"[^>]*>(.*?)</a>',s,re.S)]
+                print("Publico",path, resp.status, [x[:55] for x in labels[:4]],"sobre", "/sobre" in s)
+            except Exception as e: print("Publico",path,str(e)[:90])
+          PY
