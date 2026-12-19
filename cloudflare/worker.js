@@ -45,6 +45,7 @@ const PASSTHROUGH_ENV_KEYS = [
   "GROQ_API_KEY",
   "GEMINI_API_KEY",
   "API_PLACAS_TOKEN",
+  "PLACADATA_API_KEY",
   "SIMPLES_API_TOKEN",
   "OWN_VEHICLE_API_URL",
   "OWN_VEHICLE_API_KEY",
@@ -247,7 +248,7 @@ export default {
     }
 
     const forwarded = new Request(request, { headers });
-    const id = env.PLACALIVRE.idFromName("placalivre-prod-v21");
+    const id = env.PLACALIVRE.idFromName("placalivre-prod-v22");
     const stub = env.PLACALIVRE.get(id);
     return stub.fetch(forwarded);
   },

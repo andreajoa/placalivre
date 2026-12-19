@@ -18,6 +18,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/tradutor-laudo`, lastModified: now, changeFrequency: "weekly", priority: 0.85 },
     { url: `${base}/copiloto-vistoria`, lastModified: now, changeFrequency: "weekly", priority: 0.85 },
     { url: `${base}/comparar`, lastModified: now, changeFrequency: "weekly", priority: 0.85 },
+    { url: `${base}/situacao-e-restricoes`, lastModified: now, changeFrequency: "monthly", priority: 0.85 },
     { url: `${base}/crlv-debitos`, lastModified: now, changeFrequency: "weekly", priority: 0.88 },
     { url: `${base}/afiliados`, lastModified: now, changeFrequency: "weekly", priority: 0.88 },
   ];

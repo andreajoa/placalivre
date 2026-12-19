@@ -74,6 +74,7 @@ export default function CrlvDebitosPage() {
         <p className="text-base leading-relaxed text-[#4B5563]">
           Consulte IPVA, multas e licenciamento direto no órgão oficial do seu estado e emita o CRLV Digital em PDF (com QR Code válido em todo o Brasil) sem pagar taxa extra de despachante.
         </p>
+        <Link href="/situacao-e-restricoes" className="inline-flex font-semibold text-emerald-800 underline">Ver situação e restrições na Senatran →</Link>
       </header>
 
       {/* Seletor de Estado + Acesso Direto Oficial */}
