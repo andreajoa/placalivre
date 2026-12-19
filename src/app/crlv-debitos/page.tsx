@@ -106,6 +106,9 @@ export default function CrlvDebitosPage() {
             Para multas e licenciamento, acesse o Detran. Informe os dados do veículo somente no portal oficial.
           </p>
 
+          <a className="block text-sm font-bold text-emerald-800 underline" target="_blank" rel="noreferrer" href="https://www.gov.br/pt-br/servicos/consultar-online-suas-infracoes-de-transito?id=10612&amp;origem=servico">
+            Consultar minhas infrações na Senatran ↗
+          </a>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <a
               href={stateRule.detranUrl}
