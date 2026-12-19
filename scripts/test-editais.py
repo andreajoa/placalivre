@@ -53,6 +53,16 @@ class Editais(unittest.TestCase):
         self.assertEqual(identificar("GO", "12 MODELO ABC-1234 GO COR 2008 "+vin+" MOTOR"), ("ABC-1234", vin))
         self.assertIsNone(identificar("GO", "12 MODELO ABC-1234 GO COR 2008 "+vin+" MOTOR XYZ1234 SP X"))
 
+    def test_novos_anexos(self):
+        from novos_anexos import identificar as conferir
+        esperado = referencia("ABC1234", "9BWZZZ377VT004251")
+        self.assertEqual(conferir(linha), esperado)
+        self.assertIsNone(conferir(linha + " DEF1234 SP VEICULO"))
+        self.assertIsNone(conferir(linha.replace("9BWZZZ377VT004251", "12345678901234567")))
+        ba = "1 34567 12345678901234567 ABC1234 BA CARRO 2001 PRETA 9BWZZZ377VT004251 MOTOR 123456789 R$ 300"
+        self.assertEqual(conferir(ba, True), esperado)
+        self.assertIsNone(conferir(ba.replace("MOTOR ", ""), True))
+
     def test_layout(self):
         with self.assertRaises(ValueError):
             extrair(["LOTE CHASSI PLACA", linha])
