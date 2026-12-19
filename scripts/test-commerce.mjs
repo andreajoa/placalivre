@@ -24,3 +24,15 @@ await run('toggle',{enabled:false});
 assert.deepEqual((await run('status')).sales.sort(),['analise','revendas']);
 await run('toggle',{enabled:true});
 assert((await run('status')).sales.includes('api'));
+
+const sale={user:"dealer",product:"revendas",id:"invoice1",units:50,amount:19900,subscription:"sub",expires:100};
+await run("grant",sale);
+await run("grant",sale);
+for(let i=0;i<50;i++)assert((await run("take",{user:"dealer",product:"revendas",id:"bin"+i})).ok);
+assert(!(await run("take",{user:"dealer",product:"revendas",id:"excess"})).ok);
+await run("restore",{user:"dealer",id:"bin0"});
+assert.equal((await run("status",{user:"dealer"})).credits[0].units,1);
+assert.equal((await run("status",{user:"dealer"},100)).credits.length,0);
+await run("grant",{...sale,id:"invoice2",expires:200},100);
+assert.equal((await run("status",{user:"dealer"},100)).credits[0].units,50);
+console.log("OK 50 BIN, estorno, duplicidade, vencimento, renovação");

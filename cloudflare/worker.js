@@ -1,3 +1,4 @@
+import {activateRevendas} from "./revendas.js";
 import {commerce} from "./commerce.js";
 import search from "./search.generated.json";
 import { DurableObject } from "cloudflare:workers";
@@ -106,6 +107,7 @@ export class PlacaLivreContainer extends DurableObject {
             const ping = await tcp.fetch("http://127.0.0.1:3000/robots.txt");
             if (ping.status > 0) {
               this.ready = true;
+              this.ctx.waitUntil(activateRevendas(this.env).catch(()=>console.error("Falha ao verificar Revendas")));
               return;
             }
           } catch {
@@ -237,7 +239,7 @@ export default {
     }
 
     const forwarded = new Request(request, { headers });
-    const id = env.PLACALIVRE.idFromName("placalivre-prod-v19");
+    const id = env.PLACALIVRE.idFromName("placalivre-prod-v20");
     const stub = env.PLACALIVRE.get(id);
     return stub.fetch(forwarded);
   },
