@@ -9,12 +9,12 @@ jobs:
     steps:
       - run: |
           python3 - <<'PY'
-          import html, re, urllib.request as u
+          import html, re, subprocess
           for path in ["/","/sobre","/consultar","/servicos","/sitemap.xml"]:
             try:
-              with u.urlopen("https://placalivre.click"+path,timeout=45) as resp:
-                s=resp.read().decode()
+              if True:
+                s=subprocess.check_output(["curl","-sSL","--max-time","45","-w","%{http_code}","https://placalivre.click"+path]).decode()
                 labels=[html.unescape(re.sub("<[^>]*>","",x)).strip() for x in re.findall(r'<a [^>]*href="/copiloto-vistoria"[^>]*>(.*?)</a>',s,re.S)]
-                print("Publico",path, resp.status, [x[:55] for x in labels[:4]],"sobre", "/sobre" in s)
+                print("Publico",path, s[-3:],len(s),re.findall('<title>(.*?)</title>',s)[:1], [x[:55] for x in labels[:4]],"sobre", "/sobre" in s)
             except Exception as e: print("Publico",path,str(e)[:90])
           PY
