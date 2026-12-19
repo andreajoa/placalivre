@@ -196,13 +196,13 @@ export function InteractiveReportPreview() {
       <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div className="max-w-2xl">
           <span className="inline-block rounded bg-[#ECFDF5] px-2.5 py-0.5 font-mono text-xs font-bold text-[#047857]">
-            MODELO INTERATIVO · 5 BLOCOS COMPLETOS
+            DEMONSTRAÇÃO · DADOS FICTÍCIOS
           </span>
           <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#0D1117]">
-            Veja por dentro como é a consulta completa do PlacaLivre
+            Explore dois exemplos de relatório
           </h2>
           <p className="mt-2 text-base text-[#4B5563]">
-            Tudo organizado em 5 blocos claros com busca instantânea dentro do relatório — sem jargão técnico e com tradução automática de falsos positivos.
+            Os exemplos incluem verificações que podem estar indisponíveis. Confira o que cada consulta oferece na página de planos.
           </p>
         </div>
 
@@ -399,7 +399,7 @@ export function InteractiveReportPreview() {
               + Tudo traduzido pelo Semáforo de risco
             </div>
             <p className="mt-1 text-xs text-[#D1D5DB]">
-              Em vez de 15 páginas de siglas de despachante, você vê na hora se é compra segura, qual desconto pedir e o texto pronto para negociar no WhatsApp.
+              Uma consulta cadastral não avalia a segurança da compra. Verifique os documentos, as restrições e o estado do veículo.
             </p>
             <Link
               href="/consultar"

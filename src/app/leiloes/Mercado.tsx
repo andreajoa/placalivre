@@ -2,7 +2,7 @@
 
 import {useEffect,useState} from "react";
 interface Grupo {marca:string;modelo:string;ano:number;menorCentavos:number;maiorCentavos:number;amostra:number}
-interface Dados {lotes:number;comPlaca:number;comChassi:number;atualizadoEm:string|null;grupos:Grupo[]}
+interface Dados {editais?:import("@/lib/editais").CoberturaPRF;lotes:number;comPlaca:number;comChassi:number;atualizadoEm:string|null;grupos:Grupo[]}
 const brl=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
 const limpar=(s:string)=>s.toUpperCase().replace(/[^A-Z0-9]/g,"");
 export function Mercado(){
@@ -25,15 +25,20 @@ export function Mercado(){
   const lista=dados.grupos.filter(g=>termos.every(t=>limpar(g.marca+g.modelo+g.ano).includes(t)));
   return <div className="space-y-5">
     <section className="rounded-2xl bg-[#0D1117] p-5 text-white sm:p-7">
-      <h2 className="mb-4 text-sm font-bold text-emerald-300">Cobertura da base própria</h2>
+      <h2 className="mb-4 text-sm font-bold text-emerald-300">Ofertas da Superbid</h2>
       <div className="grid grid-cols-3 gap-3">
         {[[dados.lotes,"Lotes no índice"],[dados.comPlaca,"Com placa completa"],[dados.comChassi,"Com chassi completo"]].map(([n,label])=>
           <div key={label}><p className="text-2xl font-bold sm:text-3xl">{n}</p><p className="text-xs text-slate-200 sm:text-sm">{label}</p></div>)}
       </div>
-      <p className="mt-4 border-t border-slate-700 pt-3 text-sm">{!dados.comPlaca&&!dados.comChassi?"A base ainda não identifica veículos individuais. ":"A cobertura por identificador é parcial. "}
+      <p className="mt-4 border-t border-slate-700 pt-3 text-sm">{!dados.comPlaca&&!dados.comChassi?"Essas ofertas não identificam veículos individuais. ":"A cobertura por identificador é parcial. "}
         {dados.atualizadoEm&&"Última indexação em "+new Date(dados.atualizadoEm).toLocaleString("pt-BR",{timeZone:"America/Sao_Paulo"})+" (Brasília)."}
       </p>
     </section>
+    {dados.editais && <details className="rounded-xl border bg-white p-4 text-sm">
+      <summary className="cursor-pointer font-semibold">Fontes da PRF · {dados.editais.paresDistintos.toLocaleString("pt-BR")} combinações distintas de placa e chassi</summary>
+      <p className="mt-2">Um veículo pode aparecer em mais de um anexo. Os editais não entram nas faixas de preço.</p>
+      {dados.editais.anexos.map(a=><a key={a.url} className="mt-2 block text-emerald-800 underline" href={a.url} target="_blank" rel="noreferrer">{a.nome} · {a.referencias} referências (PDF) ↗</a>)}
+    </details>}
     <div className="flex flex-wrap items-end justify-between gap-3">
       <label className="grid w-full max-w-md gap-1 text-sm font-semibold">Filtrar por marca, modelo ou ano
         <input type="search" className="rounded-lg border border-slate-300 bg-white p-3 font-normal" placeholder="Ex. Onix 2025" maxLength={70} value={texto} onChange={e=>setTexto(e.target.value)}/>

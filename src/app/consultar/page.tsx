@@ -210,6 +210,7 @@ function ConsultarInner() {
             </button>
           );
         })}
+        <Link href="/leiloes#editais" className="inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-900 hover:border-emerald-700">Editais de leilão da PRF</Link>
         <Link href="/situacao-e-restricoes" className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-900 hover:border-emerald-700">
           <ShieldCheck size={17} weight="bold" /> Situação e restrições
         </Link>

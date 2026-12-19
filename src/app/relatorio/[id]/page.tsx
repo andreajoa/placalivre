@@ -22,6 +22,8 @@ import {
   WarningOctagon,
   Wrench,
 } from "@phosphor-icons/react";
+import { EditaisPRF } from "@/components/EditaisPRF";
+import { permiteSemaforo, mensagemParcial } from "@/lib/cobertura-relatorio";
 import { FreeTrafficMonetizer } from "@/components/FreeTrafficMonetizer";
 import { LockedRiskPreviewAndLead } from "@/components/LockedRiskPreviewAndLead";
 import { OwnerReviewForm } from "@/components/OwnerReviewForm";
@@ -47,6 +49,15 @@ export default function RelatorioPage() {
   const [data, setData] = useState<StoredReportResponse["report"] | null>(null);
   const [loading, setLoading] = useState(true);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [completaDisponivel, habilitar] = useState(false);
+  useEffect(()=>{
+    const ctrl=new AbortController();
+    fetch("/api/vehicle/disponibilidade",{signal:ctrl.signal,cache:"no-store"})
+      .then(res=>res.ok?res.json():null)
+      .then(d=>habilitar(d?.camadas?.COMPLETE===true))
+      .catch(()=>{});
+    return ()=>ctrl.abort();
+  },[]);
   const [refreshing, setRefreshing] = useState(false);
   const [itemSearch, setItemSearch] = useState("");
   const [creatingSeal, setCreatingSeal] = useState(false);
@@ -81,7 +92,7 @@ export default function RelatorioPage() {
       {
         section: "Informações Gerais",
         label: "Tabela FIPE Atual",
-        value: `R$ ${r.basic.fipeValueBrl.toLocaleString("pt-BR")} (Cód. ${r.basic.fipeCode || "N/D"}${typeof r.depreciation12mPct === "number" ? ` · variação real ${r.depreciation12mPct}%` : ""})`,
+        value: !(r.basic.fipeValueBrl>0) ? "Não informada" : `R$ ${r.basic.fipeValueBrl.toLocaleString("pt-BR")} (Cód. ${r.basic.fipeCode || "N/D"}${typeof r.depreciation12mPct === "number" ? ` · variação real ${r.depreciation12mPct}%` : ""})`,
         anchor: "#bloco-gerais",
       },
       {
@@ -108,19 +119,19 @@ export default function RelatorioPage() {
         {
           section: "Situação Legal",
           label: "Roubo e Furto",
-          value: `${r.short.theft.activeAlert ? "ALERTA ATIVO" : "Nada Consta"} — ${r.short.theft.plainNote}`,
+          value: `${r.short.theft.activeAlert ? "ALERTA ATIVO" : "Sem alerta na fonte consultada"} — ${r.short.theft.plainNote}`,
           anchor: "#bloco-legal",
         },
         {
           section: "Situação Legal",
           label: "Renajud (Bloqueios Judiciais)",
-          value: `${r.short.renajud.hasBlock ? `${r.short.renajud.blocksCount} bloqueio(s)` : "Livre na Justiça"} — ${r.short.renajud.plainNote}`,
+          value: `${r.short.renajud.hasBlock ? `${r.short.renajud.blocksCount} bloqueio(s)` : "Sem bloqueio informado pela fonte"} — ${r.short.renajud.plainNote}`,
           anchor: "#bloco-legal",
         },
         {
           section: "Situação Legal",
           label: "Débitos, Multas e IPVA Estadual",
-          value: `R$ ${r.short.debts.totalDebtsBrl.toFixed(2).replace(".", ",")} — ${r.short.debts.plainNote}`,
+          value: r.short.debts.totalDebtsBrl > 0 ? `R$ ${r.short.debts.totalDebtsBrl.toFixed(2).replace(".", ",")} — ${r.short.debts.plainNote}` : "Consulte os débitos no Detran ou na Sefaz",
           anchor: "#bloco-legal",
         },
         {
@@ -128,7 +139,7 @@ export default function RelatorioPage() {
           label: "Restrições Administrativas Detran",
           value: r.short.adminRestrictions.hasRestriction
             ? r.short.adminRestrictions.items.join(", ")
-            : "Sem restrições administrativas",
+            : "Restrições administrativas não confirmadas",
           anchor: "#bloco-legal",
         }
       );
@@ -139,13 +150,13 @@ export default function RelatorioPage() {
         {
           section: "Situação Legal",
           label: "Histórico de Leilão e Score",
-          value: `${r.medium.auction.hasAuction ? `Sim (${r.medium.auction.category || "Registrado"} · Score ${r.medium.auction.riskScore})` : "Sem passagem por leilão"} — ${r.medium.auction.plainNote}`,
+          value: `${r.medium.auction.hasAuction ? `Sim (${r.medium.auction.category || "Registrado"} · Score ${r.medium.auction.riskScore})` : "Histórico inconclusivo"} — ${r.medium.auction.plainNote}`,
           anchor: "#bloco-legal",
         },
         {
           section: "Situação Legal",
           label: "Indício de Sinistro / Batida / Monta",
-          value: `${r.medium.sinistro.hasSinistro ? r.medium.sinistro.severity || "Registrado" : "Sem sinistro"} — ${r.medium.sinistro.plainNote}`,
+          value: `${r.medium.sinistro.hasSinistro ? r.medium.sinistro.severity || "Registrado" : "Sinistro não confirmado"} — ${r.medium.sinistro.plainNote}`,
           anchor: "#bloco-legal",
         },
         {
@@ -157,7 +168,7 @@ export default function RelatorioPage() {
         {
           section: "Situação Legal",
           label: "Histórico de Proprietários (PF/PJ e UFs)",
-          value: `${r.medium.owners.totalOwners} dono(s) · ${r.medium.owners.hasCompanyOwner ? "Já teve dono PJ/empresa" : "Apenas PF"} · UFs: ${r.medium.owners.statesHistory.join(", ")}`,
+          value: !r.medium.owners.totalOwners ? "Não informado" : `${r.medium.owners.totalOwners} dono(s) · ${r.medium.owners.hasCompanyOwner ? "Já teve dono PJ/empresa" : "Apenas PF"} · UFs: ${r.medium.owners.statesHistory.join(", ")}`,
           anchor: "#bloco-legal",
         },
         {
@@ -166,7 +177,7 @@ export default function RelatorioPage() {
           value:
             r.medium.kmHistory.length > 0
               ? `${r.medium.kmTamperingAlert ? "ALERTA DE KM VOLTADA · " : ""}${r.medium.kmHistory.map((k) => `${k.date}: ${k.km.toLocaleString("pt-BR")} km`).join(" → ")}`
-              : "Sem divergência registrada",
+              : "Sem histórico para comparação",
           anchor: "#bloco-legal",
         }
       );
@@ -280,6 +291,7 @@ export default function RelatorioPage() {
   }
 
   const r = data.payload;
+  const semaforo = permiteSemaforo(r);
   const maxFipe = Math.max(...r.basic.fipeHistory.map((h) => h.valueBrl), r.basic.fipeValueBrl);
 
   const hasLegalIssues = Boolean(
@@ -303,7 +315,7 @@ export default function RelatorioPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       {/* Pop-up 15s de Upgrade (fecha sozinho em 15s e deixa apenas o botão fixo para assinar) */}
-      {!r.medium && !r.short && (
+      {completaDisponivel && !r.cacheMeta.isDemoBureau && !r.medium && !r.short && (
         <UpgradeReportModal
           plate={r.plate}
           plateMercosul={r.plateMercosul}
@@ -332,7 +344,7 @@ export default function RelatorioPage() {
           <Link href="/situacao-e-restricoes" target="_blank" rel="noreferrer" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-bold text-emerald-900 hover:underline">Conferir restrições na Senatran ↗</Link>
           <button
             type="button"
-            disabled={creatingSeal}
+            disabled={creatingSeal || r.cacheMeta.isDemoBureau}
             onClick={async () => {
               setCreatingSeal(true);
               try {
@@ -341,7 +353,7 @@ export default function RelatorioPage() {
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({
                     reportId: data.id,
-                    dealerName: "Anunciante Verificado PlacaLivre",
+                    dealerName: "Anunciante",
                   }),
                 });
                 const json = (await res.json()) as { publicUrl?: string };
@@ -378,7 +390,7 @@ export default function RelatorioPage() {
             <Printer size={15} weight="bold" />
             Imprimir / PDF
           </button>
-          <button
+          {completaDisponivel && <button
             type="button"
             onClick={handleRefreshDynamic}
             disabled={refreshing}
@@ -386,7 +398,7 @@ export default function RelatorioPage() {
           >
             <ArrowsClockwise size={15} weight="bold" className={refreshing ? "animate-spin" : ""} />
             Atualizar hoje
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -395,9 +407,9 @@ export default function RelatorioPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-[#059669] bg-[#ECFDF5] p-4 no-print">
           <div className="text-xs text-[#065F46]">
             <strong className="block text-sm text-[#064E3B]">
-              Selo &ldquo;Placa Verificada&rdquo; com QR Code pronto para seu anúncio!
+              QR Code do relatório pronto para seu anúncio
             </strong>
-            Cole o link ou imprima o QR Code no vidro do carro para passar confiança imediata aos compradores:
+            O QR Code identifica o relatório. Ele não certifica a procedência do veículo.
           </div>
           <div className="flex flex-wrap gap-2">
             <a
@@ -438,14 +450,24 @@ export default function RelatorioPage() {
       </div>
 
       {/* SEMÁFORO HUMANO IA */}
-      <SemaforoGauge
+      {semaforo ? <SemaforoGauge
         signal={r.verdict.signal}
         score={r.verdict.score}
         headline={r.verdict.headline}
         summary={r.verdict.plainSummary}
         fairPriceBrl={r.verdict.recommendedFairPriceBrl}
         fipeBrl={r.basic.fipeValueBrl}
-      />
+      /> : !r.cacheMeta.isDemoBureau && <section className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm">
+        <h2 className="text-lg font-bold">Consulta parcial</h2>
+        <p>Este relatório não permite confirmar a segurança da compra. Um campo ausente não significa que o veículo esteja livre de pendências.</p>
+        {!r.short&&<p>Roubo, furto, bloqueios judiciais e débitos não foram verificados.</p>}
+        {!r.medium&&<p>Gravame, histórico de leilão e sinistro não foram verificados.</p>}
+        <div className="flex flex-wrap gap-4 font-bold text-emerald-900 underline">
+          <Link href="/situacao-e-restricoes">Senatran e Sinesp</Link>
+          <Link href="/crlv-debitos">IPVA e multas por estado</Link>
+          <Link href="/planos">Consultas disponíveis</Link>
+        </div>
+      </section>}
 
       {/* BARRA "PESQUISAR ITEM NA CONSULTA" + ATALHOS DOS 5 BLOCOS */}
       <div className="space-y-3 rounded-xl border border-[#E2E6EA] bg-white p-4 no-print">
@@ -575,7 +597,7 @@ export default function RelatorioPage() {
                   </>
                 ) : (
                   <>
-                    <CheckCircle size={14} weight="fill" /> Sem problemas: Nenhum risco identificado!
+                    <CheckCircle size={14} weight="fill" /> Sem alertas nos itens consultados
                   </>
                 )}
               </span>
@@ -591,7 +613,7 @@ export default function RelatorioPage() {
                   >
                     <div className="text-xs font-bold uppercase text-[#6B7280]">Roubo e Furto</div>
                     <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
-                      {r.short.theft.activeAlert ? "ALERTA ATIVO" : "Nada Consta"}
+                      {r.short.theft.activeAlert ? "ALERTA ATIVO" : "Sem alerta na fonte consultada"}
                     </div>
                     <p className="mt-1 text-xs text-[#4B5563]">{r.short.theft.plainNote}</p>
                   </div>
@@ -605,7 +627,7 @@ export default function RelatorioPage() {
                     <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
                       {r.short.renajud.hasBlock
                         ? `${r.short.renajud.blocksCount} Bloqueio(s) Ativo(s)`
-                        : "Livre na Justiça"}
+                        : "Sem bloqueio informado pela fonte"}
                     </div>
                     <p className="mt-1 text-xs text-[#4B5563]">{r.short.renajud.plainNote}</p>
                   </div>
@@ -621,7 +643,7 @@ export default function RelatorioPage() {
                       Débitos, Multas & IPVA
                     </div>
                     <div className="mt-1 font-mono text-base font-bold text-[#0D1117]">
-                      R$ {r.short.debts.totalDebtsBrl.toFixed(2).replace(".", ",")}
+                      {r.short.debts.totalDebtsBrl > 0 ? "R$ "+r.short.debts.totalDebtsBrl.toFixed(2).replace(".", ",") : "Confirme no Detran ou na Sefaz"}
                     </div>
                     <p className="mt-1 text-xs text-[#4B5563]">{r.short.debts.plainNote}</p>
                   </div>
@@ -637,7 +659,7 @@ export default function RelatorioPage() {
                       Restrições Administrativas
                     </div>
                     <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
-                      {r.short.adminRestrictions.hasRestriction ? "Consta Restrição" : "Nada Consta"}
+                      {r.short.adminRestrictions.hasRestriction ? "Consta Restrição" : "Não confirmado"}
                     </div>
                     <p className="mt-1 text-xs text-[#4B5563]">
                       {r.short.adminRestrictions.plainNote}
@@ -661,7 +683,7 @@ export default function RelatorioPage() {
                     <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
                       {r.medium.auction.hasAuction
                         ? `Sim · ${r.medium.auction.category || "Registrado"} (Score ${r.medium.auction.riskScore})`
-                        : "Sem Passagem por Leilão"}
+                        : "Histórico inconclusivo"}
                     </div>
                     <p className="mt-1 text-xs text-[#4B5563]">{r.medium.auction.plainNote}</p>
                     {r.medium.auction.auctioneer && (
@@ -685,7 +707,7 @@ export default function RelatorioPage() {
                     <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
                       {r.medium.sinistro.hasSinistro
                         ? r.medium.sinistro.severity || "Registrado"
-                        : "Sem Sinistro"}
+                        : "Sinistro não confirmado"}
                     </div>
                     <p className="mt-1 text-xs text-[#4B5563]">{r.medium.sinistro.plainNote}</p>
                   </div>
@@ -712,8 +734,8 @@ export default function RelatorioPage() {
                       Histórico de Proprietários (LGPD)
                     </div>
                     <div className="mt-1 font-display text-base font-bold text-[#0D1117]">
-                      {r.medium.owners.totalOwners} proprietário(s) ·{" "}
-                      {r.medium.owners.hasCompanyOwner ? "Teve PJ/Empresa" : "Apenas PF"}
+                      {r.medium.owners.totalOwners ? r.medium.owners.totalOwners+" proprietário(s) · " : "Não informado"}
+                      {Boolean(r.medium.owners.totalOwners) && (r.medium.owners.hasCompanyOwner ? "Teve PJ/Empresa" : "Apenas PF")}
                     </div>
                     <p className="mt-1 text-xs text-[#4B5563]">
                       Estados: {r.medium.owners.statesHistory.join(" → ")} ·{" "}
@@ -761,7 +783,7 @@ export default function RelatorioPage() {
               </div>
             )}
           </section>
-        ) : (
+        ) : completaDisponivel && !r.cacheMeta.isDemoBureau && (
           /* MOTOR DE CONVERSÃO AGRESSIVA: 6 RISCOS BLOQUEADOS/BORRADOS + CAPTURA DE LEAD CUPOM VOLTA10 + EXIT-INTENT */
           <LockedRiskPreviewAndLead
             plate={r.plate}
@@ -772,6 +794,7 @@ export default function RelatorioPage() {
         )}
       </div>
 
+      {!r.cacheMeta.isDemoBureau && <EditaisPRF key={data.id} placa={r.plateMercosul} vin={r.basic.vin}/>}
       {/* MONETIZAÇÃO DOS 95% GRATUITOS: SEGURO, PARCELAR MULTAS/IPVA, FINANCIAMENTO E VISTORIA */}
       <FreeTrafficMonetizer
         plate={r.plate}
@@ -791,7 +814,7 @@ export default function RelatorioPage() {
             </h2>
           </div>
           <span className="inline-flex items-center gap-1 rounded-full bg-[#ECFDF5] px-3 py-1 text-xs font-bold text-[#047857]">
-            <CheckCircle size={13} weight="fill" /> Tabela FIPE oficial
+            <CheckCircle size={13} weight="fill" /> Dados cadastrais
           </span>
         </div>
 
@@ -799,14 +822,14 @@ export default function RelatorioPage() {
           <div className="rounded-xl border border-[#E2E6EA] bg-white p-6 lg:col-span-6 print-card">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-[#0D1117]">
-                Tabela FIPE oficial e histórico real
+                Valor de referência FIPE
               </h3>
               <span className="font-mono text-xs text-[#6B7280]">
                 Cód. {r.basic.fipeCode || "N/D"}
               </span>
             </div>
             <div className="mt-2 font-mono text-3xl font-extrabold text-[#059669]">
-              R$ {r.basic.fipeValueBrl.toLocaleString("pt-BR")}
+              {r.basic.fipeValueBrl>0 ? "R$ "+r.basic.fipeValueBrl.toLocaleString("pt-BR") : "Não informada"}
             </div>
             {typeof r.depreciation12mPct === "number" && (
               <p className="text-xs text-[#6B7280]">
@@ -814,7 +837,7 @@ export default function RelatorioPage() {
               </p>
             )}
 
-            <div className="mt-5 flex h-36 items-end gap-2 pt-4">
+            {r.basic.fipeHistory.length > 0 && <div className="mt-5 flex h-36 items-end gap-2 pt-4">
               {r.basic.fipeHistory.map((pt, idx) => {
                 const heightPct = Math.max(25, Math.round((pt.valueBrl / maxFipe) * 100));
                 const isLast = idx === r.basic.fipeHistory.length - 1;
@@ -831,7 +854,7 @@ export default function RelatorioPage() {
                   </div>
                 );
               })}
-            </div>
+            </div>}
           </div>
 
           {r.tco && (
@@ -1155,13 +1178,13 @@ export default function RelatorioPage() {
                 Mensagem pronta de negociação (WhatsApp)
               </h3>
               <div className="mt-3 rounded-lg border border-[#A7F3D0] bg-[#ECFDF5] p-4 text-sm leading-relaxed text-[#065F46]">
-                {r.verdict.negotiationScript}
+                {semaforo ? r.verdict.negotiationScript : mensagemParcial}
               </div>
             </div>
             <div className="mt-4 flex flex-wrap gap-2 no-print">
               <button
                 type="button"
-                onClick={() => copyText("script", r.verdict.negotiationScript)}
+                onClick={() => copyText("script", semaforo ? r.verdict.negotiationScript : mensagemParcial)}
                 className="inline-flex items-center gap-2 rounded-lg bg-[#059669] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#047857]"
               >
                 <Copy size={15} weight="bold" />

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
+import { permiteSemaforo } from "@/lib/cobertura-relatorio";
 import { store } from "@/lib/store";
 
 export async function GET() {
@@ -30,6 +31,7 @@ export async function GET() {
       shareToken: r.shareToken,
       plate: r.plate,
       tier: r.tier,
+      mostrarNota: permiteSemaforo(r.payload),
       score: r.score,
       signal: r.signal,
       vehicleName: `${r.payload.basic.brand} ${r.payload.basic.model} ${r.payload.basic.yearModel}`,

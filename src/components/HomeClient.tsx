@@ -145,6 +145,9 @@ export function HomeClient({
                 <Camera size={15} weight="bold" className="text-[#059669]" />
                 Vistoria presencial com câmera
               </Link>
+              <Link href="/leiloes#editais" className="inline-flex items-center rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-900 hover:underline">
+                Conferir editais de leilão da PRF
+              </Link>
               <Link
                 href="/crlv-debitos"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E6EA] bg-[#F6F7F8] px-3.5 py-2 text-xs font-semibold text-[#0D1117] transition hover:border-[#059669]"

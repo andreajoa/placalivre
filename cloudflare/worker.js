@@ -3,6 +3,11 @@ import {commerce} from "./commerce.js";
 import search from "./search.generated.json";
 import { DurableObject } from "cloudflare:workers";
 
+import dadosPRF from "./editais.generated.json";
+import {servicoEditais} from "./editais.js";
+import {chaveEdital} from "../src/lib/editais.ts";
+const prf = servicoEditais(dadosPRF);
+
 const RELEASE_URL =
   "https://github.com/andreajoa/placalivre/releases/download/live-build/placalivre-standalone.tar.gz";
 
@@ -203,17 +208,18 @@ export default {
         "Cache-Control":"public, max-age=300", "X-Content-Type-Options":"nosniff"
       }});
     }
+    if(url.pathname==="/api/v1/editais")return prf.responder(request);
     if(url.pathname==="/api/v1/cobertura"){
       if(request.method!=="GET")return new Response(null,{status:405,headers:{Allow:"GET"}});
       if(url.search)return Response.json({error:"A cobertura é geral. Não envie placas ou outros parâmetros."},{status:400});
-      const chave=new Request("https://placalivre.click/api/v1/cobertura");
+      const chave=new Request("https://placalivre.click/api/v1/cobertura?versao=prf1");
       const cache=caches.default;
       try {
         const anterior=await cache.match(chave);
         if(anterior)return anterior;
       } catch {}
       try {
-        const res=Response.json(await cobertura(env.SALES),{headers:{
+        const res=Response.json({...await cobertura(env.SALES),editais:prf.cobertura},{headers:{
           "Cache-Control":"public, max-age=900","X-Content-Type-Options":"nosniff"
         }});
         ctx.waitUntil(cache.put(chave,res.clone()).catch(()=>{}));
@@ -226,7 +232,10 @@ export default {
       if(request.method!=="POST"||!env.INTERNAL_STATE_SECRET||request.headers.get("x-internal-secret")!==env.INTERNAL_STATE_SECRET)return new Response(null,{status:404});
       const body=await request.json();
       if(body.action==="verificar-base"){
-        const base=await verificarBase(env.SALES,body.mercosul,body.antiga);
+        const base=await verificarBase(env.SALES,body.mercosul,body.antiga,async vin=>{
+          const chave=await chaveEdital(body.mercosul,vin).catch(()=>null);
+          return chave ? prf.conferir(chave) : null;
+        });
         return Response.json({base},{headers:{"Cache-Control":"no-store"}});
       }
       if(body.action==="revendas-check-v21"){
@@ -272,7 +281,7 @@ export default {
     }
 
     const forwarded = new Request(request, { headers });
-    const id = env.PLACALIVRE.idFromName("placalivre-prod-v23");
+    const id = env.PLACALIVRE.idFromName("placalivre-prod-v24");
     const stub = env.PLACALIVRE.get(id);
     return stub.fetch(forwarded);
   },

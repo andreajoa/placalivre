@@ -32,7 +32,7 @@ export async function cobertura(db) {
 }
 
 // Exclusivo do painel. Nunca busca outro veículo por marca, ano ou último dígito.
-export async function verificarBase(db, mercosul, antiga) {
+export async function verificarBase(db, mercosul, antiga, conferirEditais) {
   if (![mercosul,antiga].every(p=>typeof p==="string" && /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(p))) throw Error("Placa inválida");
   const cadastro = await db.prepare(`SELECT last_basic_at, brand, model,
     CASE WHEN ${chassiValido} THEN chassi END AS vin
@@ -43,7 +43,8 @@ export async function verificarBase(db, mercosul, antiga) {
     FROM auction_lots WHERE ${origem} AND (
       (plate IN (?,?) AND (chassi IS NULL OR ? IS NULL OR chassi=?)) OR
       (plate IS NULL AND chassi=?))`).bind(mercosul,antiga,cadastro?.vin??null,cadastro?.vin??null,cadastro?.vin??null).first();
-  return {cadastro: Boolean(cadastro?.brand && cadastro?.model), atualizado:cadastro?.last_basic_at??null,
+  const editais = cadastro?.vin && conferirEditais ? await conferirEditais(cadastro.vin) : null;
+  return {editais, cadastro: Boolean(cadastro?.brand && cadastro?.model), atualizado:cadastro?.last_basic_at??null,
     lotesIdentificados:lotes.quantidade, ultimoRegistro:lotes.indexado,
     situacao:lotes.quantidade ? "INDICIO_DE_OFERTA" : "INCONCLUSIVO",
     custoFornecedorCentavos:0, creditosConsumidos:0};
