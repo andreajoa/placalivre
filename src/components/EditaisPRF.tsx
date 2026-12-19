@@ -24,7 +24,7 @@ export function EditaisPRF({placa="",vin=""}:{placa?:string;vin?:string}){
   const [buscando,buscar]=useState(false);
   return <section id="editais" className="scroll-mt-24 space-y-3 rounded-2xl border border-emerald-200 bg-white p-5 text-sm leading-relaxed sm:p-6">
     <h2 className="text-xl font-bold">O veículo aparece em edital da PRF?</h2>
-    <p>Confira gratuitamente os editais indexados de 2025 e 2026 e os pagamentos registrados em duas atas de Santa Catarina. A cobertura é parcial. Use a placa e o chassi do mesmo veículo, como constam no documento.</p>
+    <p>Consulte gratuitamente os editais de Goiás, Minas Gerais, Mato Grosso do Sul, Paraná e Santa Catarina de 2025 e 2026. Duas atas de Santa Catarina também informam quais lotes foram vendidos e pagos. A cobertura é parcial. Use a placa e o chassi do mesmo veículo, como constam no documento.</p>
     <form method="post" autoComplete="off" className="flex flex-wrap items-end gap-3" onChange={()=>{definir(null);avisar("");}} onSubmit={async e=>{
       e.preventDefault();
       if(buscando)return;

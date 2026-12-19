@@ -214,7 +214,7 @@ export default {
     if(url.pathname==="/api/v1/cobertura"){
       if(request.method!=="GET")return new Response(null,{status:405,headers:{Allow:"GET"}});
       if(url.search)return Response.json({error:"A cobertura é geral. Não envie placas ou outros parâmetros."},{status:400});
-      const chave=new Request("https://placalivre.click/api/v1/cobertura?versao=prf1");
+      const chave=new Request("https://placalivre.click/api/v1/cobertura?versao=prf2");
       const cache=caches.default;
       try {
         const anterior=await cache.match(chave);
@@ -283,7 +283,7 @@ export default {
     }
 
     const forwarded = new Request(request, { headers });
-    const id = env.PLACALIVRE.idFromName("placalivre-prod-v24");
+    const id = env.PLACALIVRE.idFromName("placalivre-prod-v25");
     const stub = env.PLACALIVRE.get(id);
     return stub.fetch(forwarded);
   },
