@@ -10,6 +10,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Conferir referências da PRF
+        run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+          fi
+          python3 scripts/indexar-editais.py
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
