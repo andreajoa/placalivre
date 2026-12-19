@@ -1,14 +1,25 @@
-"""Índice de referências. Não grava o PDF nem os identificadores em texto."""
-import hashlib, json, re, subprocess, urllib.request
+"""Índice PRF. O PDF e os identificadores em texto permanecem em memória."""
+import hashlib
+import json
+import re
+import subprocess
+import time
+import urllib.request
 from pathlib import Path
 
+BASE = "https://www.gov.br/prf/pt-br/assuntos/leiloes-prf/"
+# Verificar o leiaute antes de aceitar uma revisão de um documento.
 FONTES = [
-    ("PRF-PR-2026-06", "https://www.gov.br/prf/pt-br/assuntos/leiloes-prf/parana/leilao-3-sc-e-leilao-6-pr/anexo-ii-pr-do-edital-03-sc-1.pdf/@@display-file/file"),
-    ("PRF-PR-2026-01","https://www.gov.br/prf/pt-br/assuntos/leiloes-prf/parana/copy19_of_pr-edital-de-leilao-no-08-2024/anexo-i-planilha-de-avaliacao.pdf/@@download/file"),
-    ("PRF-SC-2025-02","https://www.gov.br/prf/pt-br/assuntos/leiloes-prf/santa-catarina/sc-leilao-02-2025-prf-sc/anexo_i_leilao_ii_2025.pdf/@@display-file/file"),
+    ("PRF · Paraná · novembro de 2026", "parana/leilao-3-sc-e-leilao-6-pr/anexo-ii-pr-do-edital-03-sc-1.pdf/@@display-file/file",
+     "20aaf7cd79758fd08df93d69e17fabbf9247b4885de643661314ed57aca2ccb1", 550),
+    ("PRF · Paraná · janeiro de 2026", "parana/copy19_of_pr-edital-de-leilao-no-08-2024/anexo-i-planilha-de-avaliacao.pdf/@@download/file",
+     "b3cd1b6d65d6d750120623728104e6ba547176a0ea1e07afdabd07a9d0b041fc", 230),
+    ("PRF · Santa Catarina · 02/2025", "santa-catarina/sc-leilao-02-2025-prf-sc/anexo_i_leilao_ii_2025.pdf/@@display-file/file",
+     "20e96a6066f6584979a58159a8a6935b0224d98abfc4dc693ac8f02542a13ef8", 700),
 ]
-PLACA = re.compile(r"(?<![A-Z0-9])[A-Z]{3}-?[0-9][A-Z0-9][0-9]{2}(?![A-Z0-9])")
-CHASSI = re.compile(r"(?<![A-Z0-9])[A-HJ-NPR-Z0-9]{17}(?![A-Z0-9])")
+PLACA_UF = re.compile(r"(?<!\S)([A-Z]{3}-?[0-9][A-Z0-9][0-9]{2})\s+(?:AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO)\s+")
+RENAVAM_CHASSI = re.compile(r"(?<!\S)[0-9]{9,11}\s+([A-HJ-NPR-Z0-9]{17})(?!\S)")
+
 
 def referencia(placa, vin):
     placa = placa.replace("-", "")
@@ -16,43 +27,61 @@ def referencia(placa, vin):
         placa = placa[:4] + "ABCDEFGHIJ"[int(placa[4])] + placa[5:]
     return hashlib.sha256(("placalivre:edital:v1|" + placa + "|" + vin).encode()).hexdigest()
 
-def paginas(pdf):
-    assert pdf.startswith(b"%PDF") and len(pdf)<25000000
-    texto = subprocess.run(["pdftotext","-layout","-","-"],input=pdf,timeout=45,
-                           capture_output=True,check=True).stdout.decode()
-    return texto.upper().split("\f")
 
-def extrair(pdf):
+def par(linha):
+    if not re.match(r"^\s*[0-9]{1,5}\s+", linha):
+        return
+    placas = list(PLACA_UF.finditer(linha))
+    chassis = list(RENAVAM_CHASSI.finditer(linha))
+    # O número de recolhimento também pode ter 17 caracteres, antes da placa.
+    if len(placas) != 1 or len(chassis) != 1 or placas[0].end() >= chassis[0].start():
+        return
+    vin = chassis[0].group(1)
+    if len(set(vin)) >= 5 and not vin.isdigit() and not vin.isalpha():
+        return placas[0].group(1), vin
+
+
+def extrair(paginas):
+    if not re.search(r"PLACA\s+UF.*RENAVAM\s+CHASSI", " ".join(paginas[0].split())):
+        raise ValueError("Cabeçalho inesperado")
     indice = {}
-    paginas_pdf = paginas(pdf)
-    assert "PLACA" in paginas_pdf[0] and "CHASSI" in paginas_pdf[0]
-    for numero, pagina in enumerate(paginas_pdf, 1):
+    for numero, pagina in enumerate(paginas, 1):
         for linha in pagina.splitlines():
-            placas, vins = PLACA.findall(linha), CHASSI.findall(linha)
-            if len(placas)!=1 or len(vins)!=1 or len(set(vins[0])) < 5:
-                continue
-            if not re.match(r"^\s*\d{1,5}\s+",linha) or linha.index(placas[0])>=linha.index(vins[0]):
-                continue
-            if not re.search(r"\b\d{9,11}\s+" + vins[0] + r"\b",linha):
-                continue
-            if not re.search(placas[0] + r"\s+[A-Z]{2}\s+",linha):
-                continue
-            indice.setdefault(referencia(placas[0],vins[0]), numero)
+            identificadores = par(linha)
+            if identificadores:
+                indice.setdefault(referencia(*identificadores), numero)
     return indice
 
-if __name__=="__main__":
-    dados = {}
-    for fonte, url in FONTES:
-        with urllib.request.urlopen(url, timeout=35) as response:
-            pdf = response.read(25000000)
-        assert pdf.startswith(b"%PDF")
-        print(fonte, "octetos",len(pdf),"digest",hashlib.sha256(pdf).hexdigest(),flush=True)
-        texto = paginas(pdf)
-        linhas = [l for pagina in texto for l in pagina.splitlines() if PLACA.search(l)]
-        print("linhas com placa",len(linhas),"com par",sum(bool(CHASSI.search(l)) for l in linhas))
-        for linha in linhas[:3]:
-            print("estrutura",re.sub(r"\S+",lambda m:str(len(m.group())),linha))
-        dados[fonte]=extrair(pdf)
-        print(fonte,"referências válidas",len(dados[fonte]),flush=True)
-    assert sum(map(len,dados.values()))>=300
-    Path("cloudflare/editais.generated.json").write_text(json.dumps(dados, separators=(",",":"))+"\n")
+
+def baixar(url, assinatura):
+    for tentativa in range(3):
+        try:
+            with urllib.request.urlopen(url, timeout=40) as resposta:
+                pdf = resposta.read(25_000_000)
+            break
+        except OSError:
+            if tentativa == 2:
+                raise
+            time.sleep(3)
+    if hashlib.sha256(pdf).hexdigest() != assinatura:
+        raise ValueError("O anexo mudou. Revise as colunas antes de atualizar a assinatura.")
+    texto = subprocess.run(["pdftotext", "-layout", "-", "-"], input=pdf, timeout=45,
+                           capture_output=True, check=True).stdout.decode()
+    return texto.upper().split("\f")
+
+
+if __name__ == "__main__":
+    dados = []
+    unicos = set()
+    for nome, caminho, assinatura, minimo in FONTES:
+        url = BASE + caminho
+        paginas = baixar(url, assinatura)
+        indice = extrair(paginas)
+        print(nome, "referências válidas", len(indice), flush=True)
+        if len(indice) < minimo:
+            raise ValueError("Cobertura abaixo do limite em " + nome)
+        unicos.update(indice)
+        dados.append(dict(nome=nome, url=url, referencias=len(indice), indice=indice))
+    print("Pares distintos entre anexos", len(unicos))
+    Path("cloudflare/editais.generated.json").write_text(
+        json.dumps(dict(fontes=dados, paresDistintos=len(unicos)), separators=(",", ":")) + "\n")

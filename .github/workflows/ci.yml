@@ -10,7 +10,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: python3 scripts/test-editais.py
+      - uses: actions/cache@v4
+        id: editais
+        with:
+          path: cloudflare/editais.generated.json
+          key: prf-${{ hashFiles('scripts/indexar-editais.py') }}
       - name: Conferir referências da PRF
+        if: steps.editais.outputs.cache-hit != 'true'
         run: |
           if ! command -v pdftotext >/dev/null; then
             sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
