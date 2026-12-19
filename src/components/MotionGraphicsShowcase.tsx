@@ -173,7 +173,7 @@ export function MotionGraphicsShowcase() {
             <AnimatedCounter target={5} suffix=" seg" />
           </div>
           <p className="text-[11px] text-[#9CA3AF]">
-            Semáforo humano Verde/Amarelo/Vermelho para carro ou moto no celular.
+            Semáforo de risco Verde/Amarelo/Vermelho para carro ou moto no celular.
           </p>
         </div>
       </motion.div>

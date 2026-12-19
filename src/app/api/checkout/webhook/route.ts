@@ -1,3 +1,4 @@
+import {fulfillService} from "@/lib/paid-services";
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { calculateCommissionPayoutSchedule } from "@/lib/affiliates";
@@ -26,6 +27,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    if(await fulfillService(event))return NextResponse.json({received:true});
     if (
       event.type === "checkout.session.completed" ||
       event.type === "checkout.session.async_payment_succeeded"

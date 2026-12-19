@@ -65,7 +65,7 @@ function CopilotoInner() {
     const file = e.target.files?.[0];
     if (!file) return;
     setPhotoLoading(true);
-    trackEvent({ eventType: "TOOL_USE", label: `Vistoria Foto IA (${photoArea})`, path: "/copiloto-vistoria" });
+    trackEvent({ eventType: "TOOL_USE", label: `Vistoria Foto (${photoArea})`, path: "/copiloto-vistoria" });
     try {
       const base64 = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
@@ -124,7 +124,7 @@ function CopilotoInner() {
           Copiloto Presencial de Vistoria (Grátis)
         </h1>
         <p className="mt-2 text-base text-[#4B5563]">
-          Abra no celular na frente do carro. Siga o checklist específico dos pontos crônicos desse modelo, analise fotos com IA e gere a proposta de desconto na hora.
+          Abra no celular na frente do carro. Siga o checklist específico dos pontos crônicos desse modelo, analise fotos e gere a proposta de desconto na hora.
         </p>
       </div>
 
@@ -223,12 +223,12 @@ function CopilotoInner() {
           </div>
         </div>
 
-        {/* Câmera IA + Carta de Negociação */}
+        {/* Câmera + Carta de Negociação */}
         <div className="space-y-5 lg:col-span-5">
           <div className="space-y-4 rounded-xl border border-[#E2E6EA] bg-white p-6">
             <div className="flex items-center gap-2">
               <Camera size={20} weight="bold" className="text-[#059669]" />
-              <h2 className="font-display text-lg font-bold text-[#0D1117]">Analisar Foto com IA</h2>
+              <h2 className="font-display text-lg font-bold text-[#0D1117]">Analisar foto</h2>
             </div>
             <select
               value={photoArea}

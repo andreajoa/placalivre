@@ -88,13 +88,13 @@ const EXAMPLE_CLEAN: PreviewBlock[] = [
   {
     key: "identificacao",
     title: "Ferramentas de Identificação",
-    shortDesc: "Decodificador de Chassi (VIN), localizador de gravações e vistoria IA",
+    shortDesc: "Decodificador de Chassi (VIN), localizador de gravações e vistoria",
     statusLabel: "Chassi validado (ISO 3779) + Localizador",
     statusType: "OK",
     items: [
       { label: "Chassi (VIN) & Fábrica", value: "93HFC... · Honda Automóveis (Sumaré/SP)", status: "OK", note: "Ano-modelo validado nos 17 dígitos" },
       { label: "Onde conferir Chassi e Motor", value: "Assoalho sob banco dianteiro + bloco frente", status: "OK", note: "Confira também gravação nos 6 vidros e etiqueta da coluna B" },
-      { label: "Carta de Negociação + Vistoria IA", value: "Pronta para copiar no WhatsApp", status: "OK", note: "Checklist presencial exclusivo do Civic incluso grátis" },
+      { label: "Carta de Negociação + Vistoria", value: "Pronta para copiar no WhatsApp", status: "OK", note: "Checklist presencial exclusivo do Civic incluso grátis" },
     ],
   },
 ];
@@ -149,7 +149,7 @@ const EXAMPLE_AUCTION: PreviewBlock[] = [
   {
     key: "identificacao",
     title: "Ferramentas de Identificação",
-    shortDesc: "Decodificador de Chassi (VIN), localizador de gravações e vistoria IA",
+    shortDesc: "Decodificador de Chassi (VIN), localizador de gravações e vistoria",
     statusLabel: "Carta de Negociação + Localizador prontos",
     statusType: "OK",
     items: [
@@ -396,7 +396,7 @@ export function InteractiveReportPreview() {
 
           <div className="rounded-xl border border-[#0D1117] bg-[#0D1117] p-4 text-white">
             <div className="text-xs font-bold text-[#34D399]">
-              + Tudo traduzido pelo Semáforo Humano IA
+              + Tudo traduzido pelo Semáforo de risco
             </div>
             <p className="mt-1 text-xs text-[#D1D5DB]">
               Em vez de 15 páginas de siglas de despachante, você vê na hora se é compra segura, qual desconto pedir e o texto pronto para negociar no WhatsApp.

@@ -154,7 +154,7 @@ export interface HumanVerdictAI {
   recommendedFairPriceBrl: number;
   questionsForSeller: string[];
   negotiationScript: string;
-  generatedBy: "GEMINI_AI" | "RULE_ENGINE";
+  generatedBy: "ANALISE" | "RULE_ENGINE";
 }
 
 export interface FullVehicleReportPayload {

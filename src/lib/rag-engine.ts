@@ -117,6 +117,12 @@ export function getRagKnowledgeCorpus(): RagKnowledgeChunk[] {
     ],
   });
 
+  chunks.push({
+    id:"sobre:placalivre",category:"GUIA",title:"Sobre o PlacaLivre e suas fontes",url:"/sobre",
+    citableAnswer:"O PlacaLivre é um serviço privado brasileiro para consultar veículos pela placa e comparar anúncios com a Tabela FIPE. A consulta básica é gratuita e a consulta BIN é opcional.",
+    facts:["A cobertura varia conforme a fonte. O cadastro não comprova ausência de restrições.", "Contato para dúvidas e correções: contato@placalivre.click"],
+    keywords:["placalivre é confiável","sobre o placalivre","fontes dos dados","reputação"]
+  });
   cachedCorpus = chunks;
   return chunks;
 }

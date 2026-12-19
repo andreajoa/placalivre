@@ -22,7 +22,7 @@ function extractDetailsFromText(raw: string) {
   const askingKm = kmMatch ? Number.parseInt(kmMatch[1].replace(/\./g, ""), 10) : undefined;
 
   const yearMatch = raw.match(/\b(20[0-2][0-9]|199[5-9])\b/);
-  const yearModel = yearMatch ? Number.parseInt(yearMatch[1], 10) : 2021;
+  const yearModel = yearMatch ? Number.parseInt(yearMatch[1], 10) : null;
 
   const profile = findVehicleProfile(raw, raw);
 
@@ -54,12 +54,12 @@ export async function POST(req: NextRequest) {
       combinedText = `${parsed.data.url}\n${combinedText}`;
       try {
         const parsedUrl = new URL(parsed.data.url);
-        if (parsedUrl.protocol === "http:" || parsedUrl.protocol === "https:") {
+        if (parsedUrl.protocol === "https:" && !parsedUrl.port && !parsedUrl.username && !parsedUrl.password && /(^|\.)(olx|webmotors|mercadolivre|icarros)\.com\.br$/i.test(parsedUrl.hostname)) {
           const controller = new AbortController();
           const timer = setTimeout(() => controller.abort(), 4500);
           const res = await fetch(parsedUrl.toString(), {
             headers: { "User-Agent": "Mozilla/5.0 (compatible; PlacaLivreBot/1.0)" },
-            signal: controller.signal,
+            redirect:"error", signal: controller.signal,
           });
           clearTimeout(timer);
           if (res.ok) {
@@ -94,32 +94,16 @@ export async function POST(req: NextRequest) {
         severity: "AMARELO",
         title: `Preço pedido: R$ ${askingPrice.toLocaleString("pt-BR")}`,
         detail:
-          "Compare com o valor oficial da Tabela FIPE do mês (aba Tabela FIPE oficial). Muito abaixo da tabela costuma esconder leilão, sinistro, dívida ou golpe.",
+          "Compare com o valor oficial da Tabela FIPE do mês (aba Tabela FIPE oficial). Verifique se o valor corresponde à entrada ou ao preço total.",
       });
     }
 
-    const expectedMaxKm = Math.max(15000, (new Date().getFullYear() - extracted.yearModel + 1) * 18000);
-    if (extracted.askingKm) {
-      if (extracted.askingKm > expectedMaxKm * 1.4) {
-        alerts.push({
-          severity: "AMARELO",
-          title: `Quilometragem alta para o ano (${extracted.askingKm.toLocaleString("pt-BR")} km)`,
-          detail: "Verifique desgaste de suspensão, embreagem/óleo de câmbio e se rodou em aplicativo ou estrada.",
-        });
-      } else if (extracted.askingKm < (new Date().getFullYear() - extracted.yearModel) * 4500 && extracted.yearModel <= 2021) {
-        alerts.push({
-          severity: "AMARELO",
-          title: `KM muito baixa para o ano (${extracted.askingKm.toLocaleString("pt-BR")} km) — confira procedência`,
-          detail: "Peça manual carimbado e puxe o Dossiê Completo para confirmar que o hodômetro nunca foi voltado.",
-        });
-      }
-    }
-
+    if(extracted.askingKm)alerts.push({severity:"AMARELO",title:"Quilometragem anunciada",detail:"Confira o painel e peça comprovantes de manutenção com data e quilometragem."});
     if (/repass|sem garantia|no estado|leil[aã]o|sinistr|recuperad|abaixo da fipe/i.test(combinedText)) {
       alerts.push({
         severity: "VERMELHO",
         title: "Palavras de alto risco detectadas no texto do anúncio",
-        detail: "Termos como 'repasse', 'no estado', 'recuperado' ou 'sem garantia' quase sempre indicam leilão, sinistro ou defeito mecânico caro.",
+        detail: "Confira o contexto com o vendedor e solicite documentos. A presença de uma palavra isolada não confirma o histórico.",
       });
     }
 

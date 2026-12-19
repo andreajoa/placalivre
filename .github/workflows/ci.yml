@@ -19,6 +19,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      - run: node scripts/test-commerce.mjs
       - run: npm run build
       - name: Package & publish cloud standalone bundle
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
@@ -36,3 +37,31 @@ jobs:
           else
             gh release create live-build placalivre-standalone.tar.gz --title "PlacaLivre Cloud Build" --notes "Automated standalone cloud build"
           fi
+
+      - name: Publicar PlacaLivre no Cloudflare
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        working-directory: cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::Worker sem credencial de publicação no GitHub. O pacote será carregado na próxima inicialização."
+            exit 0
+          fi
+          npx --yes wrangler@4.85.0 deploy --keep-vars
+      - name: Conferir menu e fontes no domínio público
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        run: |
+          for i in 1 2 3 4; do
+            if curl -fsSL --max-time 50 https://placalivre.click/ -o "$RUNNER_TEMP/home.html" &&
+              grep -q '>VISTORIA</a>' "$RUNNER_TEMP/home.html" &&
+              ! grep -qi 'Vistoria IA' "$RUNNER_TEMP/home.html" &&
+              curl -fsSL --max-time 30 https://placalivre.click/sobre | grep 'Como funciona o PlacaLivre' >/dev/null; then
+              echo "VISTORIA e página de fontes no ar"
+              exit 0
+            fi
+            sleep 12
+          done
+          echo "::error::Não foi possível confirmar o novo menu no domínio"
+          exit 1

@@ -1,3 +1,4 @@
+import {commercial,take} from "@/lib/commerce";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/auth";
@@ -36,6 +37,7 @@ const consultSchema = z.object({
   hintYear: z.number().int().min(1980).max(2028).optional(),
   forceRefreshShort: z.boolean().optional(),
   orderId: z.string().optional(),
+  revenda: z.boolean().optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -58,6 +60,7 @@ export async function POST(req: NextRequest) {
     const pricePaidBrl = 0;
     const isShowcase = SHOWCASE_PLATES.has(cleanPlate);
     // Crédito consumido nesta chamada (para devolver se a base oficial falhar)
+    let receipt:string|null=null;
     let consumedCredit: { userId: string; field: "completeCredits" | "essentialCredits" } | null = null;
 
     // Trava anti-laudo inventado: sem base oficial ligada, nem cobra nem consome crédito.
@@ -70,6 +73,11 @@ export async function POST(req: NextRequest) {
 
       let authorized = isShowcase || user?.role === "ADMIN";
 
+      if(!authorized && user && parsed.data.revenda && parsed.data.tier==="BIN_ONLY"){
+        receipt=await take(user.id,"revendas");
+        if(!receipt)return NextResponse.json({error:"Sem saldo de revenda. Confira os créditos em Serviços."},{status:402});
+        authorized=true;
+      }
       // Autorização via crédito de assinatura / pacote do usuário
       if (!authorized && user) {
         if (parsed.data.tier === "COMPLETE" && user.completeCredits > 0) {
@@ -134,6 +142,7 @@ export async function POST(req: NextRequest) {
         allowDemo: isShowcase,
       });
     } catch (err) {
+      if(receipt&&user)await commercial("restore",{user:user.id,id:receipt});
       if (consumedCredit) {
         const fresh = await store.getUserById(consumedCredit.userId);
         if (fresh) await store.updateUser(fresh.id, { [consumedCredit.field]: fresh[consumedCredit.field] + 1 });

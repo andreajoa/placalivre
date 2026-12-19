@@ -1,3 +1,4 @@
+import {commerce} from "./commerce.js";
 import search from "./search.generated.json";
 import { DurableObject } from "cloudflare:workers";
 
@@ -199,6 +200,10 @@ export default {
         "Cache-Control":"public, max-age=300", "X-Content-Type-Options":"nosniff"
       }});
     }
+    if(url.pathname==="/_internal/commerce"){
+      if(request.method!=="POST"||!env.INTERNAL_STATE_SECRET||request.headers.get("x-internal-secret")!==env.INTERNAL_STATE_SECRET)return new Response(null,{status:404});
+      return Response.json(await commerce(env.SALES,await request.json()),{headers:{"Cache-Control":"no-store"}});
+    }
     // Persistência permanente na Cloudflare KV (usuarios, pedidos Stripe, cache de placas e /dashboard)
     if (url.pathname === "/_internal/state") {
       const provided = request.headers.get("x-internal-secret");
@@ -232,7 +237,7 @@ export default {
     }
 
     const forwarded = new Request(request, { headers });
-    const id = env.PLACALIVRE.idFromName("placalivre-prod-v17");
+    const id = env.PLACALIVRE.idFromName("placalivre-prod-v18");
     const stub = env.PLACALIVRE.get(id);
     return stub.fetch(forwarded);
   },

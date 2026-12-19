@@ -198,6 +198,7 @@ export default function MinhaContaPage() {
           <p className="text-xs text-[#6B7280]">{data.user.email} · Código de indicação: <strong className="font-mono text-[#0D1117]">{data.user.referralCode}</strong></p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
+          <Link href="/servicos" className="font-semibold text-emerald-800 underline">Serviços, créditos e API</Link>
           {data.user.role === "ADMIN" && (
             <Link
               href="/dashboard"

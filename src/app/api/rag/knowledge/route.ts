@@ -26,9 +26,9 @@ export async function GET(req: NextRequest) {
 
   if (format === "markdown" || format === "md" || format === "txt") {
     const md = [
-      `# PlacaLivre RAG Knowledge Base`,
+      `# Guias e consultas do PlacaLivre`,
       `Fonte oficial: ${baseUrl}`,
-      query ? `Consulta: "${query}"` : `Total indexado: ${corpus.length} documentos verificados`,
+      query ? `Consulta: "${query}"` : `Total indexado: ${corpus.length} itens`,
       "",
       ...results.map((r) =>
         [

@@ -280,7 +280,7 @@ async function runUnifiedAiJson<T>(input: {
     const gem = await callGeminiTextOrVision(`${input.systemPrompt}\n\n${input.userPrompt}`);
     if (gem) {
       const parsed = safeJsonParse<T>(gem);
-      if (parsed) return { data: parsed, provider: "GEMINI_AI" };
+      if (parsed) return { data: parsed, provider: "ANALISE" };
     }
 
     // 4) Custom OpenAI-compatible (ex.: OpenRouter / NexaCloud AI)
@@ -564,7 +564,7 @@ Dados da placa: ${JSON.stringify({
           ? aiOut.data.questionsForSeller.slice(0, 5)
           : baseline.questionsForSeller,
       negotiationScript: aiOut.data.negotiationScript || baseline.negotiationScript,
-      generatedBy: "GEMINI_AI",
+      generatedBy: "ANALISE",
     };
   }
 
@@ -585,7 +585,7 @@ export interface TranslatedLaudoResult {
   }>;
   falsePositivesCount: number;
   questionsToSeller: string[];
-  generatedBy: "GEMINI_AI" | "GLOSSARY_ENGINE";
+  generatedBy: "ANALISE" | "GLOSSARY_ENGINE";
 }
 
 export async function translateLaudoContent(input: {
@@ -614,7 +614,7 @@ Texto: ${rawText.slice(0, 7500)}`,
       return {
         ...aiOut.data,
         falsePositivesCount: aiOut.data.items.filter((i) => i.likelyFalsePositive).length,
-        generatedBy: "GEMINI_AI",
+        generatedBy: "ANALISE",
       };
     }
   }
@@ -683,7 +683,7 @@ export async function extractPlateFromImage(imageBase64: string, mimeType: strin
   return {
     plate: null,
     confidence: "OFFLINE",
-    note: "Configure CLOUDFLARE_API_TOKEN (Llama Vision), GROQ_API_KEY ou GEMINI_API_KEY para leitura automática por câmera, ou digite os 7 caracteres acima.",
+    note: "Leitura indisponível. Digite os sete caracteres da placa.",
   };
 }
 
@@ -720,6 +720,6 @@ Retorne JSON: {"status":"VERDE"|"AMARELO"|"VERMELHO","findings":[""],"estimatedR
       "Inspecione alinhamento de frestas, diferença de cor na pintura sob luz natural e sinais de parafuso mexido.",
     ],
     estimatedRepairBrl: 0,
-    advice: "Plugue Cloudflare Workers AI (Llama 3.2 Vision), Groq ou Gemini nas variáveis de ambiente para análise visual automática.",
+    advice: "Não foi possível analisar a foto. Confira os itens na visita ou tente novamente.",
   };
 }

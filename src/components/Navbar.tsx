@@ -28,7 +28,7 @@ interface NavUser {
 const NAV_LINKS = [
   { href: "/consultar", label: "Consultar Placa", icon: CarProfile },
   { href: "/tradutor-laudo", label: "Tradutor", icon: FileMagnifyingGlass },
-  { href: "/copiloto-vistoria", label: "Vistoria IA", icon: ShieldCheck },
+  { href: "/copiloto-vistoria", label: "VISTORIA", icon: ShieldCheck },
   { href: "/comparar", label: "Comparar", icon: Scales },
   { href: "/guias", label: "Guias", icon: BookOpenText },
   { href: "/planos", label: "Planos", icon: ChartLineUp },

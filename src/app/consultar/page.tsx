@@ -28,7 +28,7 @@ interface AdAnalysisResponse {
     brand: string;
     model: string;
     slug: string | null;
-    yearModel: number;
+    yearModel: number|null;
     askingPriceBrl: number | null;
     askingKm: number | null;
   };
@@ -50,7 +50,7 @@ function ConsultarInner() {
   const [askingKm, setAskingKm] = useState("");
   const [tier, setTier] = useState<
     "FREE_XRAY" | "BIN_ONLY" | "GRAVAME_ONLY" | "AUCTION_ONLY" | "ESSENTIAL" | "COMPLETE"
-  >(checkoutStatus==="success"?"BIN_ONLY":"FREE_XRAY");
+  >(checkoutStatus==="success"||searchParams.get("credito")==="revenda"?"BIN_ONLY":"FREE_XRAY");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [needsPaymentCode, setNeedsPaymentCode] = useState<string | null>(null);
@@ -103,6 +103,7 @@ function ConsultarInner() {
         body: JSON.stringify({
           plate: targetPlate,
           tier: targetTier,
+          revenda: searchParams.get("credito")==="revenda",
           askingPriceBrl: askingPrice ? Number(askingPrice.replace(/\D/g, "")) : undefined,
           askingKm: askingKm ? Number(askingKm.replace(/\D/g, "")) : undefined,
         }),
@@ -295,7 +296,7 @@ function ConsultarInner() {
                   {off("FREE_XRAY") ? "(em breve) " : ""}Cadastro da placa — grátis
                 </option>
                 <option value="BIN_ONLY" disabled={off("BIN_ONLY")}>
-                  {off("BIN_ONLY") ? "(em breve) " : ""}Dados Cadastrais Oficiais BIN (R$ 9,90)
+                  {off("BIN_ONLY") ? "(em breve) " : ""}Dados Cadastrais Oficiais BIN {searchParams.get("credito")==="revenda"?"(1 crédito de revenda)":"(R$ 9,90)"}
                 </option>
                 <option value="GRAVAME_ONLY" disabled={off("GRAVAME_ONLY")}>
                   {off("GRAVAME_ONLY") ? "(em breve) " : ""}Só Gravame / Financiamento (R$ 12,90)
@@ -397,7 +398,7 @@ function ConsultarInner() {
                 <div className="rounded-lg border border-[#E2E6EA] p-3.5">
                   <div className="text-xs text-[#6B7280]">Veículo identificado</div>
                   <div className="mt-1 font-display text-base font-bold">
-                    {adResult.extracted.brand} {adResult.extracted.model} ({adResult.extracted.yearModel})
+                    {adResult.extracted.brand} {adResult.extracted.model} {adResult.extracted.yearModel||"· Ano não informado"}
                   </div>
                 </div>
                 <div className="rounded-lg border border-[#E2E6EA] p-3.5">

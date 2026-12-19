@@ -570,7 +570,7 @@ export const SEO_GUIDES: SeoGuideArticle[] = [
           rows: [
             ["Preço de referência FIPE", "Sim", "Conforme cobertura", "Não"],
             ["Histórico de restrições", "Não", "Conforme cobertura", "Confirme com o vistoriador"],
-            ["Espessura de pintura, longarina, solda, vidros", "Checklist IA grátis", "Checklist IA grátis", "Sim (medição física)"],
+            ["Espessura de pintura, longarina, solda, vidros", "Checklist grátis", "Checklist grátis", "Sim (medição física)"],
             ["Custo", "Grátis", "Confira em Planos", "Peça orçamento"],
           ],
         },

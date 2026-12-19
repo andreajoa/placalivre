@@ -143,7 +143,7 @@ export function HomeClient({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E6EA] bg-[#F6F7F8] px-3.5 py-2 text-xs font-semibold text-[#0D1117] transition hover:border-[#059669]"
               >
                 <Camera size={15} weight="bold" className="text-[#059669]" />
-                Vistoria presencial com câmera IA
+                Vistoria presencial com câmera
               </Link>
               <Link
                 href="/crlv-debitos"
@@ -206,7 +206,7 @@ export function HomeClient({
                 <ShieldCheck size={22} weight="bold" />
               </div>
               <h3 className="font-display text-xl font-bold text-[#0D1117]">
-                Copiloto Presencial com Câmera IA
+                Copiloto Presencial com Câmera
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-[#4B5563]">
                 Organize a visita com uma lista de verificação e registre fotos do painel, pneus e pintura.

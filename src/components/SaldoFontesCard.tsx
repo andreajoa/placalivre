@@ -123,7 +123,7 @@ export function SaldoFontesCard() {
           <p>Fontes {brl(p.custo)} · Taxas e comissões {brl(p.taxas)}</p>
           <strong>Margem de contribuição {brl(p.margem)}</strong>
         </section>)}</div>
-        <p className="text-xs">Pedidos pagos pela data do pedido e custos registrados nos laudos, sem demonstrações. Não inclui impostos, infraestrutura, IA ou chamadas sem laudo. Confira o extrato da fonte para conciliar.</p>
+        <p className="text-xs">Pedidos pagos pela data do pedido e custos registrados nos laudos, sem demonstrações. Não inclui impostos, infraestrutura, análise de textos e fotos ou chamadas sem laudo. Confira o extrato da fonte para conciliar.</p>
       </>}
       {erro && <p className="text-sm text-[#991B1B]">{erro}</p>}
 

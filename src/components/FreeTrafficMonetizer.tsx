@@ -41,15 +41,15 @@ export function FreeTrafficMonetizer({
     {
       key: "insurance" as const,
       badge: "EVITE RECUSA",
-      title: "Cotar Seguro Auto em 30s",
-      desc: "Simule aceitação e preço real em 15 seguradoras antes de fechar o negócio.",
+      title: "Consultar seguro auto",
+      desc: "Confira coberturas, condições e valores no site do fornecedor.",
       cta: "Simular Seguro",
       icon: ShieldCheck,
       accent: "border-[#059669] bg-[#ECFDF5] text-[#065F46]",
     },
     {
       key: "debts" as const,
-      badge: "ATÉ 12× NO CARTÃO",
+      badge: "CONSULTA EXTERNA",
       title: "Parcelar Multas e IPVA",
       desc: "Quite IPVA, licenciamento e multas em atraso parcelado para liberar a transferência.",
       cta: "Ver Parcelamento",
@@ -58,10 +58,10 @@ export function FreeTrafficMonetizer({
     },
     {
       key: "financing" as const,
-      badge: "APROVAÇÃO ONLINE",
+      badge: "CRÉDITO",
       title: "Simular Financiamento",
-      desc: "Compare taxas de bancos para financiar com entrada reduzida e menor parcela.",
-      cta: "Comparar Taxas",
+      desc: "Consulte as condições de financiamento diretamente na instituição.",
+      cta: "Consultar condições",
       icon: Bank,
       accent: "border-[#0D1117] bg-[#F6F7F8] text-[#0D1117]",
     },
@@ -84,7 +84,7 @@ export function FreeTrafficMonetizer({
             ATALHOS RECOMENDADOS ANTES DE FECHAR
           </span>
           <h3 className="mt-1 font-display text-lg font-bold text-[#0D1117]">
-            Resolva seguro, parcelamento de multas, financiamento e vistoria em 1 clique
+            Serviços externos · podemos receber comissão por indicações contratadas
           </h3>
         </div>
         {plate && (
@@ -100,7 +100,7 @@ export function FreeTrafficMonetizer({
               key={offer.key}
               href={buildUrl(offer.key)}
               target="_blank"
-              rel="noreferrer"
+              rel="sponsored noreferrer"
               onClick={() =>
                 trackEvent({
                   eventType: "CLICK",

@@ -8,6 +8,8 @@ export interface AffiliateProgramConfig {
 }
 
 export interface PartnerAffiliateLinks {
+  insuranceCommission?: boolean;
+  financingCommission?: boolean;
   insuranceUrl: string;
   insuranceLabel: string;
   debtsInstallmentUrl: string;
